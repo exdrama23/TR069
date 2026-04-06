@@ -1,0 +1,10 @@
+{
+  "name": "tr069-project",
+  "private": true,
+  "scripts": {
+    "infrastructure:up": "docker-compose -f tests/docker-compose.test.yml up -d mongo redis timescaledb",
+    "dev": "pnpm infrastructure:up && pnpm --parallel -r dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint"
+  }
+}

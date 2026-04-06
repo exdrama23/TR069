@@ -1,0 +1,46 @@
+{
+  "name": "Backend",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "test:integration": "set NODE_OPTIONS=--experimental-vm-modules && set NODE_ENV=test && jest src/tests/integration.test.ts",
+    "test:watch": "set NODE_OPTIONS=--experimental-vm-modules && set NODE_ENV=test && jest --watch src/tests/integration.test.ts",
+    "test:env:up": "docker-compose -f ../tests/docker-compose.test.yml up -d",
+    "test:env:down": "docker-compose -f ../tests/docker-compose.test.yml down -v",
+    "test:full": "pnpm test:env:up && pnpm test:integration && pnpm test:env:down"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.30.3",
+  "dependencies": {
+    "@types/pg": "^8.20.0",
+    "axios": "^1.13.6",
+    "bullmq": "^5.71.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "ioredis": "^5.10.1",
+    "mongodb": "^7.1.0",
+    "mongoose": "^9.3.1",
+    "pg": "^8.20.0",
+    "ping": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^25.5.0",
+    "jest": "^30.3.0",
+    "ts-jest": "^29.4.6",
+    "ts-node-dev": "^2.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}

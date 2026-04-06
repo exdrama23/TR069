@@ -1,0 +1,19 @@
+{
+  "name": "tests-infrastructure",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:genieacs": "tsx test-stubs/genieacs-mock.ts",
+    "dev:ixc": "tsx test-stubs/ixc-stub.ts",
+    "dev": "pnpm --parallel run /^dev:.*/"
+  },
+  "dependencies": {
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^25.5.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}
