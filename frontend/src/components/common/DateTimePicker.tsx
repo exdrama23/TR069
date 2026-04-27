@@ -53,7 +53,7 @@ export default function DateTimePicker({ onConfirm, onCancel }: DateTimePickerPr
 
   // Scroll automático para a hora e minuto selecionados ao abrir
   useEffect(() => {
-    const scrollToSelected = (ref: React.RefObject<HTMLDivElement>, value: string, unit: string) => {
+    const scrollToSelected = (ref: React.RefObject<HTMLDivElement | null>, value: string) => {
       if (ref.current) {
         const selectedElement = ref.current.querySelector(`[data-value="${value}"]`) as HTMLElement;
         if (selectedElement) {
@@ -64,8 +64,8 @@ export default function DateTimePicker({ onConfirm, onCancel }: DateTimePickerPr
 
     // Pequeno timeout para garantir que o DOM foi renderizado
     const timer = setTimeout(() => {
-      scrollToSelected(hourScrollRef, selectedHour, 'h');
-      scrollToSelected(minuteScrollRef, selectedMinute, 'm');
+      scrollToSelected(hourScrollRef, selectedHour);
+      scrollToSelected(minuteScrollRef, selectedMinute);
     }, 100);
 
     return () => clearTimeout(timer);

@@ -1,4 +1,4 @@
-import { MessageTemplate, MessageType, MessageProtocol } from '../types/messageTemplates.types';
+import { MessageTemplate, MessageType } from '../types/messageTemplates.types';
 
 const DEFAULT_TEMPLATES: MessageTemplate[] = [
   // USP (TR-069 Modern)

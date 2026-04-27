@@ -15,12 +15,12 @@ class AuditController {
   static async getByDevice(req: Request, res: Response) {
     try {
       const { deviceId } = req.params;
-      const logs = await AuditLog.find({ 
+      const logs = await AuditLog.find({
         $or: [
           { deviceId: deviceId },
-          { serialNumber: deviceId } 
+          { serialNumber: deviceId }
         ]
-      }).sort({ timestamp: -1 }).limit(20);
+      } as any).sort({ timestamp: -1 }).limit(20);
       res.json(logs);
     } catch (error) {
       console.error('AuditController Error [getByDevice]:', error);
