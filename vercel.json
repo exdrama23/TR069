@@ -1,0 +1,9 @@
+{
+  "buildCommand": "pnpm run build",
+  "outputDirectory": "frontend/dist",
+  "framework": "vite",
+  "regions": ["bom", "gru"],
+  "env": {
+    "VITE_API_URL": "@vite-api-url"
+  }
+}
