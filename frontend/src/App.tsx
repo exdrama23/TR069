@@ -7,6 +7,8 @@ import DevicesList from './pages/Devices';
 import DeviceDetail from './pages/DeviceDetail';
 import Audit from './pages/Audit';
 import Settings from './pages/Settings';
+import UsersPage from './pages/Users';
+import AccessLevelsPage from './pages/AccessLevels';
 import Services from './pages/Services';
 import DefinicaoServico from './pages/Services/Definicao';
 import InstanciasServico from './pages/Services/Instancias';
@@ -29,6 +31,8 @@ function App() {
               <Route path="/services/Instancias" element={<InstanciasServico />} />
               <Route path="/bulk-actions" element={<AcoesEmMassa />} />
               <Route path="/audit" element={<Audit />} />
+              <Route path="/users" element={<UsersPage />} />
+              <Route path="/access-levels" element={<AccessLevelsPage />} />
               <Route path="/settings" element={<Settings />} />
             </Routes>
           </Layout>

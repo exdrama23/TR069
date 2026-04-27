@@ -6,6 +6,7 @@ import cpeRoutes from './routes/cpe.routes';
 import webhookRoutes from './routes/webhook.routes';
 import auditRoutes from './routes/audit.routes';
 import monitoringRoutes from './routes/monitoring.routes';
+import bulkActionRoutes from './routes/bulkAction.routes';
 
 dotenv.config();
 
@@ -23,6 +24,7 @@ app.use('/api/cpes', cpeRoutes);
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/monitoring', monitoringRoutes);
+app.use('/api/bulk-actions', bulkActionRoutes);
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date() });

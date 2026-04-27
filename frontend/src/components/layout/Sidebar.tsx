@@ -16,12 +16,13 @@ import {
   CreditCard,
   HelpCircle,
   Search,
-  X
+  X,
+  ChevronDown,
+  Lock
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '../../hooks/useToast';
 import type { FormEvent } from 'react';
-
 
 interface NavItem {
   title: string;
@@ -29,8 +30,7 @@ interface NavItem {
   icon: React.ElementType;
 }
 
-
-const navItems: NavItem[] = [
+const mainNavItems: NavItem[] = [
   { title: 'Geral', path: '/', icon: BarChart2 }, 
   { title: 'Dispositivos', path: '/devices', icon: HardDrive },
   { title: 'Serviços', path: '/services', icon: Settings },
@@ -40,13 +40,19 @@ const navItems: NavItem[] = [
   { title: 'Mapa', path: '/map', icon: MapIcon },
   { title: 'Credenciais', path: '/credentials', icon: Key },
   { title: 'Arquivos', path: '/files', icon: Folder },
-  { title: 'Usuários', path: '/users', icon: Users },
-  { title: 'Níveis de Acesso', path: '/access-levels', icon: ShieldCheck },
   { title: 'Organizações', path: '/organizations', icon: Building },
   { title: 'Registro de Auditoria', path: '/audit', icon: FileSearch },
+];
+
+const secondaryNavItems: NavItem[] = [
   { title: 'Configurações', path: '/settings', icon: Settings },
   { title: 'Faturamento', path: '/billing', icon: CreditCard },
   { title: 'Ajuda', path: '/help', icon: HelpCircle },
+];
+
+const accessItems: NavItem[] = [
+  { title: 'Usuários', path: '/users', icon: Users },
+  { title: 'Níveis de Acesso', path: '/access-levels', icon: ShieldCheck },
 ];
 
 const mockSearchCpes = [
@@ -66,6 +72,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const navigate = useNavigate();
   const { addToast } = useToast();
   const [searchValue, setSearchValue] = useState('');
+  const [isAccessOpen, setIsAccessOpen] = useState(location.pathname === '/users' || location.pathname === '/access-levels');
 
   const handleGlobalSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -87,9 +94,31 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     }
   };
 
+  const renderLink = (item: NavItem, isSubItem = false) => {
+    const Icon = item.icon;
+    const isActive = location.pathname === item.path;
+    
+    return (
+      <Link
+        key={item.title}
+        to={item.path}
+        onClick={() => onClose()}
+        className={`w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors
+          ${isSubItem ? 'pl-11 py-2' : ''}
+          ${isActive 
+            ? 'bg-[#38546b] text-white' 
+            : 'text-gray-300 hover:bg-[#38546b]/50 hover:text-white'
+          }`}
+      >
+        {!isSubItem && <Icon size={20} className={isActive ? 'text-blue-400' : 'text-gray-400'} />}
+        {isSubItem && <div className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-blue-400' : 'bg-gray-500'}`} />}
+        <span>{item.title}</span>
+      </Link>
+    );
+  };
+
   return (
     <>
-      {}
       {isOpen && (
         <div 
           className="fixed inset-0 bg-slate-900/50 z-40 lg:hidden backdrop-blur-sm"
@@ -97,7 +126,6 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         />
       )}
 
-      {}
       <aside className={`
         fixed inset-y-0 left-0 z-50 w-72 h-screen bg-[#273e51] text-white font-sans flex flex-col transition-transform duration-300 ease-in-out
         lg:translate-x-0 lg:static lg:h-screen lg:shrink-0
@@ -116,7 +144,6 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           </button>
         </div>
 
-        {}
         <form onSubmit={handleGlobalSearch} className="px-6 mb-6 shrink-0">
           <div className="relative group">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-400 transition-colors" size={16} />
@@ -130,46 +157,33 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           </div>
         </form>
 
-        {}
         <nav className="flex-1 px-3 space-y-1 overflow-y-auto scrollbar-thin scrollbar-thumb-[#38546b]">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            
-            const isActive = location.pathname === item.path;
-            
-            return (
-              <Link
-                key={item.title}
-                to={item.path}
-                onClick={() => onClose()}
-                className={`w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors
-                  ${isActive 
-                    ? 'bg-[#38546b] text-white' 
-                    : 'text-gray-300 hover:bg-[#38546b]/50 hover:text-white'
-                  }`}
-              >
-                <Icon size={20} className={isActive ? 'text-blue-400' : 'text-gray-400'} />
-                <span>{item.title}</span>
-              </Link>
-            );
-          })}
-        </nav>
+          {mainNavItems.map(item => renderLink(item))}
 
-        {}
-        {/* <div className="p-4 mt-auto">
-          <div className="bg-[#38546b]/30 p-4 rounded-xl flex flex-col items-center text-center space-y-4 border border-[#38546b]/50">
-            <div>
-              <h4 className="text-white font-semibold text-sm">Precisa de ajuda?</h4>
-              <p className="text-gray-400 text-xs mt-1">Consulte nossa documentação.</p>
-            </div>
-            
-            <button className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-lg shadow-blue-600/20">
-              Documentação
-              <ExternalLink size={16} />
+          {}
+          <div className="space-y-1">
+            <button
+              onClick={() => setIsAccessOpen(!isAccessOpen)}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors
+                ${isAccessOpen ? 'text-white' : 'text-gray-300 hover:bg-[#38546b]/50 hover:text-white'}`}
+            >
+              <div className="flex items-center gap-4">
+                <Lock size={20} className={isAccessOpen ? 'text-blue-400' : 'text-gray-400'} />
+                <span>Controle de Acesso</span>
+              </div>
+              <ChevronDown 
+                size={16} 
+                className={`transition-transform duration-200 ${isAccessOpen ? 'rotate-180 text-blue-400' : 'text-gray-500'}`} 
+              />
             </button>
+            
+            <div className={`space-y-1 overflow-hidden transition-all duration-300 ${isAccessOpen ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}>
+              {accessItems.map(item => renderLink(item, true))}
+            </div>
           </div>
-        </div> */}
-        
+
+          {secondaryNavItems.map(item => renderLink(item))}
+        </nav>
       </aside>
     </>
   );
