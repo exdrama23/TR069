@@ -1,282 +1,250 @@
-import { Search, Filter, ShieldCheck, Download, Eye, Calendar, Activity, FileText, Loader2 } from 'lucide-react';
-import { useState, useMemo, useEffect } from 'react';
-import { Modal } from '../../components/common/Modal';
-import api from '../../services/api';
+import React, { useState, useEffect } from "react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Search, Clock, Shield, Eye, X, User, Activity } from "lucide-react";
+import api from "../../services/api";
+import { AuditLogItem, AuditResponse } from "../../types/audit.types";
 
-interface IAuditLog {
-  _id: string;
-  date: string;
-  user: string;
-  action: string;
-  target: string;
-  targetIp: string;
-  status: string;
-  response: string;
-}
+const tableHeaderBg = "#163645";
+const primaryRust = "#C8521D";
 
-export default function Audit() {
-  const [logs, setLogs] = useState<IAuditLog[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedLog, setSelectedLog] = useState<IAuditLog | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  
-  
-  const [searchTerm, setSearchTerm] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
-  const [filterStatus, setFilterStatus] = useState('Todos');
-  const [filterStartDate, setFilterStartDate] = useState('');
-  const [filterEndDate, setFilterEndDate] = useState('');
+export default function AuditPage() {
+  const [logs, setLogs] = useState<AuditLogItem[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [selectedLog, setSelectedLog] = useState<AuditLogItem | null>(null);
 
   useEffect(() => {
-    const fetchLogs = async () => {
-      try {
-        const { data } = await api.get('/audit');
-        
-        const mappedLogs = data.map((log: any) => ({
-          _id: log._id,
-          date: log.timestamp || new Date().toISOString(),
-          user: log.user || 'Sistema',
-          action: log.action || 'Ação desconhecida',
-          target: log.deviceId || 'N/A',
-          targetIp: log.details?.ip || '0.0.0.0',
-          status: log.status || 'Sucesso',
-          response: typeof log.details === 'object' ? JSON.stringify(log.details) : log.details || 'Sem detalhes'
-        }));
-        setLogs(mappedLogs);
-      } catch (err) {
-        console.error('Erro ao buscar logs:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchLogs();
   }, []);
 
-  
-  const filteredLogs = useMemo(() => {
-    return logs.filter(log => {
-      const matchesSearch = 
-        log.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.target.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.action.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesStatus = filterStatus === 'Todos' || log.status === filterStatus;
-      const logDate = new Date(log.date).getTime();
-      const start = filterStartDate ? new Date(filterStartDate).getTime() : 0;
-      const end = filterEndDate ? new Date(filterEndDate).getTime() + 86400000 : Infinity;
-      
-      const matchesDate = logDate >= start && logDate <= end;
-      return matchesSearch && matchesStatus && matchesDate;
-    });
-  }, [logs, searchTerm, filterStatus, filterStartDate, filterEndDate]);
-
-  
-  const exportToCSV = () => {
-    const headers = ['ID', 'Data/Hora', 'Operador', 'Ação', 'Alvo', 'IP', 'Status', 'Resposta'];
-    const csvContent = [headers.join(','), ...filteredLogs.map(l => [l._id, l.date, l.user, l.action, l.target, l.targetIp, l.status, `"${l.response}"`].join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `auditoria_noc_${new Date().toISOString().split('T')[0]}.csv`);
-    link.click();
+  const fetchLogs = async () => {
+    try {
+      setIsLoading(true);
+      const response = await api.get<AuditResponse>('/audit');
+      setLogs(response.data.items || []);
+    } catch (error) {
+      console.error('Erro ao buscar logs:', error);
+      setLogs([]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const exportToReport = () => {
-    let report = `RELATÓRIO DE AUDITORIA - SISTEMA TR-069\n`;
-    report += `Data de Geração: ${new Date().toLocaleString()}\n`;
-    report += `Total de Registros: ${filteredLogs.length}\n`;
-    report += `------------------------------------------------------------\n\n`;
+  const filteredLogs = logs.filter(log => 
+    log.actor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    log.metadata.resource.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    log.metadata.action.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
-    filteredLogs.forEach((log, index) => {
-      report += `REGISTRO #${index + 1}\n`;
-      report += `ID: ${log._id}\n`;
-      report += `DATA/HORA: ${log.date.replace('T', ' ')}\n`;
-      report += `OPERADOR: ${log.user.toUpperCase()}\n`;
-      report += `AÇÃO: ${log.action}\n`;
-      report += `DISPOSITIVO ALVO: ${log.target} (IP: ${log.targetIp})\n`;
-      report += `STATUS: ${log.status.toUpperCase()}\n`;
-      report += `RESPOSTA TÉCNICA: ${log.response}\n`;
-      report += `------------------------------------------------------------\n\n`;
-    });
+  const DetailModal = () => (
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-in fade-in duration-200">
+      <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-2xl overflow-hidden animate-in zoom-in-95 duration-200 border border-slate-100 flex flex-col max-h-[90vh]">
+        <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center">
+              <Activity size={20} />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-slate-900">Detalhes do Evento</h2>
+              <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">ID: {selectedLog?.id}</p>
+            </div>
+          </div>
+          <button onClick={() => setSelectedLog(null)} className="p-2 hover:bg-slate-200 rounded-full transition-colors cursor-pointer text-slate-400 hover:text-slate-600">
+            <X size={24} />
+          </button>
+        </div>
+        
+        <div className="p-8 overflow-y-auto space-y-8">
+          <div className="grid grid-cols-2 gap-6">
+            <div className="space-y-1">
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Usuário Responsável</label>
+              <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center text-slate-400 border border-slate-100">
+                  <User size={16} />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">{selectedLog?.actor.name}</p>
+                  <p className="text-[11px] text-slate-500 font-medium">{selectedLog?.actor.email}</p>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Cargo / Permissão</label>
+              <div className="flex items-center h-[54px] p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <span className="text-sm font-bold text-blue-600">{selectedLog?.actor.role || 'N/A'}</span>
+              </div>
+            </div>
+          </div>
 
-    const blob = new Blob([report], { type: 'text/plain;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `relatorio_auditoria_${new Date().getTime()}.doc`);
-    link.click();
-  };
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Metadados da Operação</label>
+              <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 uppercase border border-emerald-100">Sintaxe JSON</span>
+            </div>
+            <div className="w-full bg-slate-900 rounded-2xl p-6 font-mono text-[13px] leading-relaxed text-blue-300 overflow-x-auto shadow-inner">
+              <pre>{JSON.stringify(selectedLog?.metadata, null, 2)}</pre>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-6 bg-slate-50/50 border-t border-slate-100 flex justify-end">
+          <button 
+            onClick={() => setSelectedLog(null)}
+            className="px-8 py-3 bg-white border border-slate-200 text-slate-600 rounded-xl font-bold text-[12px] uppercase tracking-widest hover:bg-slate-50 transition-all cursor-pointer shadow-sm active:scale-95"
+          >
+            Fechar Detalhes
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl md:text-2xl font-bold text-slate-900">Auditoria Global</h2>
-          <p className="text-slate-500 text-sm">Gere relatórios detalhados das operações TR-069.</p>
-        </div>
-        <div className="flex gap-2 w-full md:w-auto">
-          <button 
-            onClick={exportToReport}
-            className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg font-medium transition-colors shadow-sm"
-          >
-            <FileText size={18} />
-            Relatório DOC
-          </button>
-          <button 
-            onClick={exportToCSV}
-            className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-lg font-medium transition-colors shadow-sm"
-          >
-            <Download size={18} />
-            Exportar CSV
-          </button>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col md:flex-row gap-3 bg-white p-3 md:p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+    <div className="min-h-screen bg-white p-8 font-sans text-gray-800 flex flex-col items-center animate-in fade-in duration-500">
+      {selectedLog && <DetailModal />}
+      
+      <div className="w-full max-w-[1200px] flex flex-col gap-6">
+        
+        <div className="flex justify-between items-end mb-2">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 mb-1">Registro de Auditoria</h1>
+            <p className="text-sm text-gray-500 font-medium">Histórico completo de ações e operações no sistema.</p>
+          </div>
+          
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
             <input 
               type="text" 
-              placeholder="Buscar por operador, S/N ou ação..." 
+              placeholder="Filtrar por usuário ou recurso..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+              className="pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-[13px] w-80 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 shadow-sm placeholder:text-gray-400"
             />
           </div>
-          <button 
-            onClick={() => setShowFilters(!showFilters)}
-            className={`flex items-center justify-center gap-2 px-4 py-2 border rounded-lg font-medium transition-colors text-sm ${
-              showFilters ? 'bg-blue-50 border-blue-200 text-blue-600' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <Filter size={18} />
-            Filtros Avançados
-          </button>
         </div>
 
-        {showFilters && (
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4 animate-in slide-in-from-top-2 duration-200">
-             <div className="flex flex-col gap-1.5 text-xs">
-              <label className="font-bold text-slate-400 uppercase flex items-center gap-1">
-                <Activity size={12} className="text-blue-500" /> Status
-              </label>
-              <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="p-2 rounded-lg border bg-white focus:ring-2 focus:ring-blue-500/20">
-                <option value="Todos">Todos os Status</option>
-                <option value="Sucesso">Apenas Sucesso</option>
-                <option value="Falha">Apenas Falha</option>
-              </select>
-            </div>
-            <div className="flex flex-col gap-1.5 text-xs">
-              <label className="font-bold text-slate-400 uppercase flex items-center gap-1">
-                <Calendar size={12} className="text-blue-500" /> Data Inicial
-              </label>
-              <input type="date" value={filterStartDate} onChange={(e) => setFilterStartDate(e.target.value)} className="p-2 rounded-lg border bg-white focus:ring-2 focus:ring-blue-500/20" />
-            </div>
-            <div className="flex flex-col gap-1.5 text-xs">
-              <label className="font-bold text-slate-400 uppercase flex items-center gap-1">
-                <Calendar size={12} className="text-blue-500" /> Data Final
-              </label>
-              <input type="date" value={filterEndDate} onChange={(e) => setFilterEndDate(e.target.value)} className="p-2 rounded-lg border bg-white focus:ring-2 focus:ring-blue-500/20" />
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-slate-200">
-          <table className="w-full text-left border-collapse min-w-[900px]">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200">
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Data / Hora</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Operador</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Ação</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Alvo (S/N)</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-500 uppercase text-right">Ver</th>
+        <div className="bg-white rounded-xl border border-gray-200 shadow-[0_4px_20px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col">
+          <table className="w-full text-left border-collapse">
+            
+            <thead style={{ backgroundColor: tableHeaderBg }} className="text-white text-[11px] uppercase tracking-wider font-bold">
+              <tr>
+                <th className="px-4 py-4 w-[18%]">Ator / Usuário</th>
+                <th className="px-4 py-4 text-center w-[12%]">Operação</th>
+                <th className="px-4 py-4 text-center w-[18%]">Recurso</th>
+                <th className="px-4 py-4 text-center w-[18%]">Data / Hora</th>
+                <th className="px-4 py-4 text-center w-[12%]">Severidade</th>
+                <th className="px-4 py-4 text-center w-[12%]">Status</th>
+                <th className="px-4 py-4 text-center w-[10%]">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
+            
+            <tbody className="text-[13px] text-gray-800">
+              {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-400">
-                    <Loader2 className="animate-spin inline-block mr-2" /> Carregando logs...
-                  </td>
+                  <td colSpan={7} className="py-20 text-center text-gray-400 italic">Carregando logs de auditoria...</td>
                 </tr>
-              ) : filteredLogs.length > 0 ? (
-                filteredLogs.map((log) => (
-                  <tr key={log._id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 text-xs text-slate-600 font-medium">
-                      {log.date.replace('T', ' ').substring(0, 19)}
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-600 uppercase">
-                          {log.user.substring(0, 2)}
-                        </div>
-                        <span className="text-xs font-semibold text-slate-700">{log.user}</span>
+              ) : filteredLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-20 text-center text-gray-400 italic">Nenhum registro de auditoria encontrado.</td>
+                </tr>
+              ) : (
+                filteredLogs.map((log, index) => (
+                  <tr key={log.id} className={`border-gray-100 hover:bg-gray-50 transition-colors ${index !== filteredLogs.length - 1 ? 'border-b' : ''}`}>
+                    <td className="px-4 py-4">
+                      <div className="flex flex-col">
+                        <span className="font-bold text-gray-900">{log.actor.name}</span>
+                        <span className="text-[10px] text-gray-400 uppercase font-black tracking-tighter">{log.actor.email}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-xs font-medium text-slate-800">{log.action}</td>
-                    <td className="px-6 py-4 font-mono text-xs text-blue-600">{log.target}</td>
-                    <td className="px-6 py-4">
-                      <span className={`px-2 py-1 rounded text-[10px] font-bold ${
-                        log.status === 'Sucesso' || log.status === 'success' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
-                      }`}>
-                        {log.status}
+                    <td className="px-4 py-4 text-center">
+                      <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg font-black uppercase text-[10px] border border-slate-200">
+                        {log.metadata.action}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <button 
-                        onClick={() => { setSelectedLog(log); setIsModalOpen(true); }}
-                        className="p-2 text-slate-400 hover:text-blue-600 transition-colors rounded-lg hover:bg-blue-50"
-                      >
-                        <Eye size={18} />
-                      </button>
+                    <td className="px-4 py-4 text-center">
+                      <div className="flex items-center justify-center gap-1.5 text-gray-600 font-semibold">
+                        <Shield size={14} className="text-slate-300" />
+                        {log.metadata.resource.replace(/_/g, ' ')}
+                      </div>
+                    </td>
+                    <td className="px-4 py-4 text-center">
+                      <div className="flex flex-col items-center">
+                        <div className="flex items-center gap-1.5 text-gray-700 font-medium">
+                          <Clock size={14} className="text-gray-400" />
+                          {new Date(log.timestamp).toLocaleDateString()}
+                        </div>
+                        <span className="text-[10px] text-gray-400 font-bold">{new Date(log.timestamp).toLocaleTimeString()}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4 text-center">
+                       <span className={`text-[10px] font-black uppercase tracking-widest ${
+                         log.metadata.severity === 'error' ? 'text-red-500' : 
+                         log.metadata.severity === 'warning' ? 'text-amber-500' : 'text-blue-500'
+                       }`}>
+                         {log.metadata.severity || 'info'}
+                       </span>
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="flex justify-center">
+                        {log.metadata.outcome === "success" ? (
+                          <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold border bg-[#ECFDF5] text-[#059669] border-[#059669]">
+                            Sucesso
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold border bg-red-50 text-red-600 border-red-600">
+                            Falha
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="flex justify-center">
+                        <button 
+                          onClick={() => setSelectedLog(log)}
+                          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all cursor-pointer active:scale-90"
+                          title="Ver detalhes"
+                        >
+                          <Eye size={18} strokeWidth={2.5} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
-              ) : (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-400 italic">
-                    Nenhum registro de auditoria encontrado.
-                  </td>
-                </tr>
               )}
             </tbody>
           </table>
-        </div>
-      </div>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Auditoria Técnica">
-        {selectedLog && (
-          <div className="flex flex-col gap-6">
-            <div className="flex items-center gap-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
-              <div className="p-3 bg-blue-100 text-blue-600 rounded-lg shrink-0">
-                <ShieldCheck size={24} />
-              </div>
-              <div>
-                <h4 className="font-bold text-slate-900 truncate max-w-[200px]">Log: {selectedLog._id}</h4>
-                <p className="text-xs text-slate-500">Log persistido no MongoDB</p>
-              </div>
+          <div className="px-6 py-4 border-t border-gray-100 bg-white flex items-center justify-end gap-6 text-[12px] text-gray-500 font-semibold">
+            <div className="flex items-center gap-2">
+              <span>Itens por página:</span>
+              <select className="border-none bg-transparent focus:ring-0 cursor-pointer font-black text-gray-700 outline-none">
+                <option>10</option>
+                <option>20</option>
+                <option>50</option>
+              </select>
             </div>
-            <div className="grid grid-cols-2 gap-4 text-xs">
-              <div className="flex flex-col gap-1"><span className="text-slate-400 font-bold uppercase">Operador</span><span className="font-semibold">{selectedLog.user}</span></div>
-              <div className="flex flex-col gap-1"><span className="text-slate-400 font-bold uppercase">Data</span><span className="font-semibold">{selectedLog.date.replace('T', ' ')}</span></div>
-              <div className="flex flex-col gap-1"><span className="text-slate-400 font-bold uppercase">Ação</span><span className="font-semibold">{selectedLog.action}</span></div>
-              <div className="flex flex-col gap-1"><span className="text-slate-400 font-bold uppercase">Alvo</span><span className="font-mono">{selectedLog.target}</span></div>
-            </div>
-            <div className="flex flex-col gap-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Resposta do Servidor</span>
-              <div className="p-4 bg-slate-900 rounded-lg font-mono text-xs leading-relaxed overflow-auto max-h-40">
-                <span className={selectedLog.status === 'Sucesso' || selectedLog.status === 'success' ? 'text-emerald-400' : 'text-rose-400'}>
-                  [{selectedLog.status.toUpperCase()}] {selectedLog.response}
-                </span>
-              </div>
+            <span>1-{filteredLogs.length} de {filteredLogs.length}</span>
+            <div className="flex items-center gap-4 ml-2">
+              <button disabled className="text-gray-300 cursor-not-allowed cursor-pointer transition-colors hover:text-orange-500">
+                <ChevronLeft className="w-5 h-5" strokeWidth={2.5} />
+              </button>
+              <button disabled className="text-gray-300 cursor-not-allowed cursor-pointer transition-colors hover:text-orange-500">
+                <ChevronRight className="w-5 h-5" strokeWidth={2.5} />
+              </button>
             </div>
           </div>
-        )}
-      </Modal>
+        </div>
+
+        <div className="w-full flex justify-end mt-2">
+          <button 
+            className="flex items-center gap-2 font-bold text-[14px] uppercase tracking-widest hover:opacity-80 transition-all cursor-pointer active:scale-95"
+            style={{ color: primaryRust }}
+          >
+            <ArrowLeft className="w-5 h-5" strokeWidth={3} />
+            Voltar ao Dashboard
+          </button>
+        </div>
+
+      </div>
     </div>
   );
 }

@@ -29,8 +29,6 @@ const ALL_PERMISSIONS: Permission[] = [
   { id: 'files_manage', label: 'Gerenciador de Arquivos', category: 'Sistema' },
   { id: 'users_manage', label: 'Gerenciar Usuários', category: 'Sistema' },
   { id: 'access_manage', label: 'Gerenciar Níveis de Acesso', category: 'Sistema' },
-  { id: 'org_manage', label: 'Gerenciar Organizações', category: 'Sistema' },
-  { id: 'billing_view', label: 'Ver Faturamento/Planos', category: 'Financeiro' },
   { id: 'settings_edit', label: 'Alterar Configurações Globais', category: 'Sistema' },
 ];
 

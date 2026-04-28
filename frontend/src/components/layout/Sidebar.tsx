@@ -11,9 +11,8 @@ import {
   Folder, 
   Users, 
   ShieldCheck, 
-  Building, 
+  Zap,
   FileSearch,
-  CreditCard,
   HelpCircle,
   Search,
   X,
@@ -33,20 +32,18 @@ interface NavItem {
 const mainNavItems: NavItem[] = [
   { title: 'Geral', path: '/', icon: BarChart2 }, 
   { title: 'Dispositivos', path: '/devices', icon: HardDrive },
-  { title: 'Serviços', path: '/services', icon: Settings },
+  { title: 'Serviços', path: '/services', icon: Zap },
   { title: 'Perfis', path: '/profiles', icon: Book },
   { title: 'Ações em Massa', path: '/bulk-actions', icon: LayoutGrid },
   { title: 'Automações', path: '/automations', icon: TerminalSquare },
   { title: 'Mapa', path: '/map', icon: MapIcon },
   { title: 'Credenciais', path: '/credentials', icon: Key },
   { title: 'Arquivos', path: '/files', icon: Folder },
-  { title: 'Organizações', path: '/organizations', icon: Building },
   { title: 'Registro de Auditoria', path: '/audit', icon: FileSearch },
 ];
 
 const secondaryNavItems: NavItem[] = [
   { title: 'Configurações', path: '/settings', icon: Settings },
-  { title: 'Faturamento', path: '/billing', icon: CreditCard },
   { title: 'Ajuda', path: '/help', icon: HelpCircle },
 ];
 

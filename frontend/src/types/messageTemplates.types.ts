@@ -9,6 +9,7 @@ export interface MessageTemplate {
   name: string;
   type: MessageType;
   protocol: MessageProtocol;
+  description?: string;
   payload: string;
   isDefault: boolean;
 }

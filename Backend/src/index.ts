@@ -7,6 +7,7 @@ import webhookRoutes from './routes/webhook.routes';
 import auditRoutes from './routes/audit.routes';
 import monitoringRoutes from './routes/monitoring.routes';
 import bulkActionRoutes from './routes/bulkAction.routes';
+import templateRoutes from './routes/template.routes';
 
 dotenv.config();
 
@@ -25,6 +26,7 @@ app.use('/api/webhooks', webhookRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/monitoring', monitoringRoutes);
 app.use('/api/bulk-actions', bulkActionRoutes);
+app.use('/api/templates', templateRoutes);
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date() });
