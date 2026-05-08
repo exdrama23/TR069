@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { 
-  Users as UsersIcon, 
   Plus, 
   Mail, 
   Lock, 
@@ -9,6 +8,7 @@ import {
   Edit3
 } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
+import { tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName } from '../../types/globalStyles';
 
 export default function UsersPage() {
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
@@ -42,14 +42,8 @@ export default function UsersPage() {
           <h1 className="text-2xl font-bold text-slate-900 m-0">Gestão de Usuários</h1>
           <p className="text-slate-500 text-sm mt-1 font-medium">Cadastre e gerencie os usuários que possuem acesso ao sistema.</p>
         </div>
-      </div>
-
-      <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <UsersIcon className="text-blue-600" size={20} />
-            <h2 className="text-lg font-semibold text-slate-800">Lista de Usuários</h2>
-          </div>
+        <div className="p-6 flex items-center justify-between bg-white">
+          
           
           <button 
             onClick={() => { setEditingUser(null); setIsUserModalOpen(true); }}
@@ -59,56 +53,61 @@ export default function UsersPage() {
             Novo Usuário
           </button>
         </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50/50">
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Usuário</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Função</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {users.map((user) => (
-                <tr key={user.id} className="hover:bg-slate-50/50 transition-colors group">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-sm">
-                        {user.email[0].toUpperCase()}
-                      </div>
-                      <span className="text-sm font-semibold text-slate-700">{user.email}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-slate-600 text-[11px] font-bold uppercase tracking-tight">
-                      {user.roleName}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
-                      <span className="text-xs font-semibold text-emerald-600">{user.status}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button 
-                        onClick={() => handleEditUser(user)}
-                        className="p-2 text-slate-400 hover:text-blue-600 transition-colors"
-                      >
-                        <Edit3 size={16} />
-                      </button>
-                      <button className="p-2 text-slate-400 hover:text-red-600 transition-colors"><Trash2 size={16} /></button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       </div>
+
+      <div className="bg-white rounded-lg overflow-hidden">
+        
+        <div className={tableContainerClassName}>
+          <div className={tableWrapperClassName}>
+            <table className={tableClassName}>
+              <thead className={tableHeaderRowClassName}>
+                <tr>
+                  <th className={tableHeaderCellClassName}>Usuário</th>
+                  <th className={tableHeaderCellClassName}>Função</th>
+                  <th className={tableHeaderCellClassName}>Status</th>
+                  <th className={`${tableHeaderCellClassName} text-right`}>Ações</th>
+                </tr>
+              </thead>
+              <tbody className={tableBodyClassName}>
+                {users.map((user) => (
+                  <tr key={user.id} className={tableRowClassName}>
+                    <td className={tableCellClassName}>
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-sm">
+                          {user.email[0].toUpperCase()}
+                        </div>
+                        <span className="text-sm font-semibold text-slate-700">{user.email}</span>
+                      </div>
+                    </td>
+                    <td className={tableCellClassName}>
+                      <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-slate-600 text-[11px] font-bold uppercase tracking-tight">
+                        {user.roleName}
+                      </span>
+                    </td>
+                    <td className={tableCellClassName}>
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+                        <span className="text-xs font-semibold text-emerald-600">{user.status}</span>
+                      </div>
+                    </td>
+                    <td className={`${tableCellClassName} text-right`}>
+                      <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button 
+                          onClick={() => handleEditUser(user)}
+                          className="p-2 text-slate-400 hover:text-blue-600 transition-colors"
+                        >
+                          <Edit3 size={16} />
+                        </button>
+                        <button className="p-2 text-slate-400 hover:text-red-600 transition-colors"><Trash2 size={16} /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>  
 
       <Modal isOpen={isUserModalOpen} onClose={handleCloseModal} title={editingUser ? 'Editar Usuário' : 'Adicionar Novo Usuário'}>
         <div className="space-y-4 pt-2">

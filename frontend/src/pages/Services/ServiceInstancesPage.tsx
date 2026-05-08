@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName } from '../../types/globalStyles';
 
 interface ServiceInstance {
   id: string;
@@ -158,25 +159,25 @@ export default function InstanciasServico() {
       </div>
 
       {tableData.length > 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-200">
-              <thead>
-                <tr className="bg-slate-50/50 border-b border-slate-200 text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                  <th className="py-5 px-6">Status</th>
-                  <th className="py-5 px-6">Dispositivo</th>
-                  <th className="py-5 px-6">Serviço</th>
-                  <th className="py-5 px-6">Início</th>
-                  <th className="py-5 px-6 text-right">Ações</th>
+        <div className={tableContainerClassName}>
+          <div className={tableWrapperClassName}>
+            <table className={tableClassName}>
+              <thead className={tableHeaderRowClassName}>
+                <tr>
+                  <th className={tableHeaderCellClassName}>Status</th>
+                  <th className={tableHeaderCellClassName}>Dispositivo</th>
+                  <th className={tableHeaderCellClassName}>Serviço</th>
+                  <th className={tableHeaderCellClassName}>Início</th>
+                  <th className={`${tableHeaderCellClassName} text-right`}>Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className={tableBodyClassName}>
                 {tableData.map((item) => (
-                  <tr key={item.id} className="hover:bg-blue-50/30 transition-colors group">
-                    <td className="py-5 px-6">
+                  <tr key={item.id} className={tableRowClassName}>
+                    <td className={tableCellClassName}>
                       <StatusBadge status={item.status} />
                     </td>
-                    <td className="py-5 px-6">
+                    <td className={tableCellClassName}>
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-slate-400 border border-slate-100">
                           <CpuIcon size={16} />
@@ -184,19 +185,19 @@ export default function InstanciasServico() {
                         <span className="font-medium text-slate-800 text-sm group-hover:text-blue-700 transition-colors">{item.deviceId}</span>
                       </div>
                     </td>
-                    <td className="py-5 px-6">
+                    <td className={tableCellClassName}>
                       <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
                         <PlayCircleIcon size={16} className="text-blue-500" />
                         {item.serviceName}
                       </div>
                     </td>
-                    <td className="py-5 px-6">
+                    <td className={tableCellClassName}>
                       <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-tight">
                         <ClockIcon size={14} />
                         {item.startTime}
                       </div>
                     </td>
-                    <td className="py-5 px-6 text-right">
+                    <td className={`${tableCellClassName} text-right`}>
                       <button className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all cursor-pointer">
                         <HistoryIcon size={18} />
                       </button>

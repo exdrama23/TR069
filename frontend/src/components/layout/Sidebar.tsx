@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { 
   BarChart2, 
   HardDrive, 
@@ -15,19 +15,13 @@ import {
   FileSearch,
   HelpCircle,
   Search,
-  X,
   ChevronDown,
   Lock
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '../../hooks/useToast';
 import type { FormEvent } from 'react';
-
-interface NavItem {
-  title: string;
-  path: string;
-  icon: React.ElementType;
-}
+import type { NavItem, SidebarProps } from '../../types/global';
 
 const mainNavItems: NavItem[] = [
   { title: 'Geral', path: '/', icon: BarChart2 }, 
@@ -58,11 +52,6 @@ const mockSearchCpes = [
   { id: '3', sn: 'ZTEGC998877', pppoe: 'cliente_03' },
   { id: '4', sn: 'ZTEGC445566', pppoe: 'cliente_premium' },
 ];
-
-interface SidebarProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const location = useLocation();
@@ -100,15 +89,17 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         key={item.title}
         to={item.path}
         onClick={() => onClose()}
-        className={`w-full flex items-center gap-4 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors
-          ${isSubItem ? 'pl-11 py-2' : ''}
+        /* AJUSTE: gap-3 (era 4), py-2 (era 2.5), text-xs (era sm) */
+        className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-colors
+          ${isSubItem ? 'pl-10 py-1.5' : ''} 
           ${isActive 
-            ? 'bg-[#38546b] text-white' 
-            : 'text-gray-300 hover:bg-[#38546b]/50 hover:text-white'
+            ? 'bg-black text-white' 
+            : 'text-black hover:bg-[#ff5757]/70 hover:text-white'
           }`}
       >
-        {!isSubItem && <Icon size={20} className={isActive ? 'text-blue-400' : 'text-gray-400'} />}
-        {isSubItem && <div className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-blue-400' : 'bg-gray-500'}`} />}
+        {/* AJUSTE: size={18} (era 20) */}
+        {!isSubItem && <Icon size={18} className={isActive ? 'text-[#ff5757]' : 'text-black'} />}
+        {isSubItem && <div className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-blue-400' : 'bg-gray-500 '}`} />}
         <span>{item.title}</span>
       </Link>
     );
@@ -124,57 +115,56 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       )}
 
       <aside className={`
-        fixed inset-y-0 left-0 z-50 w-72 h-screen bg-[#273e51] text-white font-sans flex flex-col transition-transform duration-300 ease-in-out
+        fixed inset-y-0 left-0 z-50 w-72 h-screen bg-white/20 text-white font-sans flex flex-col transition-transform duration-300 ease-in-out
         lg:translate-x-0 lg:static lg:h-screen lg:shrink-0
         ${isOpen ? 'translate-x-0' : '-translate-x-full'}
       `}>
         
-        <div className="p-6 flex items-center justify-between">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
-            <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-blue-500/20">
-              A
-            </div>
-            <span className="text-xl font-bold text-white tracking-wide">ACESSO</span>
-          </div>
-          <button onClick={onClose} className="lg:hidden p-1 hover:bg-[#38546b] rounded-lg text-gray-300">
-            <X size={20} />
-          </button>
+        {/* AJUSTE: p-4 (era p-6) */}
+        <div className="p-4 flex items-center justify-between">
+          {/* Logo comentada mantida conforme o original */}
         </div>
 
-        <form onSubmit={handleGlobalSearch} className="px-6 mb-6 shrink-0">
+        {/* AJUSTE: px-4 mb-4 (era px-6 mb-6) */}
+        <form onSubmit={handleGlobalSearch} className="px-4 mb-4 shrink-0">
           <div className="relative group">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-400 transition-colors" size={16} />
+            {/* AJUSTE: size={14} (era 16) */}
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-400 transition-colors" size={14} />
             <input 
               type="text" 
               placeholder="S/N ou PPPoE..." 
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
-              className="w-full bg-[#38546b]/30 border border-[#38546b] rounded-lg pl-10 pr-4 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all placeholder:text-slate-500"
+              /* AJUSTE: pl-9 py-1.5 text-xs (era pl-10 py-2) */
+              className="w-full bg-white border border-[#38546b] rounded-lg pl-9 pr-4 py-1.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all placeholder:text-slate-500"
             />
           </div>
         </form>
 
-        <nav className="flex-1 px-3 space-y-1 overflow-y-auto scrollbar-thin scrollbar-thumb-[#38546b]">
+        <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto scrollbar-thin scrollbar-thumb-[#38546b]">
           {mainNavItems.map(item => renderLink(item))}
 
-          {}
-          <div className="space-y-1">
+          <div className="space-y-0.5">
             <button
               onClick={() => setIsAccessOpen(!isAccessOpen)}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors
-                ${isAccessOpen ? 'text-white' : 'text-gray-300 hover:bg-[#38546b]/50 hover:text-white'}`}
+              /* AJUSTE: py-2 text-xs (era py-2.5 text-sm) */
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer
+                ${isAccessOpen ? 'text-[#38546b]' : 'text-black hover:bg-[#ff5757]/70 hover:text-white'}`}
             >
-              <div className="flex items-center gap-4">
-                <Lock size={20} className={isAccessOpen ? 'text-blue-400' : 'text-gray-400'} />
+              {/* AJUSTE: gap-3 (era 4) */}
+              <div className="flex items-center gap-3">
+                {/* AJUSTE: size={18} (era 20) */}
+                <Lock size={18} className={isAccessOpen ? 'text-[#38546b]' : 'text-black'} />
                 <span>Controle de Acesso</span>
               </div>
+              {/* AJUSTE: size={14} (era 16) */}
               <ChevronDown 
-                size={16} 
-                className={`transition-transform duration-200 ${isAccessOpen ? 'rotate-180 text-blue-400' : 'text-gray-500'}`} 
+                size={14} 
+                className={`transition-transform duration-200 ${isAccessOpen ? 'rotate-180 text-[#a76ae1]' : 'text-black'}`} 
               />
             </button>
             
-            <div className={`space-y-1 overflow-hidden transition-all duration-300 ${isAccessOpen ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}>
+            <div className={`space-y-0.5 overflow-hidden transition-all duration-300 ${isAccessOpen ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}>
               {accessItems.map(item => renderLink(item, true))}
             </div>
           </div>

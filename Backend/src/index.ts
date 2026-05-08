@@ -9,7 +9,7 @@ import monitoringRoutes from './routes/monitoring.routes';
 import bulkActionRoutes from './routes/bulkAction.routes';
 import templateRoutes from './routes/template.routes';
 
-dotenv.config();
+dotenv.config({ path: process.env.NODE_ENV === 'test' ? '.env.test' : '.env' });
 
 
 connectDB();

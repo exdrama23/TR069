@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { TemplateController } from '../controllers/TemplateController';
 
-const router = Router();
+const router: Router = Router();
 
 router.post('/', TemplateController.create);
 router.get('/', TemplateController.list);

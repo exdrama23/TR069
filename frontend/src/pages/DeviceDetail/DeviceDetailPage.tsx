@@ -23,12 +23,21 @@ import {
   AreaChart,
   Area
 } from 'recharts';
-import { StatusBadge } from '../../components/common/StatusBadge';
 import { Modal } from '../../components/common/Modal';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import ComingSoon from '../../components/common/ComingSoon';
 import { useCpeActions } from '../../hooks/useCpeActions';
 import { useCpeDetail } from '../../hooks/useCpeData';
 import api from '../../services/api';
 import { formatSignal, getSignalColor } from '../../utils/formatters';
+import NavigationTabs from './NavigationTabs';
+import WifiTab from './tabs/WifiTab';
+import DiagnosticTab from './tabs/DiagnosticTab';
+import HistoryTab from './tabs/HistoryTab';
+import ConnectedDevicesTab from './tabs/ConnectedDevicesTab';
+import SurveyTab from './tabs/SurveyTab';
+import ActionsTab from './tabs/ActionsTab';
+import PortsTab from './tabs/PortsTab';
 
 const signalHistory = [
   { time: '22:00', dbm: -18.2 },
@@ -55,6 +64,7 @@ export default function DeviceDetail() {
   const { data: cpe, isLoading, isError } = useCpeDetail(id || '');
   const { reboot, sync, updateWifi, isRebooting, isSyncing, isUpdatingWifi } = useCpeActions();
   
+  const [activeTab, setActiveTab] = useState('location');
   const [logs, setLogs] = useState<IOperationLog[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(true);
   const [selectedLog, setSelectedLog] = useState<IOperationLog | null>(null);
@@ -83,7 +93,6 @@ export default function DeviceDetail() {
     fetchLogs();
   }, [id, isRebooting, isSyncing]); 
   
-  
   const [isWifiModalOpen, setIsWifiModalOpen] = useState(false);
   const [editingWifi, setEditingWifi] = useState<{ radio: '2.4GHz' | '5GHz', ssid: string } | null>(null);
   const [newSsid, setNewSsid] = useState('');
@@ -102,78 +111,72 @@ export default function DeviceDetail() {
     if (success) setIsWifiModalOpen(false);
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-col gap-6">
-        <div className="h-16 bg-white rounded-xl border border-slate-200 animate-pulse" />
+  const renderContent = () => {
+    if (isLoading) {
+      return (
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <div className="lg:col-span-3 h-100 bg-white rounded-xl border border-slate-200 animate-pulse" />
-          <div className="lg:col-span-1 h-100 bg-white rounded-xl border border-slate-200 animate-pulse" />
+          <div className="lg:col-span-3 h-[400px] bg-white rounded-xl border border-slate-200 animate-pulse" />
+          <div className="lg:col-span-1 h-[400px] bg-white rounded-xl border border-slate-200 animate-pulse" />
         </div>
-      </div>
-    );
-  }
+      );
+    }
 
-  if (isError || !cpe) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 bg-white rounded-xl border border-slate-200 shadow-sm text-center">
-        <div className="w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mb-4">
-          <XCircle size={32} />
-        </div>
-        <h3 className="text-xl font-bold text-slate-900 mb-2">Dispositivo não encontrado</h3>
-        <p className="text-slate-500 mb-6">Não foi possível carregar os detalhes deste dispositivo no momento.</p>
-        <button 
-          onClick={() => navigate('/devices')}
-          className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 transition-colors"
-        >
-          Voltar para Lista
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-4 md:gap-6">
-      {}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+    if (isError || (!cpe && !isLoading)) {
+      return (
+        <div className="flex flex-col items-center justify-center p-12 bg-white rounded-xl border border-slate-200 shadow-sm text-center">
+          <div className="w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mb-4">
+            <XCircle size={32} />
+          </div>
+          <h3 className="text-xl font-bold text-slate-900 mb-2">Dispositivo não encontrado</h3>
+          <p className="text-slate-500 mb-6">Não foi possível carregar os detalhes deste dispositivo no momento.</p>
           <button 
             onClick={() => navigate('/devices')}
-            className="p-2 hover:bg-slate-200 rounded-full transition-colors shrink-0"
+            className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 transition-colors"
           >
-            <ArrowLeft size={20} className="text-slate-600" />
-          </button>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-xl font-bold text-slate-900 truncate">{cpe.serialNumber}</h2>
-              <StatusBadge status={cpe.status} />
-            </div>
-            <p className="text-slate-500 text-xs md:text-sm truncate">{cpe.modelName} • {cpe.softwareVersion} • {cpe.macAddress}</p>
-          </div>
-        </div>
-
-        <div className="flex gap-2 w-full md:w-auto">
-          <button 
-            onClick={() => sync(cpe.serialNumber)}
-            disabled={isSyncing || cpe.status === 'Offline'}
-            className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 px-4 py-2.5 rounded-lg font-bold text-xs md:text-sm transition-colors"
-          >
-            <RefreshCw size={16} className={isSyncing ? 'animate-spin' : ''} />
-            {isSyncing ? 'Sincronizando...' : 'Sincronizar'}
-          </button>
-          <button 
-            onClick={() => reboot(cpe.serialNumber)}
-            disabled={isRebooting || cpe.status === 'Offline'}
-            className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 disabled:bg-rose-400 text-white px-4 py-2.5 rounded-lg font-bold text-xs md:text-sm transition-colors shadow-sm"
-          >
-            <Power size={16} className={isRebooting ? 'animate-pulse' : ''} />
-            {isRebooting ? 'Reiniciando...' : 'Reboot'}
+            Voltar para Lista
           </button>
         </div>
-      </div>
+      );
+    }
 
+    if (activeTab === 'wifi') {
+      return <WifiTab />;
+    }
+
+    if (activeTab === 'survey') {
+      return <SurveyTab />;
+    }
+
+    if (activeTab === 'actions') {
+      return <ActionsTab />;
+    }
+
+    if (activeTab === 'ports') {
+      return <PortsTab />;
+    }
+
+    if (activeTab === 'devices') {
+      return <ConnectedDevicesTab />;
+    }
+
+    if (activeTab === 'diagnostic') {
+      return <DiagnosticTab />;
+    }
+
+    if (activeTab === 'history') {
+      return <HistoryTab serialNumber={cpe?.serialNumber || ''} />;
+    }
+
+    if (activeTab !== 'location') {
+      return (
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm min-h-[400px]">
+          <ComingSoon />
+        </div>
+      );
+    }
+
+    return (
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 md:gap-6">
-        {}
         <div className="lg:col-span-3 bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div className="flex items-center gap-2 text-blue-600">
@@ -181,13 +184,13 @@ export default function DeviceDetail() {
               <h3 className="font-bold text-sm md:text-base">Histórico de Sinal (RX)</h3>
             </div>
             <div className="flex items-center gap-3 text-[10px] md:text-xs">
-              <span className={`${getSignalColor(cpe.opticalSignal)} font-bold bg-slate-50 px-2 py-1 rounded border border-slate-100`}>
-                Atual: {formatSignal(cpe.opticalSignal)}
+              <span className={`${getSignalColor(cpe?.opticalSignal || 0)} font-bold bg-slate-50 px-2 py-1 rounded border border-slate-100`}>
+                Atual: {formatSignal(cpe?.opticalSignal || 0)}
               </span>
               <span className="text-slate-400 flex items-center gap-1"><TrendingDown size={12} /> Oscil.: 2.3 dB</span>
             </div>
           </div>
-          <div className="h-62.5 md:h-75 w-full">
+          <div className="h-[250px] md:h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={signalHistory}>
                 <defs>
@@ -206,7 +209,6 @@ export default function DeviceDetail() {
           </div>
         </div>
 
-        {}
         <div className="flex flex-col gap-4 md:gap-6 lg:col-span-1">
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <div className="flex items-center gap-2 mb-4 text-indigo-600">
@@ -217,30 +219,30 @@ export default function DeviceDetail() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-slate-400 text-[9px] uppercase font-bold tracking-wider">Latência (Ping)</p>
-                  <p className={`font-bold ${cpe.latency > 150 ? 'text-amber-500' : 'text-emerald-600'}`}>{cpe.latency}ms</p>
+                  <p className={`font-bold ${(cpe?.latency || 0) > 150 ? 'text-amber-500' : 'text-emerald-600'}`}>{cpe?.latency || 0}ms</p>
                 </div>
                 <div>
                   <p className="text-slate-400 text-[9px] uppercase font-bold tracking-wider">Perda Pacotes</p>
-                  <p className={`font-bold ${cpe.packetLoss > 0 ? 'text-rose-500' : 'text-emerald-600'}`}>{cpe.packetLoss}%</p>
+                  <p className={`font-bold ${(cpe?.packetLoss || 0) > 0 ? 'text-rose-500' : 'text-emerald-600'}`}>{cpe?.packetLoss || 0}%</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-slate-400 text-[9px] uppercase font-bold tracking-wider">Download (RX)</p>
-                  <p className="font-bold text-blue-600">{cpe.trafficRx.toFixed(1)} Mbps</p>
+                  <p className="font-bold text-blue-600">{(cpe?.trafficRx || 0).toFixed(1)} Mbps</p>
                 </div>
                 <div>
                   <p className="text-slate-400 text-[9px] uppercase font-bold tracking-wider">Upload (TX)</p>
-                  <p className="font-bold text-indigo-600">{cpe.trafficTx.toFixed(1)} Mbps</p>
+                  <p className="font-bold text-indigo-600">{(cpe?.trafficTx || 0).toFixed(1)} Mbps</p>
                 </div>
               </div>
               <div>
                 <p className="text-slate-400 text-[9px] uppercase font-bold tracking-wider">Usuário PPPoE</p>
-                <p className="font-semibold text-slate-800 truncate">{cpe.pppoeUser}</p>
+                <p className="font-semibold text-slate-800 truncate">{cpe?.pppoeUser || '---'}</p>
               </div>
               <div>
                 <p className="text-slate-400 text-[9px] uppercase font-bold tracking-wider">Endereço IP</p>
-                <p className="font-semibold text-slate-800 truncate">{cpe.ipAddress}</p>
+                <p className="font-semibold text-slate-800 truncate">{cpe?.ipAddress || '---'}</p>
               </div>
             </div>
           </div>
@@ -254,26 +256,25 @@ export default function DeviceDetail() {
               <div>
                 <div className="flex justify-between text-[10px] mb-1">
                   <span className="text-slate-500 uppercase font-bold tracking-wider">CPU</span>
-                  <span className="font-bold">{cpe.cpuUsage}%</span>
+                  <span className="font-bold">{cpe?.cpuUsage || 0}%</span>
                 </div>
                 <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-purple-500 h-full transition-all duration-500" style={{ width: `${cpe.cpuUsage}%` }}></div>
+                  <div className="bg-purple-500 h-full transition-all duration-500" style={{ width: `${cpe?.cpuUsage || 0}%` }}></div>
                 </div>
               </div>
               <div>
                 <div className="flex justify-between text-[10px] mb-1">
                   <span className="text-slate-500 uppercase font-bold tracking-wider">Memória</span>
-                  <span className="font-bold">{cpe.memUsage}%</span>
+                  <span className="font-bold">{cpe?.memUsage || 0}%</span>
                 </div>
                 <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-purple-500 h-full transition-all duration-500" style={{ width: `${cpe.memUsage}%` }}></div>
+                  <div className="bg-purple-500 h-full transition-all duration-500" style={{ width: `${cpe?.memUsage || 0}%` }}></div>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        {}
         <div className="lg:col-span-2 bg-white p-5 md:p-6 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-2 text-amber-500">
@@ -282,35 +283,35 @@ export default function DeviceDetail() {
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {}
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 group relative">
               <div className="flex justify-between items-start mb-2">
                 <span className="px-1.5 py-0.5 bg-amber-100 text-amber-700 text-[9px] font-bold rounded">2.4 GHz</span>
-                <span className="text-[10px] text-slate-400">{cpe.wifi24.clients} cl.</span>
+                <span className="text-[10px] text-slate-400">{cpe?.wifi24?.clients || 0} cl.</span>
               </div>
-              <p className="font-bold text-slate-800 text-sm truncate">{cpe.wifi24.ssid}</p>
+              <p className="font-bold text-slate-800 text-sm truncate">{cpe?.wifi24?.ssid || '---'}</p>
               <div className="flex items-center justify-between mt-2">
-                <p className="text-[10px] text-slate-500 uppercase">Canal: {cpe.wifi24.channel}</p>
+                <p className="text-[10px] text-slate-500 uppercase">Canal: {cpe?.wifi24?.channel || '--'}</p>
                 <button 
-                  onClick={() => handleOpenWifiEdit('2.4GHz', cpe.wifi24.ssid)}
-                  className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                  onClick={() => cpe && handleOpenWifiEdit('2.4GHz', cpe.wifi24.ssid)}
+                  disabled={!cpe}
+                  className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-30"
                 >
                   <Edit2 size={14} />
                 </button>
               </div>
             </div>
-            {}
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 group relative">
               <div className="flex justify-between items-start mb-2">
                 <span className="px-1.5 py-0.5 bg-blue-100 text-blue-700 text-[9px] font-bold rounded">5 GHz</span>
-                <span className="text-[10px] text-slate-400">{cpe.wifi5.clients} cl.</span>
+                <span className="text-[10px] text-slate-400">{cpe?.wifi5?.clients || 0} cl.</span>
               </div>
-              <p className="font-bold text-slate-800 text-sm truncate">{cpe.wifi5.ssid}</p>
+              <p className="font-bold text-slate-800 text-sm truncate">{cpe?.wifi5?.ssid || '---'}</p>
               <div className="flex items-center justify-between mt-2">
-                <p className="text-[10px] text-slate-500 uppercase">Canal: {cpe.wifi5.channel}</p>
+                <p className="text-[10px] text-slate-500 uppercase">Canal: {cpe?.wifi5?.channel || '--'}</p>
                 <button 
-                  onClick={() => handleOpenWifiEdit('5GHz', cpe.wifi5.ssid)}
-                  className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                  onClick={() => cpe && handleOpenWifiEdit('5GHz', cpe.wifi5.ssid)}
+                  disabled={!cpe}
+                  className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-30"
                 >
                   <Edit2 size={14} />
                 </button>
@@ -319,7 +320,6 @@ export default function DeviceDetail() {
           </div>
         </div>
 
-        {}
         <div className="lg:col-span-2 bg-white p-5 md:p-6 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center gap-2 mb-6 text-slate-700">
             <ShieldCheck size={18} />
@@ -356,8 +356,56 @@ export default function DeviceDetail() {
           </div>
         </div>
       </div>
+    );
+  };
 
-      {}
+  return (
+    <div className="flex flex-col gap-4 md:gap-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={() => navigate('/devices')}
+            className="p-2 hover:bg-slate-200 rounded-full transition-colors shrink-0"
+          >
+            <ArrowLeft size={20} className="text-slate-600" />
+          </button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-xl font-bold text-slate-900 truncate">{cpe?.serialNumber || id}</h2>
+              {cpe && <StatusBadge status={cpe.status} />}
+            </div>
+            {cpe ? (
+              <p className="text-slate-500 text-xs md:text-sm truncate">{cpe.modelName} • {cpe.softwareVersion} • {cpe.macAddress}</p>
+            ) : (
+              <p className="text-slate-500 text-xs md:text-sm">Carregando informações...</p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex gap-2 w-full md:w-auto">
+          <button 
+            onClick={() => cpe && sync(cpe.serialNumber)}
+            disabled={isSyncing || !cpe || cpe.status === 'Offline'}
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 px-4 py-2.5 rounded-lg font-bold text-xs md:text-sm transition-colors"
+          >
+            <RefreshCw size={16} className={isSyncing ? 'animate-spin' : ''} />
+            {isSyncing ? 'Sincronizando...' : 'Sincronizar'}
+          </button>
+          <button 
+            onClick={() => cpe && reboot(cpe.serialNumber)}
+            disabled={isRebooting || !cpe || cpe.status === 'Offline'}
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 disabled:bg-rose-400 text-white px-4 py-2.5 rounded-lg font-bold text-xs md:text-sm transition-colors shadow-sm"
+          >
+            <Power size={16} className={isRebooting ? 'animate-pulse' : ''} />
+            {isRebooting ? 'Reiniciando...' : 'Reboot'}
+          </button>
+        </div>
+      </div>
+
+      <NavigationTabs activeTab={activeTab} setActiveTab={setActiveTab} />
+
+      {renderContent()}
+
       <Modal isOpen={isLogModalOpen} onClose={() => setIsLogModalOpen(false)} title="Detalhes da Operação">
         {selectedLog && (
           <div className="flex flex-col gap-6">
@@ -392,7 +440,6 @@ export default function DeviceDetail() {
         )}
       </Modal>
 
-      {}
       <Modal isOpen={isWifiModalOpen} onClose={() => setIsWifiModalOpen(false)} title={`Configurar Wi-Fi ${editingWifi?.radio}`}>
         <div className="flex flex-col gap-5">
           <div className="p-4 bg-amber-50 rounded-xl border border-amber-100 flex items-start gap-3">
@@ -443,7 +490,7 @@ export default function DeviceDetail() {
               disabled={isUpdatingWifi || newSsid.length < 3 || (wifiPassword.length > 0 && wifiPassword.length < 8)}
               className="flex-2 flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm"
             >
-              {isUpdatingWifi ? <RefreshCw size={18} className="animate-spin" /> : <Save size={18} />}
+              {isUpdatingWifi ? <RefreshCw size={18} className="animate-spin" /> : <SaveIcon size={18} />}
               {isUpdatingWifi ? 'Salvando...' : 'Salvar Alterações'}
             </button>
           </div>
@@ -453,8 +500,7 @@ export default function DeviceDetail() {
   );
 }
 
-
-function Save({ size }: { size: number }) {
+function SaveIcon({ size }: { size: number }) {
   return (
     <svg 
       xmlns="http://www.w3.org/2000/svg" 

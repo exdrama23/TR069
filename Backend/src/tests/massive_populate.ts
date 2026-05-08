@@ -15,7 +15,7 @@ const AuditSchema = new mongoose.Schema({
 const AuditLog = mongoose.model('AuditLog', AuditSchema);
 
 const pool = new Pool({ 
-  user: 'postgres', host: 'localhost', database: 'tr069_metrics', password: 'postgres', port: 5432 
+  user: 'postgres', host: 'localhost', database: 'tr069_metrics', password: 'postgres', port: 5433 
 });
 
 async function populate() {

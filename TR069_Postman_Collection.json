@@ -1,0 +1,332 @@
+{
+  "info": {
+    "_postman_id": "tr069-collection",
+    "name": "TR069 API - Todas as Rotas",
+    "description": "Collection com todas as rotas da API TR069",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health & Status",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["health"]
+            },
+            "description": "Verificar se o servidor está rodando"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "CPE (Roteadores/Modems)",
+      "item": [
+        {
+          "name": "GET - Listar Todos os CPEs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/cpes",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "cpes"]
+            },
+            "description": "Retorna lista de todos os CPEs conectados ao GenieACS"
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Obter CPE por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/cpes/device-001",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "cpes", "device-001"]
+            },
+            "description": "Retorna detalhes de um CPE específico. Mude 'device-001' pelo ID real"
+          },
+          "response": []
+        },
+        {
+          "name": "POST - Reboot CPE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"device-001\",\n  \"serialNumber\": \"ABC123DEF456\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/cpes/reboot",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "cpes", "reboot"]
+            },
+            "description": "Envia comando de reboot para um CPE via TR069"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Monitoramento & Métricas",
+      "item": [
+        {
+          "name": "GET - Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/monitoring/summary",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "monitoring", "summary"]
+            },
+            "description": "Retorna resumo: total online/offline/warning"
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Histórico de Métricas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/monitoring/history/ABC123DEF456?interval=1%20hour",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "monitoring", "history", "ABC123DEF456"],
+              "query": [
+                {
+                  "key": "interval",
+                  "value": "1 hour",
+                  "description": "Intervalo de agregação (1 hour, 1 day, etc)"
+                }
+              ]
+            },
+            "description": "Retorna histórico de latência, packet loss e sinal óptico das últimas 24h. Mude 'ABC123DEF456' pelo serial number real"
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Alertas Ativos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/monitoring/alerts/active",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "monitoring", "alerts", "active"]
+            },
+            "description": "Retorna alertas não resolvidos (CPE offline, erro crítico, etc)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auditoria",
+      "item": [
+        {
+          "name": "GET - Listar Últimos Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/audit",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "audit"]
+            },
+            "description": "Retorna últimos 50 logs de auditoria (reboot, configuração, etc)"
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Logs de um Device",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/audit/device/device-001",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "audit", "device", "device-001"]
+            },
+            "description": "Retorna logs específicos de um CPE. Mude 'device-001' pelo ID real"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Templates de Mensagem",
+      "item": [
+        {
+          "name": "POST - Criar Template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CPE Offline Alert\",\n  \"subject\": \"Alerta: CPE desconectado\",\n  \"body\": \"O CPE {{serialNumber}} desconectou da rede às {{timestamp}}\",\n  \"type\": \"SMS\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/templates",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "templates"]
+            },
+            "description": "Cria novo template de notificação (SMS, EMAIL, WEBHOOK). Use {{serialNumber}} e {{timestamp}} como placeholders"
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Listar Templates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/templates",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "templates"]
+            },
+            "description": "Retorna todos os templates criados"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE - Deletar Template",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/templates/507f1f77bcf86cd799439013",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "templates", "507f1f77bcf86cd799439013"]
+            },
+            "description": "Deleta um template. Mude o ID pelo template_id real obtido em GET /api/templates"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Ações em Lote (Bulk)",
+      "item": [
+        {
+          "name": "POST - Criar Ação em Lote",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Reboot morning maintenance\",\n  \"action\": \"reboot\",\n  \"deviceIds\": [\"device-001\", \"device-002\", \"device-003\"],\n  \"scheduledFor\": \"2026-04-30T06:00:00Z\",\n  \"status\": \"pending\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/bulk-actions",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "bulk-actions"]
+            },
+            "description": "Cria uma ação que será aplicada em múltiplos CPEs (reboot, restart, etc). Mude deviceIds pelos IDs reais"
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Listar Ações em Lote",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3001/api/bulk-actions",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "bulk-actions"]
+            },
+            "description": "Retorna todas as ações em lote criadas (pending, completed, failed)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Webhooks",
+      "item": [
+        {
+          "name": "POST - Receber Webhook IXC",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"customer.status_changed\",\n  \"customerId\": \"12345\",\n  \"newStatus\": \"active\",\n  \"oldStatus\": \"suspended\",\n  \"timestamp\": \"2026-04-29T10:30:00Z\",\n  \"details\": \"Customer payment received\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3001/api/webhooks/ixc",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3001",
+              "path": ["api", "webhooks", "ixc"]
+            },
+            "description": "Endpoint para receber notificações do IXC. O IXC envia eventos quando cliente muda status, etc"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

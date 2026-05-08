@@ -19,7 +19,6 @@ const nbi = axios.create(axiosConfig);
 class GenieAcsService {
   static async getDevices(query: any = {}) {
     try {
-      
       const response = await nbi.get('/devices', { params: { query: JSON.stringify(query) } });
       return response.data;
     } catch (error) {
@@ -30,7 +29,6 @@ class GenieAcsService {
 
   static async reboot(deviceId: string) {
     try {
-      
       const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, {
         name: 'reboot'
       });
@@ -50,6 +48,59 @@ class GenieAcsService {
       return response.data;
     } catch (error) {
       console.error('GenieACS Error [setParameter]:', error);
+      throw error;
+    }
+  }
+
+  static async refreshObject(deviceId: string, objectPath: string) {
+    try {
+      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, {
+        name: 'refreshObject',
+        objectName: objectPath
+      });
+      return response.data;
+    } catch (error) {
+      console.error('GenieACS Error [refreshObject]:', error);
+      throw error;
+    }
+  }
+
+  static async getConnectedDevices(deviceId: string) {
+    try {
+      const response = await nbi.get('/devices', {
+        params: {
+          query: JSON.stringify({ _id: deviceId }),
+          projection: [
+            'InternetGatewayDevice.LANDevice.1.Hosts.Host.*',
+            'Device.Hosts.Host.*',
+            'InternetGatewayDevice.LANDevice.1.WLANConfiguration.*.AssociatedDevice.*',
+            'Device.WiFi.AccessPoint.*.AssociatedDevice.*'
+          ].join(',')
+        }
+      });
+      return response.data[0] || null;
+    } catch (error) {
+      console.error('GenieACS Error [getConnectedDevices]:', error);
+      throw error;
+    }
+  }
+
+  static async getDevicePorts(deviceId: string) {
+    try {
+      const response = await nbi.get('/devices', {
+        params: {
+          query: JSON.stringify({ _id: deviceId }),
+          projection: [
+            'InternetGatewayDevice.LANDevice.1.LANEthernetInterfaceConfig.*',
+            'Device.Ethernet.Interface.*',
+            'InternetGatewayDevice.WANDevice.1.WANEthernetInterfaceConfig.*',
+            'Device.Ethernet.Link.*'
+          ].join(',')
+        }
+      });
+      return response.data[0] || null;
+    } catch (error) {
+      console.error('GenieACS Error [getDevicePorts]:', error);
       throw error;
     }
   }

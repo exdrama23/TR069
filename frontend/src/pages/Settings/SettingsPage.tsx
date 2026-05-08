@@ -1,8 +1,8 @@
-import { Save, Server, Globe, Database, Shield } from 'lucide-react';
+﻿import { Save, Server, Globe, Database, Shield } from 'lucide-react';
 
 export default function Settings() {
   return (
-    <div className="flex flex-col gap-6 md:gap-8 max-w-5xl">
+    <div className="flex flex-col gap-6 md:gap-8 max-w-[1600px]">
       <div>
         <h2 className="text-xl md:text-2xl font-bold text-slate-900">Configurações do Sistema</h2>
         <p className="text-slate-500 text-sm">Gerencie as integrações do middleware com sistemas externos (NBI, ERP e Monitoramento).</p>
@@ -134,3 +134,4 @@ export default function Settings() {
     </div>
   );
 }
+

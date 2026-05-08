@@ -1,9 +1,9 @@
 // Dados anonimizados de teste (sem dados reais)
 db = db.getSiblingDB('tr069_acs_test');
 
-db.createCollection('audilogs');
+db.createCollection('auditlogs');
 
-db.audilogs.insertMany([
+db.auditlogs.insertMany([
   {
     action: 'device_reboot',
     deviceId: 'device-001',
@@ -30,7 +30,7 @@ db.audilogs.insertMany([
   }
 ]);
 
-db.audilogs.createIndex({ timestamp: -1 });
-db.audilogs.createIndex({ deviceId: 1 });
+db.auditlogs.createIndex({ timestamp: -1 });
+db.auditlogs.createIndex({ deviceId: 1 });
 
 console.log('✅ Dados de teste carregados');

@@ -12,9 +12,13 @@
   "dependencies": {
     "@tanstack/react-query": "^5.90.21",
     "axios": "^1.13.6",
+    "fusioncharts": "^4.2.2",
+    "highcharts": "^12.6.0",
+    "highcharts-react-official": "^3.2.3",
     "lucide-react": "^0.577.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
+    "react-fusioncharts": "^4.2.0",
     "react-router-dom": "^7.13.1",
     "recharts": "^3.8.0"
   },

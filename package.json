@@ -3,6 +3,10 @@
   "private": true,
   "scripts": {
     "infrastructure:up": "docker-compose -f tests/docker-compose.test.yml up -d mongo redis timescaledb",
+    "test:up": "docker-compose -f tests/docker-compose.test.yml up -d",
+    "test:down": "docker-compose -f tests/docker-compose.test.yml down -v",
+    "test:run": "pnpm test:up && pnpm --filter Backend test:integration && pnpm test:down",
+    "test:dev": "pnpm test:up && pnpm --parallel --filter Backend dev:test --filter frontend dev",
     "dev": "pnpm infrastructure:up && pnpm --parallel -r dev",
     "build": "pnpm -r build",
     "build:frontend": "cd frontend && pnpm install && pnpm run build",

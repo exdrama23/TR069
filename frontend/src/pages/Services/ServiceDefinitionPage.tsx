@@ -14,6 +14,7 @@ import {
   Variable as VariableIcon
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName, GlobalSubTitle, GlobalTitle, GlobalButton, SecondButton } from '../../types/globalStyles';
 
 interface ServiceDefinition {
   id: string;
@@ -50,8 +51,8 @@ function CriarDefinicaoModal({ isOpen, onClose }: ModalProps) {
         
         <header className="px-8 py-6 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between shrink-0">
           <div>
-            <h3 className="text-xl font-semibold text-slate-900 tracking-tight">Criar definição</h3>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Novo modelo de serviço tr-069</p>
+            <h3 className={GlobalTitle}>Criar definição</h3>
+            <p className={GlobalSubTitle}>Novo modelo de serviço tr-069</p>
           </div>
           <button 
             onClick={onClose}
@@ -109,7 +110,7 @@ function CriarDefinicaoModal({ isOpen, onClose }: ModalProps) {
                 <VariableIcon size={16} className="text-blue-500" />
                 <span className="text-xs font-bold text-slate-700 uppercase tracking-widest">Variáveis dinâmicas</span>
               </div>
-              <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl font-bold text-[10px] uppercase tracking-widest flex items-center gap-2 transition-all shadow-lg shadow-blue-600/20 active:scale-95 cursor-pointer">
+              <button className={SecondButton}>
                 <PlusIcon size={14} />
                 Adicionar variável
               </button>
@@ -174,7 +175,7 @@ function CriarDefinicaoModal({ isOpen, onClose }: ModalProps) {
           >
             Cancelar
           </button>
-          <button className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-2.5 rounded-xl font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-blue-600/20 active:scale-95 cursor-pointer">
+          <button className={GlobalButton}>
             Salvar definição
           </button>
         </footer>
@@ -199,10 +200,10 @@ export default function DefinicoesServico() {
           <ArrowLeftIcon size={20} />
         </button>
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900 tracking-tight leading-snug">
+          <h1 className={GlobalTitle}>
             Definições de serviço
           </h1>
-          <p className="text-slate-500 text-xs font-bold uppercase tracking-widest mt-0.5">
+          <p className={GlobalSubTitle}>
             Gerenciamento de modelos e lógica de provisionamento
           </p>
         </div>
@@ -211,34 +212,34 @@ export default function DefinicoesServico() {
       <div className="flex justify-end">
         <button 
           onClick={() => setIsModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2 transition-all shadow-lg shadow-blue-600/20 active:scale-95 cursor-pointer"
+            className={GlobalButton}
         >
           <PlusIcon size={18} />
           Nova definição
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[800px]">
-            <thead>
-              <tr className="bg-slate-50/50 border-b border-slate-200 text-xs font-semibold text-slate-500">
-                <th className="py-5 px-6 w-1/4">Nome</th>
-                <th className="py-5 px-6 w-1/2">Descrição</th>
-                <th className="py-5 px-6 text-center">Disponível</th>
-                <th className="py-5 px-6 text-right">Ações</th>
+      <div className={tableContainerClassName}>
+        <div className={tableWrapperClassName}>
+          <table className={tableClassName}>
+            <thead className={tableHeaderRowClassName}>
+              <tr>
+                <th className={`${tableHeaderCellClassName} w-1/4`}>Nome</th>
+                <th className={`${tableHeaderCellClassName} w-1/2`}>Descrição</th>
+                <th className={`${tableHeaderCellClassName} text-center`}>Disponível</th>
+                <th className={`${tableHeaderCellClassName} text-right`}>Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className={tableBodyClassName}>
               {tableData.map((item) => (
-                <tr key={item.id} className="hover:bg-blue-50/30 transition-colors group">
-                  <td className="py-5 px-6 text-sm font-semibold text-slate-800 group-hover:text-blue-700 transition-colors">
+                <tr key={item.id} className={tableRowClassName}>
+                  <td className={`${tableCellClassName} text-sm font-semibold text-slate-800 group-hover:text-blue-700 transition-colors`}>
                     {item.name}
                   </td>
-                  <td className="py-5 px-6 text-sm text-slate-600">
+                  <td className={`${tableCellClassName} text-sm text-slate-600`}>
                     {item.description}
                   </td>
-                  <td className="py-5 px-6">
+                  <td className={tableCellClassName}>
                     <div className="flex justify-center">
                       <div className={`w-6 h-6 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
                         item.isAvailable 
@@ -249,7 +250,7 @@ export default function DefinicoesServico() {
                       </div>
                     </div>
                   </td>
-                  <td className="py-5 px-6 text-right">
+                  <td className={`${tableCellClassName} text-right`}>
                     <div className="flex items-center justify-end gap-3">
                       <button className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all cursor-pointer" title="Editar">
                         <PencilIcon size={16} />

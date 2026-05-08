@@ -6,26 +6,23 @@ import {
 import api from "../../services/api";
 import { messageTemplateService } from "../../services/messageTemplateService";
 import { MessageType } from "../../types/messageTemplates.types";
+import { tableBodyClassName, tableHeaderCellClassName, tableHeaderRowClassName, tableRowClassName } from '../../types/globalStyles';
 
 type ViewState = 'list' | 'new' | 'edit' | 'view' | 'presets' | 'edit-preset';
 
-// Constantes de estilo fora do componente para evitar recriação
 const primaryOrange = "#C8521D";
-const tableHeaderBg = "#163645";
 
-export default function AutomationsPage() {
+export function AutomationsModule() {
   const [currentView, setCurrentView] = useState<ViewState>('list');
   const [templates, setTemplates] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   
-  // Form state
   const [name, setName] = useState('');
   const [type, setType] = useState<MessageType>('Set');
   const [payload, setPayload] = useState('');
   const [originalData, setOriginalData] = useState<any>(null);
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
 
-  // Modal state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [templateToDelete, setTemplateToDelete] = useState<string | null>(null);
 
@@ -121,8 +118,6 @@ export default function AutomationsPage() {
     t.type.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // ================= COMPONENTES DE UI =================
-
   const DeleteModal = () => (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-in fade-in duration-200">
       <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200 border border-slate-100">
@@ -159,7 +154,7 @@ export default function AutomationsPage() {
     return (
       <div className="min-h-screen bg-white p-8 font-sans text-gray-800 animate-in fade-in duration-300">
         {showDeleteModal && <DeleteModal />}
-        <div className="max-w-[1200px] mx-auto">
+        <div className="max-w-[1600px] mx-auto">
           <div className="flex justify-between items-end mb-6">
             <div>
               <h1 className="text-2xl font-bold text-gray-900 mb-1">Templates de Automação</h1>
@@ -195,26 +190,26 @@ export default function AutomationsPage() {
             </button>
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
+          <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden flex flex-col shadow-sm">
             <table className="w-full text-left border-collapse">
-              <thead style={{ backgroundColor: tableHeaderBg }} className="text-white text-[12px] uppercase tracking-wider font-bold">
+              <thead className={tableHeaderRowClassName}>
                 <tr>
-                  <th className="px-4 py-4 w-12 text-center"><input type="checkbox" className="rounded-sm border-gray-400 cursor-pointer" /></th>
-                  <th className="px-4 py-4">Nome do Template</th>
-                  <th className="px-4 py-4 text-center">Tipo / Protocolo</th>
-                  <th className="px-4 py-4 text-center">Data de Criação</th>
-                  <th className="px-4 py-4 text-center">Status</th>
-                  <th className="px-4 py-4 text-center">Opções</th>
+                  <th className={`${tableHeaderCellClassName} w-12 text-center`}><input type="checkbox" className="rounded-sm border-gray-400 cursor-pointer" /></th>
+                  <th className={tableHeaderCellClassName}>Nome do Template</th>
+                  <th className={`${tableHeaderCellClassName} text-center`}>Tipo / Protocolo</th>
+                  <th className={`${tableHeaderCellClassName} text-center`}>Data de Criação</th>
+                  <th className={`${tableHeaderCellClassName} text-center`}>Status</th>
+                  <th className={`${tableHeaderCellClassName} text-center`}>Opções</th>
                 </tr>
               </thead>
-              <tbody className="text-[14px] text-gray-700">
+              <tbody className={`${tableBodyClassName} text-[14px] text-gray-700`}>
                 {filteredTemplates.length === 0 ? (
                   <tr><td colSpan={6} className="px-4 py-12 text-center text-gray-400 italic">Nenhum template encontrado.</td></tr>
                 ) : (
                   filteredTemplates.map((row, index) => (
-                    <tr key={row._id} className={`border-gray-100 hover:bg-gray-50 transition-colors ${index !== filteredTemplates.length - 1 ? 'border-b' : ''}`}>
+                    <tr key={row._id} className={tableRowClassName}>
                       <td className="px-4 py-4 text-center"><input type="checkbox" className="rounded-sm border-gray-300 cursor-pointer" /></td>
-                      <td className="px-4 py-4 font-medium text-gray-900">{row.name}</td>
+                      <td className="px-4 py-4 font-medium  text-gray-900">{row.name}</td>
                       <td className="px-4 py-4 text-center">
                         <span className="bg-blue-50 text-blue-600 px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-blue-100">{row.type}</span>
                       </td>
@@ -311,10 +306,9 @@ export default function AutomationsPage() {
     );
   }
 
-  // Editor View (Inlined properly to avoid focus loss)
   return (
     <div className="p-8 min-h-screen bg-white animate-in slide-in-from-right-8 duration-300">
-      <div className="max-w-[1100px] mx-auto">
+      <div className="max-w-[1600px] mx-auto">
         <div className="bg-white p-10 rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 flex flex-col gap-10">
           <div className="flex justify-between items-center">
             <h1 className="text-3xl font-bold text-gray-900">

@@ -1,11 +1,7 @@
-import type { ReactNode } from 'react';
 import { useCallback, useState } from 'react';
 import { CheckCircle, AlertCircle, X, Info } from 'lucide-react';
 import { ToastContext, type Toast, type ToastType } from './useToast';
-
-interface ToastProviderProps {
-  children: ReactNode;
-}
+import type { ToastProviderProps } from '../types/global';
 
 export function ToastProvider({ children }: ToastProviderProps) {
   const [toasts, setToasts] = useState<Toast[]>([]);

@@ -1,30 +1,31 @@
-import {  
+﻿import {  
   FileCode2, 
   Boxes, 
   Plus, 
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { GlobalButton, GlobalSubTitle, GlobalTitle } from '../../types/globalStyles';
 
 export default function Services() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
+    <div className="min-h-screen bg-white font-sans text-slate-900">
       
       
 
-      <main className="max-w-7xl mx-auto ">
+      <main className="max-w-[1600px] mx-auto ">
         
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div>
-            <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className={GlobalTitle}>
               Infraestrutura De Serviços TR-069
             </h1>
-            <p className="mt-2 text-slate-500 max-w-2xl">
-              Projete, implemente e monitore definições de serviço ​​em toda a sua rede de dispositivos com análises em tempo real.
+            <p className={GlobalSubTitle}>
+              Projete, implemente e monitore definições de serviço em toda a sua rede de dispositivos com análises em tempo real.
             </p>
           </div>
-          <button className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-semibold transition-all shadow-lg shadow-blue-600/20 active:scale-95 cursor-pointer">
+          <button className={GlobalButton}>
             <Plus size={20} />
             Novo Serviço
           </button>
@@ -50,7 +51,7 @@ export default function Services() {
               </div>
               
                 <p className="text-slate-500 leading-relaxed mb-5 max-w-md">
-                  Projetado para reutilização. Crie modelos usando scripts baseados em lógica e variáveis ​​dinâmicas para padronizar as implantações.
+                  Projetado para reutilização. Crie modelos usando scripts baseados em lógica e variáveis dinâmicas para padronizar as implantações.
                 </p>
               
               

@@ -1,17 +1,11 @@
-interface StatusBadgeProps {
-  status: 'Online' | 'Offline' | 'Warning';
-}
+import type { StatusBadgeProps } from '../../types/global';
 
 export function StatusBadge({ status }: StatusBadgeProps) {
-  const styles = {
-    Online: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-    Offline: 'bg-rose-100 text-rose-700 border-rose-200',
-    Warning: 'bg-yellow-100 text-yellow-700 border-yellow-200',
-  };
+	const styles = {
+		Online: 'text-emerald-700',
+		Offline: 'text-rose-700',
+		Warning: 'text-yellow-700',
+	};
 
-  return (
-    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${styles[status]}`}>
-      {status}
-    </span>
-  );
+	return <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${styles[status]}`}>{status}</span>;
 }

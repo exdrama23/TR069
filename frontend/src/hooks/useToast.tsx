@@ -1,18 +1,7 @@
 import { createContext, useContext } from 'react';
+import type { Toast, ToastType, ToastContextData } from '../types/global';
 
-export type ToastType = 'success' | 'error' | 'info';
-
-export interface Toast {
-  id: string;
-  type: ToastType;
-  title: string;
-  message: string;
-}
-
-interface ToastContextData {
-  addToast: (type: ToastType, title: string, message: string) => void;
-  removeToast: (id: string) => void;
-}
+export type { ToastType, Toast };
 
 export const ToastContext = createContext<ToastContextData>({} as ToastContextData);
 
