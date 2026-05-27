@@ -1,4 +1,4 @@
-import { Tag, SlidersHorizontal, FileText, Columns, Plus, Trash2, PenLine, ChevronDown, Loader2, SearchX, Eye } from "lucide-react";
+import { Tag, SlidersHorizontal, FileText, Columns, Plus, Trash2, PenLine, ChevronDown, Loader2, SearchX, Eye, Save } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useState, useMemo, useEffect } from "react";
 import { StatusBadge } from "../../components/common/StatusBadge";
@@ -7,6 +7,7 @@ import { ICpe } from "../../types/cpe.types";
 import api from '../../services/api';
 import { tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName } from "../../types/globalStyles";
 import { GlobalButton } from "../../types/globalStyles";
+import { Modal } from "../../components/common/Modal";
 
 const TextInput = ({ placeholder, value, onChange }: { placeholder: string, value?: string, onChange?: (val: string) => void }) => (
   <div className="w-full">
@@ -20,13 +21,17 @@ const TextInput = ({ placeholder, value, onChange }: { placeholder: string, valu
   </div>
 );
 
-const SelectInput = ({ placeholder }: { placeholder: string }) => (
+const SelectInput = ({ placeholder, options, value, onChange }: { placeholder: string, options: string[], value?: string, onChange?: (val: string) => void }) => (
   <div className="w-full relative">
     <select 
       className="w-full px-3 py-2 border border-gray-200 rounded-md text-sm text-gray-600 appearance-none bg-white focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-colors cursor-pointer"
-      defaultValue=""
+      value={value || ""}
+      onChange={(e) => onChange && onChange(e.target.value)}
     >
-      <option value="" disabled hidden>{placeholder}</option>
+      <option value="">{placeholder}</option>
+      {options.map(opt => (
+        <option key={opt} value={opt}>{opt}</option>
+      ))}
     </select>
     <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none text-gray-400">
       <ChevronDown size={16} />
@@ -37,7 +42,16 @@ const SelectInput = ({ placeholder }: { placeholder: string }) => (
 export default function DevicesList() {
   const [cpes, setCpes] = useState<ICpe[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   
+  const [newDevice, setNewDevice] = useState({
+    serialNumber: '',
+    modelName: '',
+    ipAddress: '',
+    pppoeUser: ''
+  });
+
   const [filters, setFilters] = useState({
     serialNumber: '',
     alias: '',
@@ -45,7 +59,13 @@ export default function DevicesList() {
     ipAddress: '',
     connectionIp: '',
     pppoeUser: '',
-    wanMac: ''
+    wanMac: '',
+    manufacturer: '',
+    firmware: '',
+    status: '',
+    model: '',
+    protocol: '',
+    type: ''
   });
 
   const fetchCpes = async () => {
@@ -64,13 +84,42 @@ export default function DevicesList() {
     fetchCpes();
   }, []);
 
+  const handleAddDevice = async () => {
+    if (!newDevice.serialNumber || !newDevice.modelName) return;
+    setIsSaving(true);
+    try {
+      await api.post('/cpes', newDevice);
+      await fetchCpes();
+      setIsModalOpen(false);
+      setNewDevice({ serialNumber: '', modelName: '', ipAddress: '', pppoeUser: '' });
+    } catch (err) {
+      console.error('Erro ao adicionar dispositivo:', err);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Extrair opções únicas para os selects baseados nos dados reais
+  const options = useMemo(() => {
+    return {
+      models: Array.from(new Set(cpes.map(c => c.modelName).filter(Boolean))),
+      statuses: Array.from(new Set(cpes.map(c => c.status).filter(Boolean))),
+      firmwares: Array.from(new Set(cpes.map(c => c.softwareVersion).filter(Boolean))),
+      manufacturers: Array.from(new Set(cpes.map(c => c.serialNumber?.substring(0, 4)).filter(Boolean)))
+    };
+  }, [cpes]);
+
   const filteredCpes = useMemo(() => {
     return cpes.filter(cpe => {
       const matchSerial = !filters.serialNumber || (cpe.serialNumber || '').toLowerCase().includes(filters.serialNumber.toLowerCase());
       const matchIp = !filters.ipAddress || (cpe.ipAddress || '').includes(filters.ipAddress);
       const matchPppoe = !filters.pppoeUser || (cpe.pppoeUser || '').toLowerCase().includes(filters.pppoeUser.toLowerCase());
       const matchMac = !filters.wanMac || (cpe.macAddress || '').toLowerCase().includes(filters.wanMac.toLowerCase());
-      return matchSerial && matchIp && matchPppoe && matchMac;
+      const matchStatus = !filters.status || cpe.status === filters.status;
+      const matchModel = !filters.model || cpe.modelName === filters.model;
+      const matchFirmware = !filters.firmware || cpe.softwareVersion === filters.firmware;
+      
+      return matchSerial && matchIp && matchPppoe && matchMac && matchStatus && matchModel && matchFirmware;
     });
   }, [cpes, filters]);
 
@@ -82,7 +131,13 @@ export default function DevicesList() {
       ipAddress: '',
       connectionIp: '',
       pppoeUser: '',
-      wanMac: ''
+      wanMac: '',
+      manufacturer: '',
+      firmware: '',
+      status: '',
+      model: '',
+      protocol: '',
+      type: ''
     });
   };
 
@@ -98,13 +153,44 @@ export default function DevicesList() {
 
         <TextInput placeholder="Endereço MAC" value={filters.wanMac} onChange={(val) => setFilters(f => ({ ...f, wanMac: val }))} />
         <TextInput placeholder="Filtro de Etiqueta" />
-        <SelectInput placeholder="Fabricante" />
-        <SelectInput placeholder="Versão do Firmware" />
-        <SelectInput placeholder="Status" />
-        <SelectInput placeholder="Modelo" />
+        
+        <SelectInput 
+          placeholder="Fabricante" 
+          options={options.manufacturers} 
+          value={filters.manufacturer} 
+          onChange={(val) => setFilters(f => ({ ...f, manufacturer: val }))} 
+        />
+        <SelectInput 
+          placeholder="Versão do Firmware" 
+          options={options.firmwares} 
+          value={filters.firmware} 
+          onChange={(val) => setFilters(f => ({ ...f, firmware: val }))} 
+        />
+        <SelectInput 
+          placeholder="Status" 
+          options={options.statuses} 
+          value={filters.status} 
+          onChange={(val) => setFilters(f => ({ ...f, status: val }))} 
+        />
+        <SelectInput 
+          placeholder="Modelo" 
+          options={options.models} 
+          value={filters.model} 
+          onChange={(val) => setFilters(f => ({ ...f, model: val }))} 
+        />
 
-        <SelectInput placeholder="Protocolo" />
-        <SelectInput placeholder="Tipo" />
+        <SelectInput 
+          placeholder="Protocolo" 
+          options={["CWMP", "USP"]} 
+          value={filters.protocol} 
+          onChange={(val) => setFilters(f => ({ ...f, protocol: val }))} 
+        />
+        <SelectInput 
+          placeholder="Tipo" 
+          options={["ONU", "HGU", "Router"]} 
+          value={filters.type} 
+          onChange={(val) => setFilters(f => ({ ...f, type: val }))} 
+        />
         
         <div className="flex items-center gap-3 pl-2 col-span-1 md:col-span-1 xl:col-span-4">
           <button onClick={clearFilters} className="text-gray-400 hover:text-gray-700 transition-colors flex items-center justify-center p-1.5 border border-gray-300 rounded-md">
@@ -129,7 +215,7 @@ export default function DevicesList() {
           </button>
         </div>
         
-        <button className={GlobalButton}>
+        <button className={GlobalButton} onClick={() => setIsModalOpen(true)}>
           <Plus size={18} />
           Adicionar dispositivo
         </button>
@@ -186,7 +272,12 @@ export default function DevicesList() {
                     <td className={`${tableCellClassName} text-right`}>
                       <div className="flex items-center justify-end gap-3">
                         <Link to={`/devices/${cpe.id}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-black transition-colors rounded-lg hover:text-[#a76ae1]"><Eye size={14} /> DETALHES</Link>
-                        <button className="p-1.5 text-gray-400 hover:text-red-500 transition-colors" title="Excluir"><Trash2 size={18} strokeWidth={1.5} /></button>
+                        <button className="p-1.5 text-gray-400 hover:text-red-500 transition-colors" title="Excluir" onClick={async () => {
+                          if(confirm('Deseja excluir este dispositivo?')) {
+                            await api.delete(`/cpes/${cpe.id}`);
+                            fetchCpes();
+                          }
+                        }}><Trash2 size={18} strokeWidth={1.5} /></button>
                         <button className="p-1.5 text-gray-400 hover:text-blue-500 transition-colors" title="Editar"><PenLine size={18} strokeWidth={1.5} /></button>
                       </div>
                     </td>
@@ -207,11 +298,72 @@ export default function DevicesList() {
           </table>
         </div>
       </div>
+
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Adicionar Novo Dispositivo">
+        <div className="flex flex-col gap-5 p-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[10px] font-bold text-gray-500 uppercase">Número de Série</label>
+              <input 
+                type="text" 
+                value={newDevice.serialNumber}
+                onChange={(e) => setNewDevice({...newDevice, serialNumber: e.target.value})}
+                placeholder="Ex: ZTEGC123456"
+                className="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm focus:border-blue-500 outline-none"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[10px] font-bold text-gray-500 uppercase">Modelo</label>
+              <input 
+                type="text" 
+                value={newDevice.modelName}
+                onChange={(e) => setNewDevice({...newDevice, modelName: e.target.value})}
+                placeholder="Ex: F670L"
+                className="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm focus:border-blue-500 outline-none"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[10px] font-bold text-gray-500 uppercase">Endereço IP</label>
+              <input 
+                type="text" 
+                value={newDevice.ipAddress}
+                onChange={(e) => setNewDevice({...newDevice, ipAddress: e.target.value})}
+                placeholder="Ex: 177.10.20.30"
+                className="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm focus:border-blue-500 outline-none"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[10px] font-bold text-gray-500 uppercase">Usuário PPPoE</label>
+              <input 
+                type="text" 
+                value={newDevice.pppoeUser}
+                onChange={(e) => setNewDevice({...newDevice, pppoeUser: e.target.value})}
+                placeholder="Ex: cliente@teste"
+                className="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm focus:border-blue-500 outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="flex gap-3 mt-4">
+            <button 
+              onClick={() => setIsModalOpen(false)}
+              className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-600 font-bold rounded-xl text-sm hover:bg-gray-50 transition-colors"
+            >
+              Cancelar
+            </button>
+            <button 
+              onClick={handleAddDevice}
+              disabled={isSaving || !newDevice.serialNumber || !newDevice.modelName}
+              className="flex-1 bg-blue-600 text-white font-bold rounded-xl text-sm hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+              Salvar Dispositivo
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
-
-
-
-
-

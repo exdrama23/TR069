@@ -1,15 +1,42 @@
 import { Request, Response } from 'express';
 import { Pool } from 'pg';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import axios from 'axios';
+import { env } from '../config/env';
 
 const pool = new Pool({
   connectionString: process.env.TIMESCALE_URL || 'postgresql://postgres:postgres@localhost:5432/tr069_metrics'
 });
 
 class MonitoringController {
-  
+  // ... métodos existentes
+
+  static async getIntegrationsHealth(req: Request, res: Response) {
+    const checkStatus = async (url: string) => {
+      try {
+        await axios.get(url, { timeout: 3000 });
+        return 'Conectado';
+      } catch {
+        return 'Desconectado';
+      }
+    };
+
+    try {
+      const [genie, ixc, zabbix] = await Promise.all([
+        checkStatus(env.GENIEACS_URL),
+        checkStatus(env.IXC_URL),
+        env.ZABBIX_URL ? checkStatus(env.ZABBIX_URL) : Promise.resolve('N/A')
+      ]);
+
+      res.json([
+        { name: 'GenieACS', status: genie },
+        { name: 'IXC Soft', status: ixc },
+        { name: 'Zabbix', status: zabbix }
+      ]);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to check integrations health' });
+    }
+  }
+
   static async getHistory(req: Request, res: Response) {
     try {
       const { serialNumber } = req.params;

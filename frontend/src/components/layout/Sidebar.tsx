@@ -16,10 +16,13 @@ import {
   HelpCircle,
   Search,
   ChevronDown,
-  Lock
+  Lock,
+  LogOut,
+  User as UserIcon
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '../../hooks/useToast';
+import { useAuth } from '../../hooks/useAuth';
 import type { FormEvent } from 'react';
 import type { NavItem, SidebarProps } from '../../types/global';
 
@@ -57,8 +60,15 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { addToast } = useToast();
+  const { user, logout } = useAuth();
   const [searchValue, setSearchValue] = useState('');
   const [isAccessOpen, setIsAccessOpen] = useState(location.pathname === '/users' || location.pathname === '/access-levels');
+
+  const handleLogout = () => {
+    logout();
+    addToast('success', 'Sucesso', 'Sessão encerrada.');
+    navigate('/login');
+  };
 
   const handleGlobalSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -89,7 +99,6 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         key={item.title}
         to={item.path}
         onClick={() => onClose()}
-        /* AJUSTE: gap-3 (era 4), py-2 (era 2.5), text-xs (era sm) */
         className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold transition-colors
           ${isSubItem ? 'pl-10 py-1.5' : ''} 
           ${isActive 
@@ -97,7 +106,6 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             : 'text-black hover:bg-[#ff5757]/70 hover:text-white'
           }`}
       >
-        {/* AJUSTE: size={18} (era 20) */}
         {!isSubItem && <Icon size={18} className={isActive ? 'text-[#ff5757]' : 'text-black'} />}
         {isSubItem && <div className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-blue-400' : 'bg-gray-500 '}`} />}
         <span>{item.title}</span>
@@ -115,52 +123,44 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       )}
 
       <aside className={`
-        fixed inset-y-0 left-0 z-50 w-72 h-screen bg-white/20 text-white font-sans flex flex-col transition-transform duration-300 ease-in-out
+        fixed inset-y-0 left-0 z-50 w-72 h-screen bg-white text-white font-sans flex flex-col transition-transform duration-300 ease-in-out
         lg:translate-x-0 lg:static lg:h-screen lg:shrink-0
         ${isOpen ? 'translate-x-0' : '-translate-x-full'}
       `}>
         
-        {/* AJUSTE: p-4 (era p-6) */}
         <div className="p-4 flex items-center justify-between">
-          {/* Logo comentada mantida conforme o original */}
+          {/* Logo Placeholder */}
         </div>
 
-        {/* AJUSTE: px-4 mb-4 (era px-6 mb-6) */}
         <form onSubmit={handleGlobalSearch} className="px-4 mb-4 shrink-0">
           <div className="relative group">
-            {/* AJUSTE: size={14} (era 16) */}
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-400 transition-colors" size={14} />
             <input 
               type="text" 
               placeholder="S/N ou PPPoE..." 
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
-              /* AJUSTE: pl-9 py-1.5 text-xs (era pl-10 py-2) */
-              className="w-full bg-white border border-[#38546b] rounded-lg pl-9 pr-4 py-1.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500/50 transition-all placeholder:text-slate-500"
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-4 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500/50 transition-all placeholder:text-slate-400"
             />
           </div>
         </form>
 
-        <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto scrollbar-thin scrollbar-thumb-[#38546b]">
+        <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200">
           {mainNavItems.map(item => renderLink(item))}
 
           <div className="space-y-0.5">
             <button
               onClick={() => setIsAccessOpen(!isAccessOpen)}
-              /* AJUSTE: py-2 text-xs (era py-2.5 text-sm) */
               className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer
-                ${isAccessOpen ? 'text-[#38546b]' : 'text-black hover:bg-[#ff5757]/70 hover:text-white'}`}
+                ${isAccessOpen ? 'bg-slate-50 text-black' : 'text-black hover:bg-[#ff5757]/70 hover:text-white'}`}
             >
-              {/* AJUSTE: gap-3 (era 4) */}
               <div className="flex items-center gap-3">
-                {/* AJUSTE: size={18} (era 20) */}
-                <Lock size={18} className={isAccessOpen ? 'text-[#38546b]' : 'text-black'} />
+                <Lock size={18} className={isAccessOpen ? 'text-orange-600' : 'text-black'} />
                 <span>Controle de Acesso</span>
               </div>
-              {/* AJUSTE: size={14} (era 16) */}
               <ChevronDown 
                 size={14} 
-                className={`transition-transform duration-200 ${isAccessOpen ? 'rotate-180 text-[#a76ae1]' : 'text-black'}`} 
+                className={`transition-transform duration-200 ${isAccessOpen ? 'rotate-180 text-orange-600' : 'text-black'}`} 
               />
             </button>
             
@@ -171,6 +171,29 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
           {secondaryNavItems.map(item => renderLink(item))}
         </nav>
+
+        <div className="p-4 border-t border-slate-100 bg-slate-50/50">
+          <div className="flex items-center gap-3 mb-4 px-2">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-orange-600">
+              <UserIcon size={24} strokeWidth={2.5} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-[13px] font-bold text-slate-900 truncate leading-tight">
+                {user?.name || 'Operador'}
+              </p>
+              <p className="text-[10px] font-bold text-orange-600 uppercase tracking-widest mt-0.5">
+                {user?.accessLevel?.name || 'NOC Agent'}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500 hover:bg-red-50 hover:text-red-600 transition-all active:scale-[0.98] group cursor-pointer"
+          >
+            <LogOut size={18} className="text-slate-400 group-hover:text-red-500 transition-colors" />
+            <span>Sair do Sistema</span>
+          </button>
+        </div>
       </aside>
     </>
   );

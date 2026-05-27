@@ -1,12 +1,11 @@
 import axios from 'axios';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import { env } from '../config/env';
+import logger from './logger';
 
 const ixc = axios.create({
-  baseURL: process.env.IXC_URL || '',
+  baseURL: env.IXC_URL,
   headers: {
-    'Authorization': `Basic ${Buffer.from(process.env.IXC_TOKEN || '').toString('base64')}`,
+    'Authorization': `Basic ${Buffer.from(env.IXC_TOKEN).toString('base64')}`,
     'Content-Type': 'application/json',
     'ixcsoft': 'listar'
   }
@@ -26,7 +25,7 @@ class IxcService {
       });
       return response.data;
     } catch (error) {
-      console.error('IXC Error [getContract]:', error);
+      logger.error({ error, contractId: id }, 'IXC Error [getContract]');
       throw error;
     }
   }
@@ -42,7 +41,7 @@ class IxcService {
       });
       return response.data;
     } catch (error) {
-      console.error('IXC Error [getClientByCpf]:', error);
+      logger.error({ error, cpf }, 'IXC Error [getClientByCpf]');
       throw error;
     }
   }

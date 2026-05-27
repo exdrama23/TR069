@@ -1,0 +1,119 @@
+import { Request, Response, Router } from 'express';
+import { z } from 'zod';
+import logger from '../services/logger';
+import { wifiService } from '../services/WifiService';
+import { wifiConfigQueue } from '../queues/wifiQueue';
+import {
+  WifiRadioSettingsSchema,
+  WifiAccessPointSettingsSchema,
+} from '../types/wifi.schemas';
+import AuditLog from '../models/AuditLog';
+import { authMiddleware } from '../config/auth';
+
+const router: Router = Router();
+
+router.use(authMiddleware);
+
+router.get('/:id/wifi', async (req: Request, res: Response) => {
+  try {
+    const id = req.params.id as string;
+    if (!id) {
+      return res.status(400).json({ error: 'Invalid device ID' });
+    }
+    const settings = await wifiService.getWifiSettings(id);
+    res.json(settings);
+  } catch (error: any) {
+    logger.error({ error, deviceId: req.params.id }, 'Failed to get Wi-Fi settings');
+    res.status(500).json({ error: error.message || 'Internal Server Error' });
+  }
+});
+
+router.post('/:id/wifi/:band', async (req: Request, res: Response) => {
+  try {
+    const id = req.params.id as string;
+    const band = req.params.band as string;
+    if (!id || !band) {
+      return res.status(400).json({ error: 'Invalid device ID or band' });
+    }
+    const { radioSettings, accessPointSettings } = req.body;
+
+    const radioIndex = band === '2.4ghz' ? '1' : '2';
+
+    const validatedRadio = WifiRadioSettingsSchema.parse({
+      ...radioSettings,
+      deviceId: id,
+      radioIndex,
+      band: band === '2.4ghz' ? '2.4GHz' : '5GHz'
+    });
+
+    const validatedAP = WifiAccessPointSettingsSchema.parse({
+      ...accessPointSettings,
+      deviceId: id,
+      apIndex: radioIndex
+    });
+
+    if (validatedAP.password === '********') {
+      delete validatedAP.password;
+    }
+
+    logger.info({ deviceId: id, band }, 'Wi-Fi configuration update requested');
+
+    const job = await wifiConfigQueue.add(`wifi_config_${id}_${band}`, {
+      deviceId: id,
+      radioSettings: validatedRadio,
+      accessPointSettings: validatedAP,
+      userId: (req as any).user?.id
+    });
+
+    await AuditLog.create({
+      deviceId: id,
+      action: `wifi_update_${band}`,
+      details: JSON.stringify({ radioSettings: validatedRadio, accessPointSettings: validatedAP }),
+      user: (req as any).user?.email || 'System',
+      timestamp: new Date()
+    });
+
+    res.status(202).json({
+      jobId: job.id,
+      deviceId: id,
+      status: 'accepted',
+      message: `Wi-Fi ${band} configuration update enqueued.`
+    });
+
+  } catch (error: any) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Validation Error', details: error.issues });
+    }
+    logger.error({ error }, 'Failed to enqueue Wi-Fi update');
+    res.status(500).json({ error: error.message || 'Internal Server Error' });
+  }
+});
+
+router.get('/:id/wifi/job/:jobId', async (req: Request, res: Response) => {
+  try {
+    const jobId = req.params.jobId as string;
+    if (!jobId) {
+      return res.status(400).json({ error: 'Invalid job ID' });
+    }
+    const job = await wifiConfigQueue.getJob(jobId);
+
+    if (!job) {
+      return res.status(404).json({ error: 'Job not found' });
+    }
+
+    const state = await job.getState();
+    const result = job.returnvalue;
+    const failedReason = job.failedReason;
+
+    res.json({
+      jobId,
+      status: state,
+      result,
+      error: state === 'failed' ? failedReason : null
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message || 'Internal Server Error' });
+  }
+});
+
+export default router;

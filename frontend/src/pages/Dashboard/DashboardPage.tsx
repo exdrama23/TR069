@@ -7,10 +7,7 @@ import {
   Zap as ZapIcon, 
   Server as ServerIcon, 
   Database as DatabaseIcon, 
-  History as HistoryIcon,
-  CheckCircle as CheckCircleIcon,
-  ArrowRight as ArrowRightIcon,
-  ListTodo as ListTodoIcon
+  CheckCircle as CheckCircleIcon
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useMemo, useState, useEffect } from 'react';
@@ -220,7 +217,7 @@ export default function Dashboard() {
               <Tooltip cursor={{ fill: '#f2f2f2' }} contentStyle={youtubeTooltipStyle} itemStyle={{ color: '#fff' }} />
               {/* Barras azuis sólidas (YouTube links) com leve arredondamento */}
               <Bar dataKey="value" fill="#065fd4" radius={[0, 4, 4, 0]} barSize={24}>
-                {firmwareData.map((entry, index) => (
+                {firmwareData.map((_, index) => (
                   <Cell key={`cell-${index}`} fill={index === 0 ? '#065fd4' : '#aebcd5'} />
                 ))}
               </Bar>

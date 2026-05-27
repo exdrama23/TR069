@@ -8,48 +8,81 @@ export function useCpeActions() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [isUpdatingWifi, setIsUpdatingWifi] = useState(false);
 
-  const reboot = useCallback(async (serialNumber: string) => {
+  const reboot = useCallback(async (id: string) => {
     setIsRebooting(true);
     try {
+      const response = await api.post(`/cpes/${id}/reboot`);
+      const { detail } = response.data;
       
-      await api.post('/cpes/reboot', { id: serialNumber });
-      
-      addToast('success', 'Reboot Enviado', `O comando de reboot para ${serialNumber} foi aceito pelo servidor.`);
+      addToast('success', 'Reboot Enviado', `O comando foi aceito (${detail}).`);
       setIsRebooting(false);
       return true;
     } catch (error) {
       console.error('Erro no Reboot:', error);
-      addToast('error', 'Falha no Reboot', `Ocorreu um erro ao enviar o reboot para ${serialNumber}.`);
+      addToast('error', 'Falha no Reboot', `Ocorreu um erro ao enviar o reboot.`);
       setIsRebooting(false);
       return false;
     }
   }, [addToast]);
 
-  const sync = useCallback(async (serialNumber: string) => {
+  const sync = useCallback(async (id: string) => {
     setIsSyncing(true);
     try {
-      
-      addToast('info', 'Sincronização Iniciada', `Buscando parâmetros atualizados para ${serialNumber} via TR-069.`);
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await api.post(`/cpes/${id}/sync`);
+      addToast('success', 'Sincronização Iniciada', `Tarefa enviada para o equipamento.`);
       setIsSyncing(false);
       return true;
     } catch (error) {
-      addToast('error', 'Erro na Sincronização', `Falha ao sincronizar ${serialNumber}.`);
+      console.error('Erro na Sincronização:', error);
+      addToast('error', 'Erro na Sincronização', `Falha ao sincronizar o dispositivo.`);
       setIsSyncing(false);
       return false;
     }
   }, [addToast]);
 
-  const updateWifi = useCallback(async (serialNumber: string, radio: '2.4GHz' | '5GHz', ssid: string) => {
+  const updateWifi = useCallback(async (id: string, radio: '2.4GHz' | '5GHz', ssid: string) => {
     setIsUpdatingWifi(true);
     try {
-      
-      addToast('success', 'Wi-Fi Atualizado', `O SSID da rede ${radio} de ${serialNumber} foi alterado para "${ssid}".`);
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      const response = await api.post(`/cpes/${id}/wifi`, { radio, ssid });
+      const { detail } = response.data;
+      addToast('success', 'Wi-Fi Atualizado', `SSID alterado (${detail || 'Sucesso'}).`);
       setIsUpdatingWifi(false);
       return true;
     } catch (error) {
-      addToast('error', 'Erro no Wi-Fi', `Falha ao atualizar Wi-Fi de ${serialNumber}.`);
+      console.error('Erro no Wi-Fi:', error);
+      addToast('error', 'Erro no Wi-Fi', `Falha ao atualizar Wi-Fi.`);
+      setIsUpdatingWifi(false);
+      return false;
+    }
+  }, [addToast]);
+
+  const updatePassword = useCallback(async (id: string, radio: '2.4GHz' | '5GHz', password: string) => {
+    setIsUpdatingWifi(true);
+    try {
+      const response = await api.post(`/cpes/${id}/wifi/password`, { radio, password });
+      const { detail } = response.data;
+      addToast('success', 'Senha Atualizada', `Senha alterada (${detail || 'Sucesso'}).`);
+      setIsUpdatingWifi(false);
+      return true;
+    } catch (error) {
+      console.error('Erro na Senha:', error);
+      addToast('error', 'Erro na Senha', `Falha ao atualizar senha.`);
+      setIsUpdatingWifi(false);
+      return false;
+    }
+  }, [addToast]);
+
+  const updateChannel = useCallback(async (id: string, radio: '2.4GHz' | '5GHz', channel: string) => {
+    setIsUpdatingWifi(true);
+    try {
+      const response = await api.post(`/cpes/${id}/wifi/channel`, { radio, channel });
+      const { detail } = response.data;
+      addToast('success', 'Canal Atualizado', `Canal alterado (${detail || 'Sucesso'}).`);
+      setIsUpdatingWifi(false);
+      return true;
+    } catch (error) {
+      console.error('Erro no Canal:', error);
+      addToast('error', 'Erro no Canal', `Falha ao atualizar canal.`);
       setIsUpdatingWifi(false);
       return false;
     }
@@ -59,6 +92,8 @@ export function useCpeActions() {
     reboot,
     sync,
     updateWifi,
+    updatePassword,
+    updateChannel,
     isRebooting,
     isSyncing,
     isUpdatingWifi

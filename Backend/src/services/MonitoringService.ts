@@ -1,5 +1,6 @@
 import ping from 'ping';
 import ZabbixService from './ZabbixService';
+import logger from './logger';
 
 export interface IMonitoringMetric {
   latency: number; 
@@ -38,7 +39,7 @@ class MonitoringService {
         packetLoss
       };
     } catch (error) {
-      console.error(`Ping Error [${host}]:`, error);
+      logger.error({ error, host }, 'Ping Error');
       return { latency: 999, packetLoss: 100 };
     }
   }
@@ -87,8 +88,7 @@ class MonitoringService {
     }
 
     if (alerts.length > 0) {
-      console.log(` [TRIGGER] Alertas para ${serialNumber}:`, alerts);
-      
+      logger.warn({ serialNumber, alerts }, 'Monitoring Triggers Fired');
     }
 
     return alerts;

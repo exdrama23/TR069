@@ -11,5 +11,8 @@
     "build": "pnpm -r build",
     "build:frontend": "cd frontend && pnpm install && pnpm run build",
     "lint": "pnpm -r lint"
+  },
+  "devDependencies": {
+    "get-shit-done-cc": "^1.41.1"
   }
 }

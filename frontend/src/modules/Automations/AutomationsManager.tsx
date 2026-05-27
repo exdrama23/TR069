@@ -112,7 +112,7 @@ export function AutomationsManager() {
                   {filteredTemplates.length === 0 ? (
                     <tr><td colSpan={6} className="px-4 py-12 text-center text-gray-400 italic">Nenhum template encontrado.</td></tr>
                   ) : (
-                    filteredTemplates.map((row, index) => (
+                    filteredTemplates.map((row) => (
                       <tr key={row._id} className={tableRowClassName}>
                         <td className={`${tableCellClassName} text-center`}><input type="checkbox" className="rounded-sm border-gray-300 cursor-pointer" /></td>
                         <td className={`${tableCellClassName} font-semibold text-sm text-gray-900`}>{row.name}</td>

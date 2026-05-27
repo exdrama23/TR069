@@ -31,5 +31,29 @@ lerna-debug.log*
 .cache/
 .pnpm-debug.log*
 
+# Root tool/config folders
+.agent/
+.augment/
+.claude/
+.codebuddy/
+.codex/
+.cursor/
+.gemini/
+.hermes/
+.kilo/
+.opencode/
+.qwen/
+.trae/
+.windsurf/
+agents/
+get-shit-done/
+
 # TR069 Framework
 TR069/
+.planning/
+skills/
+.github/copilot-instructions.md
+.github/gsd-file-manifest.json
+
+gsd-file-manifest.json
+PROJETO_COMPLETO.md 

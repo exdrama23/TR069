@@ -32,6 +32,31 @@ export class TemplateController {
     }
   }
 
+  public static async update(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const updatedTemplate = await MessageTemplate.findByIdAndUpdate(id, req.body, { new: true });
+
+      if (!updatedTemplate) {
+        res.status(404).json({ error: 'Template not found' });
+        return;
+      }
+
+      await AuditLog.create({
+        deviceId: 'system',
+        serialNumber: String(updatedTemplate._id),
+        action: 'Update Template',
+        details: `Template "${updatedTemplate.name}" updated`,
+        user: 'admin',
+        timestamp: new Date(),
+      });
+
+      res.json(updatedTemplate);
+    } catch (error) {
+      res.status(500).json({ error: 'Erro ao atualizar template' });
+    }
+  }
+
   public static async delete(req: Request, res: Response): Promise<void> {
     try {
       const template = await MessageTemplate.findById(req.params.id);

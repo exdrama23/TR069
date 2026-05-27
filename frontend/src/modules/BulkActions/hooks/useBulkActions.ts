@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { messageTemplateService } from '../../../services/messageTemplateService';
+import { useState, useEffect } from 'react';
+import api from '../../../services/api';
 import { MessageType, MessageTemplate } from '../../../types/messageTemplates.types';
+import { messageTemplateService } from '../../../services/messageTemplateService';
 
 export function useBulkActions() {
   const [isCreating, setIsCreating] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [actions, setActions] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const [actionName, setActionName] = useState('');
@@ -17,10 +19,25 @@ export function useBulkActions() {
 
   const [startDate, setStartDate] = useState('27/04/2026 09:59');
   const [endDate, setEndDate] = useState('27/04/2026 10:59');
-  const [selectedDevices, setSelectedDevices] = useState<number[]>([]);
-
   const [isStartDatePickerOpen, setIsStartDatePickerOpen] = useState(false);
   const [isEndDatePickerOpen, setIsEndDatePickerOpen] = useState(false);
+  const [selectedDevices, setSelectedDevices] = useState<number[]>([]);
+
+  const fetchActions = async () => {
+    try {
+      setIsLoading(true);
+      const { data } = await api.get('/bulk-actions');
+      setActions(data);
+    } catch (error) {
+      console.error('Erro ao buscar ações em massa:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchActions();
+  }, []);
 
   const handleMessageTypeChange = (type: MessageType) => {
     setSelectedMessageType(type);
@@ -42,25 +59,40 @@ export function useBulkActions() {
     setSelectedDevices(prev => prev.includes(id) ? prev.filter(d => d !== id) : [...prev, id]);
   };
 
-  const handleFinalize = () => {
-    const newAction = {
-      id: Date.now(),
-      name: actionName,
-      description: description,
-      type: selectedMessageType,
-      devicesCount: selectedDevices.length,
-      start: startDate,
-      end: endDate,
-      status: 'Programado',
-      payload: payload
-    };
-    setActions([newAction, ...actions]);
-    setIsCreating(false);
-    setShowConfirmModal(false);
-    setCurrentStep(0);
-    setActionName('');
-    setDescription('');
-    setSelectedDevices([]);
+  const handleFinalize = async () => {
+    try {
+      const newActionData = {
+        name: actionName,
+        description: description,
+        type: selectedMessageType,
+        devicesCount: selectedDevices.length,
+        start: startDate,
+        end: endDate,
+        payload: payload,
+        deviceIds: selectedDevices
+      };
+      
+      await api.post('/bulk-actions', newActionData);
+      await fetchActions();
+      
+      setIsCreating(false);
+      setShowConfirmModal(false);
+      setCurrentStep(0);
+      setActionName('');
+      setDescription('');
+      setSelectedDevices([]);
+    } catch (error) {
+      console.error('Erro ao salvar ação em massa:', error);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await api.delete(`/bulk-actions/${id}`);
+      await fetchActions();
+    } catch (error) {
+      console.error('Erro ao excluir ação em massa:', error);
+    }
   };
 
   return {
@@ -68,6 +100,7 @@ export function useBulkActions() {
       isCreating, setIsCreating,
       currentStep, setCurrentStep,
       actions, setActions,
+      isLoading,
       showConfirmModal, setShowConfirmModal,
       actionName, setActionName,
       description, setDescription,
@@ -77,15 +110,17 @@ export function useBulkActions() {
       payload, setPayload,
       startDate, setStartDate,
       endDate, setEndDate,
-      selectedDevices, setSelectedDevices,
       isStartDatePickerOpen, setIsStartDatePickerOpen,
-      isEndDatePickerOpen, setIsEndDatePickerOpen
+      isEndDatePickerOpen, setIsEndDatePickerOpen,
+      selectedDevices, setSelectedDevices,
     },
     handlers: {
       handleMessageTypeChange,
       handleTemplateChange,
       toggleDevice,
-      handleFinalize
+      handleFinalize,
+      handleDelete,
+      fetchActions
     }
   };
 }

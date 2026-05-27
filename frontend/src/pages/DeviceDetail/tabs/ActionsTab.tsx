@@ -16,7 +16,8 @@ import {
   CheckCircle2,
   XCircle,
   Zap as ZapIcon,
-  Info
+  Info,
+  ShieldCheck
 } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import { useCpeActions } from '../../../hooks/useCpeActions';
@@ -110,6 +111,9 @@ export default function ActionsTab() {
   const [scheduleTime, setScheduleTime] = useState('');
   const [scheduleAction, setScheduleAction] = useState('reboot');
 
+  const [isLogModalOpen, setIsLogModalOpen] = useState(false);
+  const [selectedLog, setSelectedLog] = useState<AuditLogEntry | null>(null);
+
   const fetchHistory = async () => {
     if (!id) return;
     setLoadingHistory(true);
@@ -180,7 +184,7 @@ export default function ActionsTab() {
   const handleWifiUpdate = async () => {
     setIsSendingTr069(true);
     await handleAction(`Alterar SSID ${wifiRadio}`, async () => {
-      await api.post(`/cpes/wifi`, { deviceId: id, radio: wifiRadio, ssid: wifiSsid });
+      await api.post(`/cpes/${id}/wifi`, { radio: wifiRadio, ssid: wifiSsid });
     });
     setIsSendingTr069(false);
     setIsWifiModalOpen(false);
@@ -189,7 +193,7 @@ export default function ActionsTab() {
   const handlePasswordUpdate = async () => {
     setIsSendingTr069(true);
     await handleAction(`Alterar Senha ${wifiRadio}`, async () => {
-      await api.post(`/cpes/wifi/password`, { deviceId: id, radio: wifiRadio, password: wifiPassword });
+      await api.post(`/cpes/${id}/wifi/password`, { radio: wifiRadio, password: wifiPassword });
     });
     setIsSendingTr069(false);
     setIsPasswordModalOpen(false);
@@ -198,7 +202,7 @@ export default function ActionsTab() {
   const handleChannelUpdate = async () => {
     setIsSendingTr069(true);
     await handleAction(`Alterar Canal ${wifiRadio}`, async () => {
-      await api.post(`/cpes/wifi/channel`, { deviceId: id, radio: wifiRadio, channel: wifiChannel });
+      await api.post(`/cpes/${id}/wifi/channel`, { radio: wifiRadio, channel: wifiChannel });
     });
     setIsSendingTr069(false);
     setIsChannelModalOpen(false);
@@ -226,7 +230,7 @@ export default function ActionsTab() {
             title="Sincronizar" 
             description="Força a leitura completa de todos os parâmetros via TR-069."
             icon={<RefreshCw size={20} />}
-            onClick={() => cpe && sync(cpe.serialNumber)}
+            onClick={() => cpe && sync(cpe.id)}
             isLoading={isSyncing}
             disabled={cpe?.status === 'Offline'}
           />
@@ -250,7 +254,7 @@ export default function ActionsTab() {
             title="Reiniciar (Reboot)" 
             description="Envia comando de reinicialização remota para o equipamento."
             icon={<Power size={20} />}
-            onClick={() => cpe && reboot(cpe.serialNumber)}
+            onClick={() => cpe && reboot(cpe.id)}
             isLoading={isRebooting}
             variant="danger"
             disabled={cpe?.status === 'Offline'}
@@ -364,7 +368,12 @@ export default function ActionsTab() {
                   <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${log.status === 'Sucesso' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
                     {log.status}
                   </span>
-                  <button className="text-[10px] text-blue-600 font-bold hover:underline mt-1">Ver Detalhes</button>
+                  <button 
+                    onClick={() => { setSelectedLog(log); setIsLogModalOpen(true); }}
+                    className="text-[10px] text-blue-600 font-bold hover:underline mt-1"
+                  >
+                    Ver Detalhes
+                  </button>
                 </div>
               </div>
             ))
@@ -385,7 +394,7 @@ export default function ActionsTab() {
               <button
                 key={radio}
                 onClick={() => setWifiRadio(radio)}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${wifiRadio === radio ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500'}`}
+                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${wifiRadio === radio ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-50'}`}
               >
                 {radio}
               </button>
@@ -413,7 +422,7 @@ export default function ActionsTab() {
               <button
                 key={radio}
                 onClick={() => setWifiRadio(radio)}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${wifiRadio === radio ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500'}`}
+                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${wifiRadio === radio ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-50'}`}
               >
                 {radio}
               </button>
@@ -441,7 +450,7 @@ export default function ActionsTab() {
               <button
                 key={radio}
                 onClick={() => setWifiRadio(radio)}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${wifiRadio === radio ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500'}`}
+                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${wifiRadio === radio ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-50'}`}
               >
                 {radio}
               </button>
@@ -547,6 +556,41 @@ export default function ActionsTab() {
             </button>
           </div>
         </div>
+      </Modal>
+
+      {/* Detalhes do Log */}
+      <Modal isOpen={isLogModalOpen} onClose={() => setIsLogModalOpen(false)} title="Detalhes da Operação">
+        {selectedLog && (
+          <div className="flex flex-col gap-6">
+            <div className="flex items-center gap-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
+              <div className="p-3 bg-blue-100 text-blue-600 rounded-lg shrink-0">
+                <ShieldCheck size={24} />
+              </div>
+              <div>
+                <h4 className="font-bold text-slate-900">{selectedLog.action}</h4>
+                <p className="text-xs text-slate-500">Operação via Dashboard NOC</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Horário</span>
+                <span className="text-sm font-semibold text-slate-700">{new Date(selectedLog.timestamp).toLocaleString()}</span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Operador</span>
+                <span className="text-sm font-semibold text-slate-700">{selectedLog.user}</span>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Logs Técnicos</span>
+              <div className="p-4 bg-slate-900 rounded-lg">
+                <code className={`text-xs font-mono leading-relaxed ${selectedLog.status === 'Sucesso' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  [{selectedLog.status.toUpperCase()}] {selectedLog.details}
+                </code>
+              </div>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

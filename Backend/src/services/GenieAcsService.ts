@@ -1,16 +1,16 @@
 import axios from 'axios';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import { env } from '../config/env';
+import logger from './logger';
 
 const axiosConfig: any = {
-  baseURL: process.env.GENIEACS_URL || '',
+  baseURL: env.GENIEACS_URL,
+  timeout: 30000,
 };
 
-if (process.env.GENIEACS_USER) {
+if (env.GENIEACS_USER) {
   axiosConfig.auth = {
-    username: process.env.GENIEACS_USER,
-    password: process.env.GENIEACS_PASS || '',
+    username: env.GENIEACS_USER,
+    password: env.GENIEACS_PASS || '',
   };
 }
 
@@ -22,7 +22,7 @@ class GenieAcsService {
       const response = await nbi.get('/devices', { params: { query: JSON.stringify(query) } });
       return response.data;
     } catch (error) {
-      console.error('GenieACS Error [getDevices]:', error);
+      logger.error({ error, query }, 'GenieACS Error [getDevices]');
       throw error;
     }
   }
@@ -32,23 +32,55 @@ class GenieAcsService {
       const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, {
         name: 'reboot'
       });
-      return response.data;
+      return { status: 'success', detail: 'Imediato', data: response.data };
     } catch (error) {
-      console.error('GenieACS Error [reboot]:', error);
-      throw error;
+      try {
+        const response = await nbi.post(`/devices/${deviceId}/tasks`, { name: 'reboot' });
+        return { status: 'queued', detail: 'Agendado (Fila)', data: response.data };
+      } catch (queueError) {
+        logger.error({ queueError, deviceId }, 'GenieACS Error [reboot]');
+        throw queueError;
+      }
     }
   }
 
   static async setParameter(deviceId: string, parameter: string, value: string) {
+    const payload = {
+      name: 'setParameterValues',
+      parameterValues: [[parameter, value]] // Usando formato [nome, valor] como no WifiService
+    };
+    
     try {
-      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, {
-        name: 'setParameterValues',
-        parameterValues: [[parameter, value, 'xsd:string']]
-      });
-      return response.data;
+      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, payload);
+      return { status: 'success', detail: 'Imediato', data: response.data };
     } catch (error) {
-      console.error('GenieACS Error [setParameter]:', error);
-      throw error;
+      try {
+        const response = await nbi.post(`/devices/${deviceId}/tasks`, payload);
+        return { status: 'queued', detail: 'Agendado (Fila)', data: response.data };
+      } catch (queueError) {
+        logger.error({ queueError, deviceId, parameter }, 'GenieACS Error [setParameter]');
+        throw queueError;
+      }
+    }
+  }
+
+  static async setMultipleParameters(deviceId: string, parameterValues: [string, string][]) {
+    const payload = {
+      name: 'setParameterValues',
+      parameterValues
+    };
+    
+    try {
+      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, payload);
+      return { status: 'success', detail: 'Imediato', data: response.data };
+    } catch (error) {
+      try {
+        const response = await nbi.post(`/devices/${deviceId}/tasks`, payload);
+        return { status: 'queued', detail: 'Agendado (Fila)', data: response.data };
+      } catch (queueError) {
+        logger.error({ queueError, deviceId, parameterValues }, 'GenieACS Error [setMultipleParameters]');
+        throw queueError;
+      }
     }
   }
 
@@ -60,8 +92,11 @@ class GenieAcsService {
       });
       return response.data;
     } catch (error) {
-      console.error('GenieACS Error [refreshObject]:', error);
-      throw error;
+      const response = await nbi.post(`/devices/${deviceId}/tasks`, {
+        name: 'refreshObject',
+        objectName: objectPath
+      });
+      return response.data;
     }
   }
 
@@ -80,7 +115,7 @@ class GenieAcsService {
       });
       return response.data[0] || null;
     } catch (error) {
-      console.error('GenieACS Error [getConnectedDevices]:', error);
+      logger.error({ error, deviceId }, 'GenieACS Error [getConnectedDevices]');
       throw error;
     }
   }
@@ -100,7 +135,22 @@ class GenieAcsService {
       });
       return response.data[0] || null;
     } catch (error) {
-      console.error('GenieACS Error [getDevicePorts]:', error);
+      logger.error({ error, deviceId }, 'GenieACS Error [getDevicePorts]');
+      throw error;
+    }
+  }
+
+  static async getDiagnosticResults(deviceId: string, projection: string[]) {
+    try {
+      const response = await nbi.get('/devices', {
+        params: {
+          query: JSON.stringify({ _id: deviceId }),
+          projection: projection.join(',')
+        }
+      });
+      return response.data[0] || null;
+    } catch (error) {
+      logger.error({ error, deviceId, projection }, 'GenieACS Error [getDiagnosticResults]');
       throw error;
     }
   }

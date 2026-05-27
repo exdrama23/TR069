@@ -6,6 +6,7 @@ export interface IAuditLog extends Document {
   action: string;
   details: string;
   user: string;
+  status: 'Sucesso' | 'Falha';
   timestamp: Date;
 }
 
@@ -15,6 +16,7 @@ const AuditLogSchema: Schema = new Schema({
   action: { type: String, required: true },
   details: { type: String },
   user: { type: String, default: 'System' },
+  status: { type: String, enum: ['Sucesso', 'Falha'], default: 'Sucesso' },
   timestamp: { type: Date, default: Date.now },
 });
 

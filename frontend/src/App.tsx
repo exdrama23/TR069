@@ -1,10 +1,12 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Layout } from './components/layout/Layout';
 import { ToastProvider } from './hooks/ToastProvider';
+import { AuthProvider, useAuth } from './hooks/useAuth';
 
 // Pages
 import DashboardPage from './pages/Dashboard/DashboardPage';
+import LoginPage from './pages/Auth/LoginPage';
 import DevicesPage from './pages/Devices/DevicesPage';
 import DeviceDetailPage from './pages/DeviceDetail/DeviceDetailPage';
 import AuditPage from './pages/Audit/AuditPage';
@@ -20,40 +22,62 @@ import ComingSoon from './components/common/ComingSoon';
 
 const queryClient = new QueryClient();
 
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="w-12 h-12 border-4 border-orange-200 border-t-orange-600 rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Layout>{children}</Layout>;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <BrowserRouter>
-          <Layout>
+        <AuthProvider>
+          <BrowserRouter>
             <Routes>
-              {/* Core Routes */}
-              <Route path="/" element={<DashboardPage />} />
-              <Route path="/devices" element={<DevicesPage />} />
-              <Route path="/devices/:id" element={<DeviceDetailPage />} />
+              {/* Public Routes */}
+              <Route path="/login" element={<LoginPage />} />
+
+              {/* Protected Core Routes */}
+              <Route path="/" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/devices" element={<ProtectedRoute><DevicesPage /></ProtectedRoute>} />
+              <Route path="/devices/:id" element={<ProtectedRoute><DeviceDetailPage /></ProtectedRoute>} />
               
               {/* Modules */}
-              <Route path="/services" element={<ServicesPage />} />
-              <Route path="/services/Definicao" element={<ServiceDefinitionPage />} />
-              <Route path="/services/Instancias" element={<ServiceInstancesPage />} />
-              <Route path="/bulk-actions" element={<BulkActionsPage />} />
-              <Route path="/automations" element={<AutomationsPage />} />
+              <Route path="/services" element={<ProtectedRoute><ServicesPage /></ProtectedRoute>} />
+              <Route path="/services/Definicao" element={<ProtectedRoute><ServiceDefinitionPage /></ProtectedRoute>} />
+              <Route path="/services/Instancias" element={<ProtectedRoute><ServiceInstancesPage /></ProtectedRoute>} />
+              <Route path="/bulk-actions" element={<ProtectedRoute><BulkActionsPage /></ProtectedRoute>} />
+              <Route path="/automations" element={<ProtectedRoute><AutomationsPage /></ProtectedRoute>} />
               
               {/* Management */}
-              <Route path="/audit" element={<AuditPage />} />
-              <Route path="/users" element={<UsersPage />} />
-              <Route path="/access-levels" element={<AccessLevelsPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/audit" element={<ProtectedRoute><AuditPage /></ProtectedRoute>} />
+              <Route path="/users" element={<ProtectedRoute><UsersPage /></ProtectedRoute>} />
+              <Route path="/access-levels" element={<ProtectedRoute><AccessLevelsPage /></ProtectedRoute>} />
+              <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
               
-              {/* Development / Placeholders */}
-              <Route path="/profiles" element={<ComingSoon />} />
-              <Route path="/map" element={<ComingSoon />} />
-              <Route path="/credentials" element={<ComingSoon />} />
-              <Route path="/files" element={<ComingSoon />} />
-              <Route path="/help" element={<ComingSoon />} />
+              {/* Placeholders */}
+              <Route path="/profiles" element={<ProtectedRoute><ComingSoon /></ProtectedRoute>} />
+              <Route path="/map" element={<ProtectedRoute><ComingSoon /></ProtectedRoute>} />
+              <Route path="/credentials" element={<ProtectedRoute><ComingSoon /></ProtectedRoute>} />
+              <Route path="/files" element={<ProtectedRoute><ComingSoon /></ProtectedRoute>} />
+              <Route path="/help" element={<ProtectedRoute><ComingSoon /></ProtectedRoute>} />
             </Routes>
-          </Layout>
-        </BrowserRouter>
+          </BrowserRouter>
+        </AuthProvider>
       </ToastProvider>
     </QueryClientProvider>
   );

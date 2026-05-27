@@ -1,14 +1,13 @@
 import mongoose from 'mongoose';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import { env } from './env';
+import logger from '../services/logger';
 
 const connectDB = async () => {
   try {
-    const conn = await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/tr069_acs');
-    console.log(` MongoDB Connected: ${conn.connection.host}`);
+    const conn = await mongoose.connect(env.MONGODB_URI);
+    logger.info(`MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
-    console.error(`Error: ${error instanceof Error ? error.message : error}`);
+    logger.error(`MongoDB Connection Error: ${error instanceof Error ? error.message : error}`);
     process.exit(1);
   }
 };

@@ -64,7 +64,7 @@ export default function DeviceDetail() {
   const { data: cpe, isLoading, isError } = useCpeDetail(id || '');
   const { reboot, sync, updateWifi, isRebooting, isSyncing, isUpdatingWifi } = useCpeActions();
   
-  const [activeTab, setActiveTab] = useState('location');
+  const [activeTab, setActiveTab] = useState('wifi');
   const [logs, setLogs] = useState<IOperationLog[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(true);
   const [selectedLog, setSelectedLog] = useState<IOperationLog | null>(null);
@@ -107,7 +107,7 @@ export default function DeviceDetail() {
 
   const handleSaveWifi = async () => {
     if (!editingWifi || !cpe) return;
-    const success = await updateWifi(cpe.serialNumber, editingWifi.radio, newSsid);
+    const success = await updateWifi(cpe.id, editingWifi.radio, newSsid);
     if (success) setIsWifiModalOpen(false);
   };
 
@@ -194,7 +194,7 @@ export default function DeviceDetail() {
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={signalHistory}>
                 <defs>
-                  <linearGradient id="colorDbm" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="colorDbm" x1="0" x2="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1}/>
                     <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
                   </linearGradient>
@@ -384,7 +384,7 @@ export default function DeviceDetail() {
 
         <div className="flex gap-2 w-full md:w-auto">
           <button 
-            onClick={() => cpe && sync(cpe.serialNumber)}
+            onClick={() => cpe && sync(cpe.id)}
             disabled={isSyncing || !cpe || cpe.status === 'Offline'}
             className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 px-4 py-2.5 rounded-lg font-bold text-xs md:text-sm transition-colors"
           >
@@ -392,7 +392,7 @@ export default function DeviceDetail() {
             {isSyncing ? 'Sincronizando...' : 'Sincronizar'}
           </button>
           <button 
-            onClick={() => cpe && reboot(cpe.serialNumber)}
+            onClick={() => cpe && reboot(cpe.id)}
             disabled={isRebooting || !cpe || cpe.status === 'Offline'}
             className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 disabled:bg-rose-400 text-white px-4 py-2.5 rounded-lg font-bold text-xs md:text-sm transition-colors shadow-sm"
           >
