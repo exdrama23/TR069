@@ -5,7 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { env } from './core/config/env';
 import logger from './core/logger/logger';
 import connectDB from './core/config/db';
-import cpeRoutes from './routes/cpe.routes';
+import cpeRoutes from './modules/cpe/routes/cpe.routes';
 import webhookRoutes from './routes/webhook.routes';
 import auditRoutes from './routes/audit.routes';
 import monitoringRoutes from './routes/monitoring.routes';

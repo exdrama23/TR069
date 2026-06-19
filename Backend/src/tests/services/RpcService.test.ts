@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals';
 import { Request, Response } from 'express';
-import { RpcService } from '../../services/RpcService';
+import { RpcService } from '../../modules/cpe/rpc.service';
 import GenieAcsService from '../../integrations/genieacs/genieacs.service';
 import AuditLog from '../../shared/models/AuditLog';
 
