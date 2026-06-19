@@ -1,6 +1,6 @@
 import axios from 'axios';
-import { env } from '../core/config/env';
-import logger from '../core/logger/logger';
+import { env } from '../../core/config/env';
+import logger from '../../core/logger/logger';
 
 class ZabbixService {
   private static token: string | null = null;

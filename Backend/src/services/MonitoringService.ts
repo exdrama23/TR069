@@ -1,5 +1,5 @@
 import ping from 'ping';
-import ZabbixService from './ZabbixService';
+import ZabbixService from '../integrations/zabbix/zabbix.service';
 import logger from '../core/logger/logger';
 
 export interface IMonitoringMetric {

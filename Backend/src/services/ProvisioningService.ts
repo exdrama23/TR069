@@ -1,6 +1,6 @@
 import ProvisioningPreset from '../shared/models/ProvisioningPreset';
-import GenieAcsService from './GenieAcsService';
-import IxcService from './IxcService';
+import GenieAcsService from '../integrations/genieacs/genieacs.service';
+import IxcService from '../integrations/ixc/ixc.service';
 import { TemplateService } from './TemplateService';
 import AuditLog from '../shared/models/AuditLog';
 import logger from '../core/logger/logger';

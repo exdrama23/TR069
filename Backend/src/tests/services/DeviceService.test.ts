@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals';
 import { Request, Response } from 'express';
 import { DeviceService } from '../../services/DeviceService';
-import GenieAcsService from '../../services/GenieAcsService';
+import GenieAcsService from '../../integrations/genieacs/genieacs.service';
 import MonitoringService from '../../services/MonitoringService';
 import Cpe from '../../shared/models/Cpe';
 import AuditLog from '../../shared/models/AuditLog';

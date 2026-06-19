@@ -1,5 +1,5 @@
 import CpeBackup from '../shared/models/CpeBackup';
-import GenieAcsService from './GenieAcsService';
+import GenieAcsService from '../integrations/genieacs/genieacs.service';
 import AuditLog from '../shared/models/AuditLog';
 import logger from '../core/logger/logger';
 import path from 'path';

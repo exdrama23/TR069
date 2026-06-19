@@ -1,7 +1,7 @@
 import { Worker, Job } from 'bullmq';
 import { env } from '../core/config/env';
 import logger from '../core/logger/logger';
-import GenieAcsService from '../services/GenieAcsService';
+import GenieAcsService from '../integrations/genieacs/genieacs.service';
 import ServiceInstance from '../shared/models/ServiceInstance';
 import ServiceDefinition from '../shared/models/ServiceDefinition';
 import { prepareExecution } from '../services/script-engine/execution.service';

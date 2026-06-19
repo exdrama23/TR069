@@ -1,6 +1,6 @@
 import { Queue } from 'bullmq';
 import { env } from '../core/config/env';
-import GenieAcsService from '../services/GenieAcsService';
+import GenieAcsService from '../integrations/genieacs/genieacs.service';
 import logger from '../core/logger/logger';
 
 const MONITORING_INTERVAL_MS = 5 * 60 * 1000;

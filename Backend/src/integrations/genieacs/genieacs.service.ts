@@ -1,7 +1,7 @@
 import axios from 'axios';
-import { env } from '../core/config/env';
-import logger from '../core/logger/logger';
-import Cpe from '../shared/models/Cpe';
+import { env } from '../../core/config/env';
+import logger from '../../core/logger/logger';
+import Cpe from '../../shared/models/Cpe';
 
 const axiosConfig: any = {
   baseURL: env.GENIEACS_URL,

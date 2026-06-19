@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import GenieAcsService from './GenieAcsService';
+import GenieAcsService from '../integrations/genieacs/genieacs.service';
 import Cpe from '../shared/models/Cpe';
 import { qs } from '../core/utils/query';
 

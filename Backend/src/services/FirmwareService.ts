@@ -1,5 +1,5 @@
 import Firmware, { IFirmware } from '../shared/models/Firmware';
-import GenieAcsService from './GenieAcsService';
+import GenieAcsService from '../integrations/genieacs/genieacs.service';
 import logger from '../core/logger/logger';
 
 export class FirmwareService {

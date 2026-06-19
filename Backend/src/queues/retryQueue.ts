@@ -1,6 +1,6 @@
 import { Queue, Worker, Job } from 'bullmq';
 import redisConfig from '../core/config/redis';
-import GenieAcsService from '../services/GenieAcsService';
+import GenieAcsService from '../integrations/genieacs/genieacs.service';
 import logger from '../core/logger/logger';
 
 

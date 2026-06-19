@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import GenieAcsService from '../services/GenieAcsService';
+import GenieAcsService from '../integrations/genieacs/genieacs.service';
 
 export class MapController {
   public static async getCpeLocations(req: Request, res: Response) {

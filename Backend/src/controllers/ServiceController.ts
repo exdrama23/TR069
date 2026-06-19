@@ -4,7 +4,7 @@ import ServiceDefinition from '../shared/models/ServiceDefinition';
 import ServiceInstance from '../shared/models/ServiceInstance';
 import AuditLog from '../shared/models/AuditLog';
 import { serviceQueue } from '../queues/serviceQueue';
-import GenieAcsService from '../services/GenieAcsService';
+import GenieAcsService from '../integrations/genieacs/genieacs.service';
 import { validateScript } from '../services/script-engine/validation.service';
 import { prepareExecution } from '../services/script-engine/execution.service';
 import { SUPPORTED_LANGUAGES, LANGUAGE_LABELS, SCRIPT_LIMITS } from '../services/script-engine/types';

@@ -2,7 +2,7 @@ import { Worker, Job } from 'bullmq';
 import { env } from '../core/config/env';
 import logger from '../core/logger/logger';
 import AuditLog from '../shared/models/AuditLog';
-import GenieAcsService from '../services/GenieAcsService';
+import GenieAcsService from '../integrations/genieacs/genieacs.service';
 
 const redisConfig = {
   host: env.REDIS_HOST,
