@@ -1,6 +1,6 @@
 import ping from 'ping';
 import ZabbixService from './ZabbixService';
-import logger from './logger';
+import logger from '../core/logger/logger';
 
 export interface IMonitoringMetric {
   latency: number; 

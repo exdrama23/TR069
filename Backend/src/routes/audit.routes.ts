@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import AuditController from '../controllers/AuditController';
-import { authMiddleware } from '../config/auth';
+import { authMiddleware } from '../core/config/auth';
 
 const router: Router = Router();
 

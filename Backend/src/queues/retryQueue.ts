@@ -1,6 +1,7 @@
 import { Queue, Worker, Job } from 'bullmq';
-import redisConfig from '../config/redis';
+import redisConfig from '../core/config/redis';
 import GenieAcsService from '../services/GenieAcsService';
+import logger from '../core/logger/logger';
 
 
 export const RETRY_QUEUE_NAME = 'retry_queue';
@@ -15,7 +16,7 @@ export const worker = new Worker(
   RETRY_QUEUE_NAME,
   async (job: Job) => {
     const { deviceId, action } = job.data;
-    console.log(`Processing retry job ${job.id} for device ${deviceId} [${action}]`);
+    logger.info(`Processing retry job ${job.id} for device ${deviceId} [${action}]`);
 
     try {
       if (action === 'reboot') {
@@ -23,7 +24,7 @@ export const worker = new Worker(
       }
       
     } catch (error) {
-      console.error(`Job ${job.id} failed:`, error);
+      logger.error(`Job ${job.id} failed: ${error}`);
       throw error; 
     }
   },
@@ -31,9 +32,9 @@ export const worker = new Worker(
 );
 
 worker.on('completed', (job) => {
-  console.log(`Job ${job.id} completed successfully!`);
+  logger.info(`Job ${job.id} completed successfully!`);
 });
 
 worker.on('failed', (job, err) => {
-  console.error(`Job ${job?.id} failed with error: ${err.message}`);
+  logger.error(`Job ${job?.id} failed with error: ${err.message}`);
 });

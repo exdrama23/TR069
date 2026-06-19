@@ -1,6 +1,6 @@
-import { Router, type Express } from 'express';
+import { Router } from 'express';
 import { BulkActionController } from '../controllers/BulkActionController';
-import { authMiddleware } from '../config/auth';
+import { authMiddleware } from '../core/config/auth';
 
 const router: Router = Router();
 

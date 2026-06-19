@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import AuditLog from '../models/AuditLog';
+import { qs } from '../core/utils/query';
 
 class AuditController {
   static async getAll(req: Request, res: Response) {
@@ -14,7 +15,8 @@ class AuditController {
 
   static async getByDevice(req: Request, res: Response) {
     try {
-      const { deviceId } = req.params;
+      const deviceId = qs(req.params.deviceId);
+      if (!deviceId) return res.status(400).json({ error: 'Device ID is required' });
       const logs = await AuditLog.find({
         $or: [
           { deviceId: deviceId },

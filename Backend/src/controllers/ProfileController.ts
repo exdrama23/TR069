@@ -13,12 +13,12 @@ export class ProfileController {
         serialNumber: 'PROF',
         action: 'Create Profile',
         details: `Perfil de configuração "${profile.name}" criado com ${profile.parameters.length} parâmetros.`,
-        user: 'admin',
+        user: (req as any).user?.email || 'unknown',
         timestamp: new Date(),
       });
 
       res.status(201).json(profile);
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: 'Failed to create profile' });
     }
   }
@@ -27,7 +27,7 @@ export class ProfileController {
     try {
       const profiles = await Profile.find().sort({ name: 1 });
       res.json(profiles);
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: 'Failed to fetch profiles' });
     }
   }
@@ -37,7 +37,7 @@ export class ProfileController {
       const { id } = req.params;
       await Profile.findByIdAndDelete(id);
       res.status(204).send();
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: 'Failed to delete profile' });
     }
   }

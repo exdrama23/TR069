@@ -2,13 +2,14 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import User from './models/User';
 import AccessLevel from './models/AccessLevel';
+import logger from './core/logger/logger';
 
 dotenv.config();
 
 const seed = async () => {
   try {
     await mongoose.connect(process.env.MONGODB_URI!);
-    console.log('Connected to MongoDB');
+    logger.info('Connected to MongoDB');
 
     let adminLevel = await AccessLevel.findOne({ name: 'Administrador' });
     if (!adminLevel) {
@@ -16,7 +17,7 @@ const seed = async () => {
         name: 'Administrador',
         permissions: ['*']
       });
-      console.log('Admin AccessLevel created');
+      logger.info('Admin AccessLevel created');
     }
 
     const existingAdmin = await User.findOne({ email: 'admin@tr069.com.br' });
@@ -28,9 +29,9 @@ const seed = async () => {
         accessLevelId: adminLevel._id,
         isActive: true
       });
-      console.log('Admin User created: admin@tr069.com.br / admin_password_2026');
+      logger.info('Admin User created: admin@tr069.com.br / admin_password_2026');
     } else {
-      console.log('Admin User already exists');
+      logger.info('Admin User already exists');
     }
 
     const existingAlec = await User.findOne({ email: 'alec@acesso.net' });
@@ -42,15 +43,15 @@ const seed = async () => {
         accessLevelId: adminLevel._id,
         isActive: true
       });
-      console.log('User created: alec@acesso.net / Mudar123');
+      logger.info('User created: alec@acesso.net / Mudar123');
     } else {
-      console.log('User alec@acesso.net already exists');
+      logger.info('User alec@acesso.net already exists');
     }
 
     await mongoose.disconnect();
     process.exit(0);
   } catch (error) {
-    console.error('Seed error:', error);
+    logger.error(`Seed error: ${error}`);
     process.exit(1);
   }
 };

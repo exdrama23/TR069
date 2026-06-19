@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
-import { env } from '../config/env';
+import { env } from '../core/config/env';
 import User from '../models/User';
 import AuditLog from '../models/AuditLog';
-import logger from '../services/logger';
+import logger from '../core/logger/logger';
 
 export class AuthController {
   public static async login(req: Request, res: Response) {
@@ -60,7 +60,7 @@ export class AuthController {
       const user = await User.findById(req.user.id).populate('accessLevelId').select('-password');
       if (!user) return res.status(404).json({ error: 'Usuário não encontrado' });
       res.json(user);
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: 'Erro ao buscar dados do usuário' });
     }
   }

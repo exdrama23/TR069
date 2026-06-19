@@ -22,7 +22,7 @@ export class MapController {
       });
 
       res.json(locations);
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: 'Failed to fetch map data' });
     }
   }

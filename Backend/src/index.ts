@@ -1,8 +1,10 @@
 import express from 'express';
+import helmet from 'helmet';
 import cors from 'cors';
-import { env } from './config/env';
-import logger from './services/logger';
-import connectDB from './config/db';
+import rateLimit from 'express-rate-limit';
+import { env } from './core/config/env';
+import logger from './core/logger/logger';
+import connectDB from './core/config/db';
 import cpeRoutes from './routes/cpe.routes';
 import webhookRoutes from './routes/webhook.routes';
 import auditRoutes from './routes/audit.routes';
@@ -15,19 +17,53 @@ import credentialRoutes from './routes/credential.routes';
 import profileRoutes from './routes/profile.routes';
 import fileRoutes from './routes/file.routes';
 import userRoutes from './routes/user.routes';
+import messageTemplateRoutes from './routes/messageTemplate.routes';
 import serviceRoutes from './routes/service.routes';
 import settingsRoutes from './routes/settings.routes';
 import authRoutes from './routes/auth.routes';
+import firmwareRoutes from './routes/firmware.routes';
+import backupRoutes from './routes/backup.routes';
 import wifiRoutes from './controllers/WifiController';
+import swaggerUi from 'swagger-ui-express';
+import { generateOpenApiDoc } from './core/config/openapi';
+import { errorHandler } from './core/middleware/errorHandler';
+import { startScheduledTasks } from './tasks/index';
 import './queues/wifiWorker';
+import './queues/FirmwareWorker';
+import './queues/TemplateWorker';
+import './queues/BulkActionWorker';
+import './queues/MassBackupWorker';
+import './queues/schedulerWorker';
+import './queues/serviceWorker';
 
 connectDB();
+startScheduledTasks();
 
 const app = express();
-const PORT = env.PORT;
 
-app.use(cors());
-app.use(express.json());
+app.use(helmet());
+
+const allowedOrigins = env.NODE_ENV === 'production'
+  ? [/\.seuprovedor\.com\.br$/]
+  : ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173'];
+
+app.use(cors({
+  origin: allowedOrigins,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 600,
+}));
+
+const globalRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Muitas requisições. Tente novamente em 15 minutos.' },
+});
+
+app.use(globalRateLimit);
+app.use(express.json({ limit: '1mb' }));
 
 app.use((req, res, next) => {
   logger.info({ method: req.method, url: req.url }, 'Incoming request');
@@ -35,6 +71,7 @@ app.use((req, res, next) => {
 });
 
 app.use('/api/cpes', cpeRoutes);
+app.use('/api/cpes', wifiRoutes);
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/monitoring', monitoringRoutes);
@@ -49,12 +86,29 @@ app.use('/api/users', userRoutes);
 app.use('/api/services', serviceRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/auth', authRoutes);
-app.use('/api/devices', wifiRoutes);
+app.use('/api/message-templates', messageTemplateRoutes);
+app.use('/api/firmwares', firmwareRoutes);
+app.use('/api/backups', backupRoutes);
+
+const swaggerDoc = generateOpenApiDoc();
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDoc));
+app.get('/api-docs.json', (_req, res) => res.json(swaggerDoc));
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date() });
 });
 
-app.listen(PORT, () => {
-  logger.info(`Server running on port ${PORT}`);
+app.use(errorHandler);
+
+app.listen(env.PORT, '0.0.0.0', () => {
+  logger.info(`Server running on port ${env.PORT}`);
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  logger.error({ reason, promise }, 'Unhandled Rejection at Promise');
+});
+
+process.on('uncaughtException', (error) => {
+  logger.error({ error }, 'Uncaught Exception thrown');
+  // Em produção, você pode querer fechar o servidor graciosamente e sair
 });

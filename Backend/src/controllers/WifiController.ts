@@ -1,6 +1,6 @@
 import { Request, Response, Router } from 'express';
 import { z } from 'zod';
-import logger from '../services/logger';
+import logger from '../core/logger/logger';
 import { wifiService } from '../services/WifiService';
 import { wifiConfigQueue } from '../queues/wifiQueue';
 import {
@@ -8,7 +8,8 @@ import {
   WifiAccessPointSettingsSchema,
 } from '../types/wifi.schemas';
 import AuditLog from '../models/AuditLog';
-import { authMiddleware } from '../config/auth';
+import { authMiddleware } from '../core/config/auth';
+import { qs } from '../core/utils/query';
 
 const router: Router = Router();
 
@@ -16,7 +17,7 @@ router.use(authMiddleware);
 
 router.get('/:id/wifi', async (req: Request, res: Response) => {
   try {
-    const id = req.params.id as string;
+    const id = qs(req.params.id);
     if (!id) {
       return res.status(400).json({ error: 'Invalid device ID' });
     }
@@ -30,8 +31,8 @@ router.get('/:id/wifi', async (req: Request, res: Response) => {
 
 router.post('/:id/wifi/:band', async (req: Request, res: Response) => {
   try {
-    const id = req.params.id as string;
-    const band = req.params.band as string;
+    const id = qs(req.params.id);
+    const band = qs(req.params.band);
     if (!id || !band) {
       return res.status(400).json({ error: 'Invalid device ID or band' });
     }
@@ -52,7 +53,7 @@ router.post('/:id/wifi/:band', async (req: Request, res: Response) => {
       apIndex: radioIndex
     });
 
-    if (validatedAP.password === '********') {
+    if (validatedAP.password === '********' || validatedAP.password === '••••••••') {
       delete validatedAP.password;
     }
 
@@ -65,10 +66,16 @@ router.post('/:id/wifi/:band', async (req: Request, res: Response) => {
       userId: (req as any).user?.id
     });
 
+    const sanitizedDetails = {
+      ...validatedRadio,
+      ssid: validatedAP.ssid,
+      apIndex: validatedAP.apIndex,
+    };
+
     await AuditLog.create({
       deviceId: id,
       action: `wifi_update_${band}`,
-      details: JSON.stringify({ radioSettings: validatedRadio, accessPointSettings: validatedAP }),
+      details: JSON.stringify(sanitizedDetails),
       user: (req as any).user?.email || 'System',
       timestamp: new Date()
     });
@@ -91,7 +98,7 @@ router.post('/:id/wifi/:band', async (req: Request, res: Response) => {
 
 router.get('/:id/wifi/job/:jobId', async (req: Request, res: Response) => {
   try {
-    const jobId = req.params.jobId as string;
+    const jobId = qs(req.params.jobId);
     if (!jobId) {
       return res.status(400).json({ error: 'Invalid job ID' });
     }

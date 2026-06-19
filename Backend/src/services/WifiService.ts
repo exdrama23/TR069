@@ -9,14 +9,13 @@
  */
 
 import axios, { AxiosError } from 'axios';
-import logger from '../services/logger';
-import { env } from '../config/env';
+import logger from '../core/logger/logger';
+import { env } from '../core/config/env';
 import {
   WifiRadioSettings,
   WifiAccessPointSettings,
   WifiTaskResponse,
   TR181_PATHS,
-  RADIO_INDEX_MAP,
   RadioBand,
 } from '../types/wifi.types';
 import { WifiConfigPayloadSchema, WifiPasswordChangeSchema } from '../types/wifi.schemas';
@@ -32,6 +31,7 @@ interface GenieAcsTaskResponse {
   name: string;
   status?: string;
   result?: Record<string, unknown>;
+  parameterValues?: [string, unknown, string][];
   error?: string;
 }
 
@@ -52,13 +52,13 @@ class WifiService {
   async configureRadio(settings: WifiRadioSettings): Promise<WifiTaskResponse> {
     try {
       // 1. Validar
-      const validated = await WifiConfigPayloadSchema.parseAsync({
+      await WifiConfigPayloadSchema.parseAsync({
         deviceId: settings.deviceId,
         radioSettings: settings,
         accessPointSettings: {
           deviceId: settings.deviceId,
           apIndex: settings.radioIndex,
-          ssid: 'temp', // Placeholder - não será alterado nesta chamada
+          ssid: 'temp',
           ssidAdvertisementEnabled: true,
           securityMode: 'WPA2-Personal',
         },
@@ -314,27 +314,40 @@ class WifiService {
 
       const result: any = {};
 
-      // 1. Tentar mapear TR-181
+      const getFlat = (basePath: string) => {
+        const keys = Object.keys(device).filter(k => k.startsWith(basePath));
+        if (keys.length === 0) return null;
+        const obj: Record<string, any> = {};
+        for (const k of keys) {
+          const sub = k.slice(basePath.length + 1);
+          obj[sub] = device[k];
+        }
+        return obj;
+      };
+
+      // 1. Tentar mapear TR-181 (GenieACS retorna chaves planas, ex: "Device.WiFi.Radio.1.Enable": {"_value": true})
       const tr181Bands = ['2.4GHz', '5GHz'];
       tr181Bands.forEach((band, index) => {
         const idx = (index + 1).toString();
-        const radio = this.getValueByPath(device, `Device.WiFi.Radio.${idx}`);
-        const ssid = this.getValueByPath(device, `Device.WiFi.SSID.${idx}`);
-        const ap = this.getValueByPath(device, `Device.WiFi.AccessPoint.${idx}`);
+        const hasRadio = device[`Device.WiFi.Radio.${idx}.Enable`] !== undefined;
 
-        if (radio) {
+        if (hasRadio) {
+          const radio = getFlat(`Device.WiFi.Radio.${idx}`);
+          const ssid = getFlat(`Device.WiFi.SSID.${idx}`);
+          const ap = getFlat(`Device.WiFi.AccessPoint.${idx}`);
+
           result[band] = {
             radioSettings: {
-              enable: radio.Enable?._value ?? false,
-              autoChannel: radio.AutoChannelEnable?._value ?? true,
-              channel: radio.Channel?._value,
-              bandwidth: radio.OperatingChannelBandwidth?._value || '20MHz',
-              transmitPower: radio.TransmitPower?._value ?? 100,
+              enable: radio?.Enable?._value ?? false,
+              autoChannel: radio?.AutoChannelEnable?._value ?? true,
+              channel: radio?.Channel?._value,
+              bandwidth: radio?.OperatingChannelBandwidth?._value || '20MHz',
+              transmitPower: radio?.TransmitPower?._value ?? 100,
             },
             accessPointSettings: {
               ssid: ssid?.SSID?._value ?? '',
               ssidAdvertisementEnabled: ap?.SSIDAdvertisementEnabled?._value ?? true,
-              securityMode: ap?.Security?.ModeEnabled?._value ?? 'WPA2-Personal',
+              securityMode: ap?.['Security.ModeEnabled']?._value ?? 'WPA2-Personal',
               password: '********',
               muMimoEnabled: ap?.MUMIMOEnabled?._value,
               apIsolationEnabled: ap?.IsolationEnable?._value,
@@ -345,36 +358,31 @@ class WifiService {
 
       // 2. Fallback para TR-098 se nada foi encontrado em TR-181
       if (Object.keys(result).length === 0) {
-        const wlanConfigs = this.getValueByPath(device, 'InternetGatewayDevice.LANDevice.1.WLANConfiguration');
-        if (wlanConfigs) {
-          // Itera sobre as instâncias de WLANConfiguration
-          Object.keys(wlanConfigs).forEach((key) => {
-            if (isNaN(parseInt(key))) return;
-            
-            const wlan = wlanConfigs[key];
-            const channel = wlan.Channel?._value;
-            // Heurística básica: canais 1-13 = 2.4GHz, >14 = 5GHz
-            const band = (channel && channel > 14) ? '5GHz' : '2.4GHz';
-            
-            // Evita duplicatas se já mapeamos (ex: Multi-SSID no mesmo rádio)
-            if (result[band]) return;
+        const wlanPrefix = 'InternetGatewayDevice.LANDevice.1.WLANConfiguration';
+        const wlanKeys = Object.keys(device).filter(k => k.startsWith(wlanPrefix));
+        const instanceIds = [...new Set(wlanKeys.map(k => k.split('.')[4]).filter(x => !isNaN(Number(x))))];
 
-            result[band] = {
-              radioSettings: {
-                enable: wlan.Enable?._value ?? false,
-                autoChannel: wlan.AutoChannelEnable?._value ?? true,
-                channel: channel,
-                bandwidth: '20MHz', // TR-098 nem sempre expõe bandwidth de forma clara
-                transmitPower: 100,
-              },
-              accessPointSettings: {
-                ssid: wlan.SSID?._value ?? '',
-                ssidAdvertisementEnabled: wlan.SSIDAdvertisementEnabled?._value ?? true,
-                securityMode: this.mapTR098Security(wlan.BeaconType?._value, wlan.IEEE11iEncryptionModes?._value),
-                password: '********',
-              }
-            };
-          });
+        for (const instanceId of instanceIds) {
+          const wlan = getFlat(`${wlanPrefix}.${instanceId}`);
+          const channel = wlan?.Channel?._value;
+          const band = (channel && channel > 14) ? '5GHz' : '2.4GHz';
+          if (result[band]) continue;
+
+          result[band] = {
+            radioSettings: {
+              enable: wlan?.Enable?._value ?? false,
+              autoChannel: wlan?.AutoChannelEnable?._value ?? true,
+              channel: channel,
+              bandwidth: '20MHz',
+              transmitPower: 100,
+            },
+            accessPointSettings: {
+              ssid: wlan?.SSID?._value ?? '',
+              ssidAdvertisementEnabled: wlan?.SSIDAdvertisementEnabled?._value ?? true,
+              securityMode: this.mapTR098Security(wlan?.BeaconType?._value, wlan?.IEEE11iEncryptionModes?._value),
+              password: '********',
+            }
+          };
         }
       }
 
@@ -385,7 +393,7 @@ class WifiService {
     }
   }
 
-  private mapTR098Security(beaconType: string, encryption: string): string {
+  private mapTR098Security(beaconType: string, _encryption: string): string {
     if (beaconType === 'Basic' || !beaconType) return 'None';
     if (beaconType.includes('WPA2')) return 'WPA2-Personal';
     if (beaconType.includes('11i')) return 'WPA2/WPA3-Personal';
@@ -394,6 +402,15 @@ class WifiService {
 
   private getValueByPath(obj: any, path: string) {
     return path.split('.').reduce((acc, part) => acc && acc[part], obj);
+  }
+
+  private inferCWMPType(path: string, value: any): string {
+    if (typeof value === 'boolean') return 'xsd:boolean';
+    if (typeof value === 'number') {
+      if (path.includes('TransmitPower') || path.includes('Channel')) return 'xsd:unsignedInt';
+      return 'xsd:int';
+    }
+    return 'xsd:string';
   }
 
   /**
@@ -422,7 +439,7 @@ class WifiService {
         `/devices/${deviceId}/tasks?connection_request`,
         {
           name: 'setParameterValues',
-          parameterValues: parameters.map((p) => [p.name, p.value]),
+          parameterValues: parameters.map((p) => [p.name, p.value, this.inferCWMPType(p.name, p.value)]),
         }
       );
 
@@ -448,6 +465,37 @@ class WifiService {
   }
 
   /**
+   * Extrai o radioIndex dos parâmetros da task
+   * Percorre os parameterValues buscando paths como Device.WiFi.Radio.{i}.*
+   */
+  private extractRadioIndexFromTask(task: GenieAcsTaskResponse): string {
+    const parameterPaths: string[] = task.parameterValues
+      ?.map((p) => p[0] as string) ?? [];
+    const resultPaths: string[] = task.result
+      ? Object.keys(task.result).filter((k) => k.startsWith('Device.WiFi.'))
+      : [];
+
+    for (const path of [...parameterPaths, ...resultPaths]) {
+      const match = path.match(/Device\.WiFi\.(?:Radio|SSID|AccessPoint)\.(\d+)/);
+      const radioIndex = match?.[1];
+      if (radioIndex) return radioIndex;
+    }
+
+    return '1';
+  }
+
+  /**
+   * Deriva a banda a partir do radioIndex usando RADIO_INDEX_MAP reverso
+   */
+  private inferBandFromRadioIndex(radioIndex: string): RadioBand {
+    const reverseMap: Record<string, RadioBand> = {
+      '1': '2.4GHz',
+      '2': '5GHz',
+    };
+    return reverseMap[radioIndex] || '2.4GHz';
+  }
+
+  /**
    * Obtém status de uma task
    * (útil para polling do frontend)
    */
@@ -469,16 +517,24 @@ class WifiService {
 
       const task = response.data;
 
-      return {
+      const radioIndex = this.extractRadioIndexFromTask(task);
+      const band = this.inferBandFromRadioIndex(radioIndex);
+
+      const taskResponse: WifiTaskResponse = {
         taskId: task._id,
         deviceId,
-        status: task.status === 'completed' ? 'completed' : task.status === 'fault' ? 'failed' : 'inProgress',
+        status: task.status === 'completed' ? 'completed' : (task.status === 'fault' ? 'failed' : 'inProgress') as any,
         timestamp: new Date(task.timestamp),
-        radioIndex: '1', // TODO: Extrair do task name/result
-        band: '2.4GHz', // TODO: Inferir
+        radioIndex,
+        band,
         appliedChanges: [],
-        errorMessage: task.error,
       };
+
+      if (task.error) {
+        taskResponse.errorMessage = task.error;
+      }
+
+      return taskResponse;
     } catch (error) {
       logger.error({ error, deviceId, taskId }, 'Failed to get task status');
       return null;

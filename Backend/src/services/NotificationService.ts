@@ -1,9 +1,10 @@
 import axios from 'axios';
+import logger from '../core/logger/logger';
 
 class NotificationService {
   
   static async sendAlert(serial: string, type: string, message: string) {
-    console.log(`[Notification]  ENVIANDO ALERTA (${type}) para ${serial}: ${message}`);
+    logger.info(`[Notification] ENVIANDO ALERTA (${type}) para ${serial}: ${message}`);
     
     
     if (process.env.WEBHOOK_URL) {
@@ -15,7 +16,7 @@ class NotificationService {
           timestamp: new Date().toISOString()
         });
       } catch (err) {
-        console.error(`[Notification] Erro ao enviar para Webhook:`, err);
+        logger.error(`[Notification] Erro ao enviar para Webhook: ${err}`);
       }
     }
   }
@@ -23,7 +24,7 @@ class NotificationService {
   
   static async sendRegionalAlert(region: string, offlineCount: number) {
     const msg = `️ [INCIDENTE REGIONAL] ${offlineCount} dispositivos offline na região ${region}`;
-    console.log(`[Notification]  ${msg}`);
+    logger.info(`[Notification] ${msg}`);
     
     
   }

@@ -1,0 +1,123 @@
+import ProvisioningPreset from '../models/ProvisioningPreset';
+import GenieAcsService from './GenieAcsService';
+import IxcService from './IxcService';
+import { TemplateService } from './TemplateService';
+import AuditLog from '../models/AuditLog';
+import logger from '../core/logger/logger';
+
+export class ProvisioningService {
+  /**
+   * Sincroniza um Preset local com o motor do GenieACS
+   */
+  static async syncWithAcs(presetId: string) {
+    const preset = await ProvisioningPreset.findById(presetId).populate('configTemplateId');
+    if (!preset) throw new Error('Preset não encontrado');
+
+    if (!preset.enabled) {
+      await GenieAcsService.deletePreset(preset.name);
+      return;
+    }
+
+    const preconditionParts = Object.entries(preset.conditions).map(([key, value]) => {
+      const acsKey = key.includes('.') ? key : `DeviceID.${key}`;
+      return `${acsKey} = "${value}"`;
+    });
+
+    preconditionParts.push('VirtualParameters.ProvisioningStatus /= "OPERATIONAL"');
+
+    const configurations: { type: string; [key: string]: any }[] = [];
+    if (preset.configTemplateId) {
+      configurations.push({
+        type: 'value',
+        templateId: preset.configTemplateId.toString(),
+      });
+    }
+
+    await GenieAcsService.syncPreset(
+      preset.name,
+      preset.priority,
+      preconditionParts.join(' AND '),
+      configurations
+    );
+  }
+
+  /**
+   * Lógica de Processamento do Provisionamento Inicial
+   * Consulta ERP (IXC) para dados reais de PPPoE e status do contrato
+   */
+  static async processInitialProvisioning(deviceId: string, serialNumber: string) {
+    try {
+      // 1. Consultar ERP para ver se já está operacional
+      const contractData = await IxcService.getContractBySerial(serialNumber);
+      if (contractData?.registros?.[0]?.status === 'OPERATIONAL') {
+        logger.info({ serialNumber }, 'Provisionamento ignorado: CPE já está operacional no ERP');
+        return;
+      }
+
+      // 2. Buscar dados de PPPoE no ERP (ou fallback para dados calculados)
+      let pppoeData = await IxcService.getPppoeCredentials(serialNumber);
+      if (!pppoeData) {
+        logger.warn({ serialNumber }, 'IXC indisponível, usando PPPoE fallback');
+        pppoeData = {
+          pppoe_user: `user_${serialNumber.toLowerCase()}`,
+          pppoe_pass: `Prov@${serialNumber.slice(-4)}`,
+          wifi_ssid: `PROVEDOR_${serialNumber.slice(-4)}`,
+          status: 'PENDING',
+        };
+      }
+
+      if (pppoeData.status === 'OPERATIONAL') {
+        logger.info({ serialNumber }, 'Provisionamento ignorado: contrato já operacional via PPPoE');
+        return;
+      }
+
+      // 3. Identificar o melhor Preset (maior prioridade)
+      const device = await GenieAcsService.getDeviceSummary(deviceId);
+      const productClass = device?.DeviceID?.ProductClass;
+
+      const preset = await ProvisioningPreset.findOne({
+        enabled: true,
+        'conditions.ProductClass': productClass,
+      }).sort({ priority: -1 });
+
+      if (!preset) {
+        logger.warn({ deviceId, productClass }, 'Nenhum preset encontrado para o dispositivo');
+        return;
+      }
+
+      // 4. Construir Configuração com Variáveis do ERP
+      const { parsedParameters } = await TemplateService.buildConfig(
+        preset.configTemplateId.toString(),
+        { pppoe_user: pppoeData.pppoe_user, pppoe_pass: pppoeData.pppoe_pass, wifi_ssid: pppoeData.wifi_ssid }
+      );
+
+      // 5. Aplicar via GenieACS
+      const result = await GenieAcsService.applyTemplateToDevice(deviceId, parsedParameters);
+
+      // 6. Auditoria
+      await AuditLog.create({
+        deviceId,
+        serialNumber,
+        action: 'Auto Provisioning',
+        details: `Preset "${preset.name}" aplicado com dados do IXC. PPPoE: ${pppoeData.pppoe_user}`,
+        user: 'system-provisioning',
+        timestamp: new Date(),
+      });
+
+      return result;
+    } catch (error: any) {
+      logger.error({ error: error.message, deviceId }, 'Falha no Auto Provisioning');
+
+      await AuditLog.create({
+        deviceId,
+        serialNumber,
+        action: 'Auto Provisioning Failed',
+        details: `Erro: ${error.message}`,
+        user: 'system-provisioning',
+        timestamp: new Date(),
+      });
+
+      throw error;
+    }
+  }
+}

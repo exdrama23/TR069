@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import { Pool } from 'pg';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';

@@ -1,14 +1,16 @@
 import { Router } from 'express';
-import { AutomationController } from '../controllers/AutomationController';
-import { authMiddleware } from '../config/auth';
+import { ProvisioningController } from '../controllers/ProvisioningController';
+import { authMiddleware } from '../core/config/auth';
 
 const router: Router = Router();
 
+// Endpoint público para o Hook do GenieACS (protegido por IP na infra)
+router.post('/hook', ProvisioningController.handleAcsHook);
+
 router.use(authMiddleware);
 
-router.post('/', AutomationController.create);
-router.get('/', AutomationController.list);
-router.patch('/:id/toggle', AutomationController.toggle);
-router.delete('/:id', AutomationController.delete);
+router.get('/', ProvisioningController.list);
+router.post('/', ProvisioningController.create);
+router.patch('/:id/toggle', ProvisioningController.toggle);
 
 export default router;

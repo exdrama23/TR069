@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { AuthController } from '../controllers/AuthController';
-import { authMiddleware } from '../config/auth';
+import { authMiddleware } from '../core/config/auth';
 import rateLimit from 'express-rate-limit';
 
 const router: Router = Router();

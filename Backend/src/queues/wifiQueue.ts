@@ -1,5 +1,5 @@
 import { Queue } from 'bullmq';
-import { env } from '../config/env';
+import { env } from '../core/config/env';
 
 const redisConfig = {
   host: env.REDIS_HOST,

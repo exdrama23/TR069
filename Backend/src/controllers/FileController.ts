@@ -13,12 +13,12 @@ export class FileController {
         serialNumber: 'FILE',
         action: 'Upload File Metadata',
         details: `Arquivo "${file.name}" (${file.type}) registrado.`,
-        user: 'admin',
+        user: (req as any).user?.email || 'unknown',
         timestamp: new Date(),
       });
 
       res.status(201).json(file);
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: 'Failed to register file' });
     }
   }
@@ -27,7 +27,7 @@ export class FileController {
     try {
       const files = await FileMetadata.find().sort({ createdAt: -1 });
       res.json(files);
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: 'Failed to fetch files' });
     }
   }
@@ -37,7 +37,7 @@ export class FileController {
       const { id } = req.params;
       await FileMetadata.findByIdAndDelete(id);
       res.status(204).send();
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: 'Failed to delete file' });
     }
   }

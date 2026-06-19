@@ -13,7 +13,7 @@ describe('New Routes Integration Tests', () => {
         expect(data[0]).toHaveProperty('lat');
         expect(data[0]).toHaveProperty('lng');
       }
-    } catch (error: any) {
+    } catch {
       console.warn('Backend not running for new routes test');
     }
   });
@@ -22,7 +22,7 @@ describe('New Routes Integration Tests', () => {
     try {
       const { data } = await API.get('/templates');
       expect(Array.isArray(data)).toBe(true);
-    } catch (error: any) {
+    } catch {
       console.warn('Backend not running for new routes test');
     }
   });
@@ -32,7 +32,7 @@ describe('New Routes Integration Tests', () => {
       const { data } = await API.get('/monitoring/integrations');
       expect(Array.isArray(data)).toBe(true);
       expect(data.some((i: any) => i.name === 'GenieACS')).toBe(true);
-    } catch (error: any) {
+    } catch {
       console.warn('Backend not running for new routes test');
     }
   });

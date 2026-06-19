@@ -1,9 +1,5 @@
-import { Pool } from 'pg';
 import NotificationService from './NotificationService';
-
-const pool = new Pool({
-  connectionString: process.env.TIMESCALE_URL || 'postgresql://postgres:postgres@localhost:5432/tr069_metrics'
-});
+import { metricsPool as pool } from '../core/config/pg';
 
 class EventCorrelation {
   

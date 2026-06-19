@@ -1,8 +1,7 @@
 import { Worker, Job } from 'bullmq';
-import { env } from '../config/env';
-import logger from '../services/logger';
+import { env } from '../core/config/env';
+import logger from '../core/logger/logger';
 import axios, { AxiosError } from 'axios';
-import { TR181_PATHS } from '../types/wifi.types';
 
 const redisConfig = {
   host: env.REDIS_HOST,

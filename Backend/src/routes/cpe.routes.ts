@@ -1,36 +1,62 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import CpeController from '../controllers/CpeController';
-import { authMiddleware } from '../config/auth';
+import { DiagnosticService } from '../services/DiagnosticService';
+import { DiscoveryService } from '../services/DiscoveryService';
+import { LocationService } from '../services/LocationService';
+import { RpcService } from '../services/RpcService';
+import { authMiddleware } from '../core/config/auth';
+
+const actionLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Muitas ações neste dispositivo. Limite: 10/minuto.' },
+});
+
+const diagnosticLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Muitos diagnósticos. Limite: 20/5min.' },
+});
 
 const router: Router = Router();
-
 router.use(authMiddleware);
 
-// 1. Rotas de Listagem e Criação
+// CRUD
 router.get('/', CpeController.getAll);
 router.post('/', CpeController.create);
+router.put('/:id', CpeController.update);
+router.delete('/:id', CpeController.deleteCpe);
 
-// 2. Rotas de Ação (Ações com IDs devem vir antes das consultas genéricas se houver conflito, mas aqui são específicas)
-router.post('/:id/reboot', CpeController.reboot);
-router.post('/:id/sync', CpeController.sync);
-router.post('/:id/wifi', CpeController.updateWifi);
-router.post('/:id/wifi/password', CpeController.updateWifiPassword);
-router.post('/:id/wifi/channel', CpeController.updateWifiChannel);
+// Ações
+router.post('/:id/reboot', actionLimiter, CpeController.reboot);
+router.post('/:id/sync', actionLimiter, CpeController.sync);
 
-// 3. Rotas de Consulta e Diagnóstico
+// Consulta
 router.get('/:id', CpeController.getById);
 router.get('/:id/health', CpeController.getHealth);
-router.get('/:id/connected-devices', CpeController.getConnectedDevices);
-router.get('/:id/ports', CpeController.getPorts);
 router.get('/:id/logs', CpeController.getLogs);
-router.post('/:id/diagnostics/ping', CpeController.runPingDiagnostic);
-router.post('/:id/diagnostics/traceroute', CpeController.runTracerouteDiagnostic);
-router.get('/:id/diagnostics/:type', CpeController.getDiagnosticResults);
 
-// 4. Custom RPC e Outros
-router.post('/custom-rpc', CpeController.customRpc);
-router.post('/schedule', CpeController.scheduleTask);
+// Descoberta de rede
+router.get('/:id/connected-devices', DiscoveryService.getConnectedHosts);
+router.get('/:id/ports', DiscoveryService.getDevicePorts);
+router.get('/:id/discovery', DiscoveryService.getNetworkDevices);
 
-// REMOVIDO: router.post('/reboot', ...) e router.post('/sync', ...) que causavam conflito
+// Localização
+router.get('/:id/location', LocationService.getDeviceLocation);
+
+// Diagnósticos
+router.post('/:id/diagnostics/ping', diagnosticLimiter, DiagnosticService.runPing);
+router.post('/:id/diagnostics/traceroute', diagnosticLimiter, DiagnosticService.runTraceroute);
+router.get('/:id/diagnostics/:type', DiagnosticService.getResults);
+
+// Custom RPC
+router.post('/custom-rpc', actionLimiter, RpcService.execute);
+router.get('/:id/rpc-parameters', RpcService.getWritableParameters);
+router.post('/schedule', actionLimiter, CpeController.scheduleTask);
 
 export default router;
