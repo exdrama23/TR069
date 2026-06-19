@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
-import { env } from '../core/config/env';
-import User from '../shared/models/User';
-import AuditLog from '../shared/models/AuditLog';
-import logger from '../core/logger/logger';
+import { env } from '../../core/config/env';
+import User from '../../shared/models/User';
+import AuditLog from '../../shared/models/AuditLog';
+import logger from '../../core/logger/logger';
 
 export class AuthController {
   public static async login(req: Request, res: Response) {

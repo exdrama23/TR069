@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
-import { BackupService } from '../services/BackupService';
-import { massBackupQueue } from '../queues/massBackupQueue';
-import { qs } from '../core/utils/query';
+import { BackupService } from './backup.service';
+import { massBackupQueue } from '../../queues/massBackupQueue';
+import { qs } from '../../core/utils/query';
 
 const requestBackupSchema = z.object({
   deviceId: z.string().min(1),

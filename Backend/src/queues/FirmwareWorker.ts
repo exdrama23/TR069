@@ -1,7 +1,7 @@
 import { Worker, Job } from 'bullmq';
 import { env } from '../core/config/env';
 import logger from '../core/logger/logger';
-import { FirmwareService } from '../services/FirmwareService';
+import { FirmwareService } from '../modules/firmware/firmware.service';
 import GenieAcsService from '../integrations/genieacs/genieacs.service';
 import AuditLog from '../shared/models/AuditLog';
 

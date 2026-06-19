@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { FirmwareController } from '../controllers/FirmwareController';
-import { authMiddleware } from '../core/config/auth';
+import { FirmwareController } from '../firmware.controller';
+import { authMiddleware } from '../../../core/config/auth';
 import multer from 'multer';
 
 const firmwareLimiter = rateLimit({

@@ -1,7 +1,7 @@
 import { Worker, Job } from 'bullmq';
 import { env } from '../core/config/env';
 import logger from '../core/logger/logger';
-import { BackupService } from '../services/BackupService';
+import { BackupService } from '../modules/backup/backup.service';
 
 const redisConfig = {
   host: env.REDIS_HOST,

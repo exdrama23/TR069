@@ -1,6 +1,6 @@
-import Firmware, { IFirmware } from '../shared/models/Firmware';
-import GenieAcsService from '../integrations/genieacs/genieacs.service';
-import logger from '../core/logger/logger';
+import Firmware, { IFirmware } from '../../shared/models/Firmware';
+import GenieAcsService from '../../integrations/genieacs/genieacs.service';
+import logger from '../../core/logger/logger';
 
 export class FirmwareService {
   static async registerFirmware(data: Partial<IFirmware>) {

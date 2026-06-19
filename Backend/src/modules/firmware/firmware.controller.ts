@@ -1,10 +1,10 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
-import { FirmwareService } from '../services/FirmwareService';
-import { firmwareUpdateQueue } from '../queues/firmwareQueue';
-import AuditLog from '../shared/models/AuditLog';
-import Firmware from '../shared/models/Firmware';
-import logger from '../core/logger/logger';
+import { FirmwareService } from './firmware.service';
+import { firmwareUpdateQueue } from '../../queues/firmwareQueue';
+import AuditLog from '../../shared/models/AuditLog';
+import Firmware from '../../shared/models/Firmware';
+import logger from '../../core/logger/logger';
 
 const bulkUpdateSchema = z.object({
   firmwareId: z.string().uuid().or(z.string().length(24)), // Suporta UUID ou MongoDB ObjectId

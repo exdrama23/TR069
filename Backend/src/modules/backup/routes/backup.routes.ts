@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { BackupController } from '../controllers/BackupController';
-import { authMiddleware } from '../core/config/auth';
+import { BackupController } from '../backup.controller';
+import { authMiddleware } from '../../../core/config/auth';
 
 const backupLimiter = rateLimit({
   windowMs: 1 * 60 * 1000,
