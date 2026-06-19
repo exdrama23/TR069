@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import Settings from '../models/Settings';
-import AuditLog from '../models/AuditLog';
+import Settings from '../shared/models/Settings';
+import AuditLog from '../shared/models/AuditLog';
 
 export class SettingsController {
   public static async get(req: Request, res: Response) {

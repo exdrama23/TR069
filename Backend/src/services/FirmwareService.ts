@@ -1,4 +1,4 @@
-import Firmware, { IFirmware } from '../models/Firmware';
+import Firmware, { IFirmware } from '../shared/models/Firmware';
 import GenieAcsService from './GenieAcsService';
 import logger from '../core/logger/logger';
 

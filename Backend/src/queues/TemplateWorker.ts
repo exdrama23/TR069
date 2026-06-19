@@ -3,7 +3,7 @@ import { env } from '../core/config/env';
 import logger from '../core/logger/logger';
 import { TemplateService } from '../services/TemplateService';
 import GenieAcsService from '../services/GenieAcsService';
-import AuditLog from '../models/AuditLog';
+import AuditLog from '../shared/models/AuditLog';
 
 const redisConfig = {
   host: env.REDIS_HOST,

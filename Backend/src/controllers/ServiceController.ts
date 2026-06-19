@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
-import ServiceDefinition from '../models/ServiceDefinition';
-import ServiceInstance from '../models/ServiceInstance';
-import AuditLog from '../models/AuditLog';
+import ServiceDefinition from '../shared/models/ServiceDefinition';
+import ServiceInstance from '../shared/models/ServiceInstance';
+import AuditLog from '../shared/models/AuditLog';
 import { serviceQueue } from '../queues/serviceQueue';
 import GenieAcsService from '../services/GenieAcsService';
 import { validateScript } from '../services/script-engine/validation.service';

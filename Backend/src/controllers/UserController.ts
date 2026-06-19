@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
-import User from '../models/User';
-import AccessLevel from '../models/AccessLevel';
-import AuditLog from '../models/AuditLog';
+import User from '../shared/models/User';
+import AccessLevel from '../shared/models/AccessLevel';
+import AuditLog from '../shared/models/AuditLog';
 
 export class UserController {
   public static async list(req: Request, res: Response) {

@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../core/config/env';
-import User from '../models/User';
-import AuditLog from '../models/AuditLog';
+import User from '../shared/models/User';
+import AuditLog from '../shared/models/AuditLog';
 import logger from '../core/logger/logger';
 
 export class AuthController {

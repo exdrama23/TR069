@@ -1,7 +1,7 @@
 import { Worker, Job } from 'bullmq';
 import { env } from '../core/config/env';
 import logger from '../core/logger/logger';
-import AuditLog from '../models/AuditLog';
+import AuditLog from '../shared/models/AuditLog';
 import GenieAcsService from '../services/GenieAcsService';
 
 const redisConfig = {

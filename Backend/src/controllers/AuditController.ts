@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import AuditLog from '../models/AuditLog';
+import AuditLog from '../shared/models/AuditLog';
 import { qs } from '../core/utils/query';
 
 class AuditController {

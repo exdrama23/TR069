@@ -2,8 +2,8 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import { FirmwareService } from '../services/FirmwareService';
 import { firmwareUpdateQueue } from '../queues/firmwareQueue';
-import AuditLog from '../models/AuditLog';
-import Firmware from '../models/Firmware';
+import AuditLog from '../shared/models/AuditLog';
+import Firmware from '../shared/models/Firmware';
 import logger from '../core/logger/logger';
 
 const bulkUpdateSchema = z.object({

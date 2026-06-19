@@ -6,8 +6,8 @@ import { wifiConfigQueue } from '../queues/wifiQueue';
 import {
   WifiRadioSettingsSchema,
   WifiAccessPointSettingsSchema,
-} from '../types/wifi.schemas';
-import AuditLog from '../models/AuditLog';
+} from '../shared/types/wifi.schemas';
+import AuditLog from '../shared/models/AuditLog';
 import { authMiddleware } from '../core/config/auth';
 import { qs } from '../core/utils/query';
 

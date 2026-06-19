@@ -1,8 +1,8 @@
-import ProvisioningPreset from '../models/ProvisioningPreset';
+import ProvisioningPreset from '../shared/models/ProvisioningPreset';
 import GenieAcsService from './GenieAcsService';
 import IxcService from './IxcService';
 import { TemplateService } from './TemplateService';
-import AuditLog from '../models/AuditLog';
+import AuditLog from '../shared/models/AuditLog';
 import logger from '../core/logger/logger';
 
 export class ProvisioningService {

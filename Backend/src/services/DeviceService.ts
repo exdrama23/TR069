@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
 import GenieAcsService from './GenieAcsService';
 import MonitoringService from './MonitoringService';
-import AuditLog from '../models/AuditLog';
-import Cpe from '../models/Cpe';
-import { ICpe } from '../types/cpe.types';
+import AuditLog from '../shared/models/AuditLog';
+import Cpe from '../shared/models/Cpe';
+import { ICpe } from '../shared/types/cpe.types';
 import { qs } from '../core/utils/query';
 import { metricsPool as pool } from '../core/config/pg';
 

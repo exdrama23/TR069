@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { ProvisioningService } from '../services/ProvisioningService';
-import ProvisioningPreset from '../models/ProvisioningPreset';
+import ProvisioningPreset from '../shared/models/ProvisioningPreset';
 
 const presetSchema = z.object({
   name: z.string().min(3),

@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import BulkAction from '../models/BulkAction';
-import AuditLog from '../models/AuditLog';
+import BulkAction from '../shared/models/BulkAction';
+import AuditLog from '../shared/models/AuditLog';
 import logger from '../core/logger/logger';
 import { qs } from '../core/utils/query';
 

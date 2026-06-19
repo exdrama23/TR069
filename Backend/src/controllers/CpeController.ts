@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import GenieAcsService from '../services/GenieAcsService';
-import AuditLog from '../models/AuditLog';
+import AuditLog from '../shared/models/AuditLog';
 import { DeviceService } from '../services/DeviceService';
 import { qs } from '../core/utils/query';
 import { taskSchedulerQueue } from '../queues/scheduler';

@@ -2,7 +2,7 @@ import { jest } from '@jest/globals';
 import { Request, Response } from 'express';
 import { RpcService } from '../../services/RpcService';
 import GenieAcsService from '../../services/GenieAcsService';
-import AuditLog from '../../models/AuditLog';
+import AuditLog from '../../shared/models/AuditLog';
 
 function mockRequest(overrides?: Partial<Request>): Request {
   return { params: {}, query: {}, body: {}, ...overrides } as Request;

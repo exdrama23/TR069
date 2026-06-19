@@ -7,7 +7,7 @@ console.log('[openapi] extendZodWithOpenApi called');
 console.log('[openapi] z.ZodType.prototype.openapi =', typeof z.ZodType.prototype.openapi);
 import {
   loginSchema,
-} from '../schemas/controllers/auth.schema';
+} from '../../shared/schemas/controllers/auth.schema';
 import {
   getCpesSchema,
   getCpeParamsSchema,
@@ -15,22 +15,22 @@ import {
   tracerouteDiagnosticSchema,
   getDiagnosticParamsSchema,
   createCpeSchema,
-} from '../schemas/controllers/cpe.schema';
+} from '../../shared/schemas/controllers/cpe.schema';
 import {
   requestBackupSchema,
   massBackupSchema,
   restoreBackupParamsSchema,
   getDownloadUrlParamsSchema,
   listBackupsParamsSchema,
-} from '../schemas/controllers/backup.schema';
+} from '../../shared/schemas/controllers/backup.schema';
 import {
   firmwareUploadSchema,
   bulkFirmwareUpdateSchema,
-} from '../schemas/controllers/firmware.schema';
-import { cpeModelSchema } from '../schemas/models/cpe.schema';
-import { auditLogModelSchema } from '../schemas/models/auditLog.schema';
-import { paginationSchema } from '../schemas/shared/pagination.schema';
-import { deviceId } from '../schemas/shared/deviceId.schema';
+} from '../../shared/schemas/controllers/firmware.schema';
+import { cpeModelSchema } from '../../shared/schemas/models/cpe.schema';
+import { auditLogModelSchema } from '../../shared/schemas/models/auditLog.schema';
+import { paginationSchema } from '../../shared/schemas/shared/pagination.schema';
+import { deviceId } from '../../shared/schemas/shared/deviceId.schema';
 
 export const registry = new OpenAPIRegistry();
 

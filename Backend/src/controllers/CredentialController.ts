@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import Credential from '../models/Credential';
-import AuditLog from '../models/AuditLog';
+import Credential from '../shared/models/Credential';
+import AuditLog from '../shared/models/AuditLog';
 import { qs } from '../core/utils/query';
 
 export class CredentialController {

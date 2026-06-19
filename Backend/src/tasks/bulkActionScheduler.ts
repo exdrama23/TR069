@@ -1,4 +1,4 @@
-import BulkAction from '../models/BulkAction';
+import BulkAction from '../shared/models/BulkAction';
 import { bulkActionQueue } from '../queues/bulkActionQueue';
 import logger from '../core/logger/logger';
 

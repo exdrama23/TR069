@@ -1,5 +1,5 @@
 import Redis from 'ioredis';
-import redisConfig from '../core/config/redis';
+import redisConfig from '../../core/config/redis';
 
 let client: Redis | null = null;
 

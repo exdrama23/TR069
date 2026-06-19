@@ -3,8 +3,8 @@ import { Request, Response } from 'express';
 import { DeviceService } from '../../services/DeviceService';
 import GenieAcsService from '../../services/GenieAcsService';
 import MonitoringService from '../../services/MonitoringService';
-import Cpe from '../../models/Cpe';
-import AuditLog from '../../models/AuditLog';
+import Cpe from '../../shared/models/Cpe';
+import AuditLog from '../../shared/models/AuditLog';
 import { metricsPool as pool } from '../../core/config/pg';
 
 function mockRequest(overrides?: Partial<Request>): Request {

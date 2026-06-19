@@ -17,8 +17,8 @@ import {
   WifiTaskResponse,
   TR181_PATHS,
   RadioBand,
-} from '../types/wifi.types';
-import { WifiConfigPayloadSchema, WifiPasswordChangeSchema } from '../types/wifi.schemas';
+} from '../shared/types/wifi.types';
+import { WifiConfigPayloadSchema, WifiPasswordChangeSchema } from '../shared/types/wifi.schemas';
 
 interface ParameterValue {
   name: string;

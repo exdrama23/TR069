@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import { TemplateService } from '../services/TemplateService';
 import { templateConfigQueue } from '../queues/templateQueue';
-import AuditLog from '../models/AuditLog';
+import AuditLog from '../shared/models/AuditLog';
 
 const createTemplateSchema = z.object({
   name: z.string().min(3),
