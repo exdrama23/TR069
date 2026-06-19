@@ -1,5 +1,5 @@
-import CpeTemplate from '../shared/models/CpeTemplate';
-import logger from '../core/logger/logger';
+import CpeTemplate from '../../shared/models/CpeTemplate';
+import logger from '../../core/logger/logger';
 
 export class TemplateService {
   /**

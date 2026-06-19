@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
-import BulkAction from '../shared/models/BulkAction';
-import AuditLog from '../shared/models/AuditLog';
-import logger from '../core/logger/logger';
-import { qs } from '../core/utils/query';
+import BulkAction from '../../shared/models/BulkAction';
+import AuditLog from '../../shared/models/AuditLog';
+import logger from '../../core/logger/logger';
+import { qs } from '../../core/utils/query';
 
 export class BulkActionController {
   public static async create(req: Request, res: Response) {

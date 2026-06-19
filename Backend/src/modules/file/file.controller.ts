@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import FileMetadata from '../shared/models/FileMetadata';
-import AuditLog from '../shared/models/AuditLog';
+import FileMetadata from '../../shared/models/FileMetadata';
+import AuditLog from '../../shared/models/AuditLog';
 
 export class FileController {
   public static async create(req: Request, res: Response) {

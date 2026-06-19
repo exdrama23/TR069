@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import Profile from '../shared/models/Profile';
-import AuditLog from '../shared/models/AuditLog';
+import Profile from '../../shared/models/Profile';
+import AuditLog from '../../shared/models/AuditLog';
 
 export class ProfileController {
   public static async create(req: Request, res: Response) {

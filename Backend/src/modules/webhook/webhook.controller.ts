@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
-import logger from '../core/logger/logger';
+import logger from '../../core/logger/logger';
 
 const ixcWebhookSchema = z.object({
   evento: z.string().optional(),

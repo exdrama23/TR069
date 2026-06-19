@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { FileController } from '../controllers/FileController';
-import { authMiddleware } from '../core/config/auth';
+import { FileController } from '../file.controller';
+import { authMiddleware } from '../../../core/config/auth';
 
 const router: Router = Router();
 

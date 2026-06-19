@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { TemplateController } from '../controllers/TemplateController';
-import { authMiddleware } from '../core/config/auth';
+import { TemplateController } from '../template.controller';
+import { authMiddleware } from '../../../core/config/auth';
 
 const router: Router = Router();
 

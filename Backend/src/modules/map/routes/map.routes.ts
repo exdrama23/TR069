@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { MapController } from '../controllers/MapController';
-import { authMiddleware } from '../core/config/auth';
+import { MapController } from '../map.controller';
+import { authMiddleware } from '../../../core/config/auth';
 
 const router: Router = Router();
 

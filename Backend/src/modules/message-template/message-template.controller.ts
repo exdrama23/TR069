@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
-import MessageTemplate from '../shared/models/MessageTemplate';
-import AuditLog from '../shared/models/AuditLog';
+import MessageTemplate from '../../shared/models/MessageTemplate';
+import AuditLog from '../../shared/models/AuditLog';
 
 const messageTemplateSchema = z.object({
   name: z.string().min(1),

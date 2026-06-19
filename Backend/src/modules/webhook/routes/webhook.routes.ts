@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { env } from '../core/config/env';
-import WebhookController from '../controllers/WebhookController';
+import { env } from '../../../core/config/env';
+import WebhookController from '../webhook.controller';
 
 const webhookLimiter = rateLimit({
   windowMs: 1 * 60 * 1000,
