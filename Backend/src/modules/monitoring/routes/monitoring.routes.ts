@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import MonitoringController from '../controllers/MonitoringController';
-import { authMiddleware } from '../core/config/auth';
+import MonitoringController from '../monitoring.controller';
+import { authMiddleware } from '../../../core/config/auth';
 
 const router: Router = Router();
 

@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import axios from 'axios';
-import { env } from '../core/config/env';
-import { metricsPool as pool } from '../core/config/pg';
+import { env } from '../../core/config/env';
+import { metricsPool as pool } from '../../core/config/pg';
 
 class MonitoringController {
   // ... métodos existentes

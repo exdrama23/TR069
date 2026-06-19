@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { SettingsController } from '../controllers/SettingsController';
-import { authMiddleware } from '../core/config/auth';
+import { SettingsController } from '../settings.controller';
+import { authMiddleware } from '../../../core/config/auth';
 
 const router: Router = Router();
 

@@ -2,7 +2,7 @@ import { jest } from '@jest/globals';
 import { Request, Response } from 'express';
 import { DeviceService } from '../../modules/cpe/cpe.service';
 import GenieAcsService from '../../integrations/genieacs/genieacs.service';
-import MonitoringService from '../../services/MonitoringService';
+import MonitoringService from '../../modules/monitoring/monitoring.service';
 import Cpe from '../../shared/models/Cpe';
 import AuditLog from '../../shared/models/AuditLog';
 import { metricsPool as pool } from '../../core/config/pg';

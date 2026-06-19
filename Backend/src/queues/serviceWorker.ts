@@ -4,7 +4,7 @@ import logger from '../core/logger/logger';
 import GenieAcsService from '../integrations/genieacs/genieacs.service';
 import ServiceInstance from '../shared/models/ServiceInstance';
 import ServiceDefinition from '../shared/models/ServiceDefinition';
-import { prepareExecution } from '../services/script-engine/execution.service';
+import { prepareExecution } from '../modules/service/script-engine/execution.service';
 
 const redisConfig = {
   host: env.REDIS_HOST,

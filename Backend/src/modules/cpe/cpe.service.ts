@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import GenieAcsService from '../../integrations/genieacs/genieacs.service';
-import MonitoringService from '../../services/MonitoringService';
+import MonitoringService from '../../modules/monitoring/monitoring.service';
 import AuditLog from '../../shared/models/AuditLog';
 import Cpe from '../../shared/models/Cpe';
 import { ICpe } from '../../shared/types/cpe.types';

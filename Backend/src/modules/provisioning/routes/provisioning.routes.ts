@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { ProvisioningController } from '../controllers/ProvisioningController';
-import { authMiddleware } from '../core/config/auth';
+import { ProvisioningController } from '../provisioning.controller';
+import { authMiddleware } from '../../../core/config/auth';
 
 const router: Router = Router();
 

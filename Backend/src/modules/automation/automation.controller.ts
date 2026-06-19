@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
-import Automation from '../shared/models/Automation';
-import AuditLog from '../shared/models/AuditLog';
-import { qs } from '../core/utils/query';
+import Automation from '../../shared/models/Automation';
+import AuditLog from '../../shared/models/AuditLog';
+import { qs } from '../../core/utils/query';
 
 export class AutomationController {
   public static async create(req: Request, res: Response) {
