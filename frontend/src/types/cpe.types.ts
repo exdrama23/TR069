@@ -10,6 +10,8 @@ export interface ICpe {
   id: string;
   serialNumber: string;
   modelName: string;
+  productClass: string;
+  hardwareVersion: string;
   softwareVersion: string;
   status: 'Online' | 'Offline' | 'Warning';
   uptime: number; 

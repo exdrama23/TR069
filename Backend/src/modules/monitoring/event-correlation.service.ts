@@ -1,5 +1,5 @@
-import NotificationService from './NotificationService';
-import { metricsPool as pool } from '../core/config/pg';
+import NotificationService from '../notification/notification.service';
+import { metricsPool as pool } from '../../core/config/pg';
 
 class EventCorrelation {
   

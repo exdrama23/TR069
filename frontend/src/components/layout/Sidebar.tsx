@@ -12,6 +12,7 @@ import {
   Users, 
   ShieldCheck, 
   Zap,
+  Cpu,
   FileSearch,
   HelpCircle,
   Search,

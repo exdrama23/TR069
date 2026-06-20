@@ -1,382 +1,190 @@
-# 🧪 Guia Completo: Ambiente de Teste Isolado
+# Guia Completo: Ambiente de Teste Isolado
 
-## 📋 Visão Geral
+## Visao Geral
 
-Este documento descreve como criar um ambiente de teste **completamente isolado**, sem dados fictícios (mockdata), usando **dados reais anonimizados** e **serviços simulados**, permitindo testes realistas e reproduzíveis.
+Este documento descreve como criar um ambiente de teste **completamente isolado**, sem dados ficticios, usando **dados reais anonimizados** e **servicos simulados**, permitindo testes realistas e reproduziveis.
 
 ### Arquitetura do Ambiente de Teste
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                  Docker Compose                         │
-├─────────────────────────────────────────────────────────┤
-│                                                         │
-│  ┌──────────────┐   ┌──────────────┐  ┌─────────────┐ │
-│  │   Backend    │───│   MongoDB    │  │    Redis    │ │
-│  │  (Node.js)   │   │   (Isolated) │  │  (Isolated) │ │
-│  └──────────────┘   └──────────────┘  └─────────────┘ │
-│         │                                               │
-│         └──────────────────────────────────────────────┼─┐
-│                                                   │     │
-│  ┌────────────────────────────────────────────────┘     │
-│  │                                                      │
-│  │  ┌──────────────┐  ┌──────────────┐                 │
-│  │  │ IXC Stub     │  │ GenieACS     │                 │
-│  │  │ (Express)    │  │ Mock API     │                 │
-│  │  └──────────────┘  └──────────────┘                 │
-│  │                                                      │
-│  └──────────────────────────────────────────────────────┘
-│
-└─────────────────────────────────────────────────────────┘
++-----------------------------------------------------------+
+|                    Docker Compose                          |
++-----------------------------------------------------------+
+|                                                           |
+|  +------------------+   +------------------+              |
+|  |     MongoDB      |   |      Redis       |              |
+|  |    (Isolated)    |   |    (Isolated)    |              |
+|  +--------+---------+   +--------+---------+              |
+|           |                       |                        |
+|  +--------v-------------------------v---------+            |
+|  |              Backend (Node.js)             |            |
+|  |              (Test Mode)                   |            |
+|  +--------+-------------------------+---------+            |
+|           |                         |                      |
+|  +--------v---------+    +----------v--------+             |
+|  |    IXC Stub      |    |  GenieACS Mock    |             |
+|  |   (Express)      |    |  (Express)        |             |
+|  +------------------+    +-------------------+             |
+|           |                                                |
+|  +--------v------------------------------------------------+
+|  |           TimescaleDB (PostgreSQL)                      |
+|  |           (Metricas temporais)                          |
+|  +---------------------------------------------------------+
+|
++-----------------------------------------------------------+
 
-Dados: Snapshots anonimizados do banco de produção
+Dados: Snapshots anonimizados do banco de producao
 ```
 
 ---
 
-## 🚀 Setup Rápido (5 minutos)
+## Setup Rapido (5 minutos)
 
-### 1. Criar arquivo `.env.test`
 ```bash
-# Backend/.env.test
-PORT=3001
-MONGODB_URI=mongodb://mongo:27017/tr069_acs_test
-REDIS_HOST=redis
-REDIS_PORT=6379
+# Subir ambiente de teste (raiz do projeto)
+docker-compose -f tests/docker-compose.test.yml up -d
 
-GENIEACS_URL=http://genieacs-mock:7557
-GENIEACS_USER=admin
-GENIEACS_PASS=admin
-
-IXC_URL=http://ixc-stub:3002
-IXC_TOKEN=test_token
-
-ZABBIX_SERVER=localhost
-ZABBIX_PORT=10051
-NODE_ENV=test
-```
-
-### 2. Subir ambiente de teste
-```bash
-# Na raiz do projeto
-docker-compose -f docker-compose.test.yml up -d
-
-# Aguardar 10 segundos para serviços ficarem prontos
+# Aguardar servicos ficarem prontos
 sleep 10
 
 # Rodar testes
+cd Backend
 pnpm test:integration
+
+# Limpar ambiente
+pnpm test:env:down
 ```
 
-### 3. Limpar ambiente
+---
+
+## Docker Compose para Teste
+
+O arquivo real esta em `tests/docker-compose.test.yml` com 5 servicos:
+
+| Servico | Imagem | Porta | Proposito |
+|---|---|---|---|
+| mongo | mongo:7 | 27017 | Banco de dados MongoDB |
+| redis | redis:7-alpine | 6379 | Cache e fila BullMQ |
+| ixc-stub | node:20-alpine | 3002 | Mock do IXC |
+| genieacs-mock | node:20-alpine | 7557 | Mock do GenieACS |
+| timescaledb | timescale/timescaledb:latest-pg15 | 5433 | Metricas temporais |
+
+### Estrutura de diretorios
+
+```
+tests/
+  docker-compose.test.yml       # Orquestracao Docker
+  TESTING_ENVIRONMENT.md        # Este documento
+  .env                          # Variaveis de ambiente de teste
+  package.json                  # Dependencias
+  tsconfig.json                 # Configuracao TypeScript
+  test-data/
+    mongo-init.js               # Dados iniciais MongoDB
+    timescale-init.sql          # Schema TimescaleDB
+  test-stubs/
+    ixc-stub.ts                 # Mock do IXC
+    genieacs-mock.ts            # Mock do GenieACS
+    package.json                # Dependencias dos stubs
+  demo_noc.ts                   # Script de demonstracao NOC
+  massive_populate_noc.ts       # Povoamento massivo
+  populate-metrics.ts           # Povoamento de metricas
+  test_bulk_action.ts           # Teste de bulk actions
+```
+
+---
+
+## Stubs de Servicos
+
+### IXC Stub (`tests/test-stubs/ixc-stub.ts`)
+
+Mock que simula as respostas da API do IXC Soft para:
+- Consulta de contrato de cliente
+- Consulta de cliente por CPF/CNPJ
+
+### GenieACS Mock (`tests/test-stubs/genieacs-mock.ts`)
+
+Mock que simula as respostas da API NBI do GenieACS para:
+- Listagem de dispositivos
+- Criacao de tarefas (reboot, sync, etc.)
+
+Ambos os stubs possuem endpoint `/health` para healthcheck.
+
+---
+
+## Dados de Teste
+
+### MongoDB (`tests/test-data/mongo-init.js`)
+
+Dados anonimizados injetados automaticamente na inicializacao do MongoDB:
+- Colecao `auditLogs` com registros de exemplo
+- Indices em `timestamp` e `deviceId`
+
+### TimescaleDB (`tests/test-data/timescale-init.sql`)
+
+Schema para metricas temporais:
+- Tabelas hypertable para series temporais
+- Indices de performance
+
+---
+
+## Scripts de Teste
+
+Os scripts estao definidos em `Backend/package.json`:
+
+| Comando | Descricao |
+|---|---|
+| `pnpm test:integration` | Rodar testes de integracao |
+| `pnpm test:watch` | Rodar testes em modo watch |
+| `pnpm test:env:up` | Subir containers Docker |
+| `pnpm test:env:down` | Derrubar containers |
+| `pnpm test:full` | Subir ambiente + testes + cleanup automatico |
+
+O comando `test:full` utiliza `concurrently` e `wait-on` para:
+1. Subir os containers Docker
+2. Aguardar healthchecks de todos os servicos
+3. Iniciar o backend em modo teste
+4. Executar os testes Jest
+5. Derrubar os containers automaticamente
+
+---
+
+## Isolamento e Seguranca
+
+- **Dados**: Anonimizados, sem informacoes reais
+- **Rede**: Servicos isolados em Docker network (`tr069_test_network`)
+- **Persistencia**: Dados deletados ao parar containers (`down -v`)
+- **Credenciais**: Variaveis de ambiente separadas (`.env.test`), nao production
+
+---
+
+## Troubleshooting
+
+### Porta 27017 ja em uso
+
 ```bash
-docker-compose -f docker-compose.test.yml down -v
+docker ps | findstr mongo
+docker stop tr069_mongo_test
 ```
 
----
+### Porta 5433 ja em uso (TimescaleDB)
 
-## 🐳 Docker Compose para Teste
-
-Crie o arquivo `docker-compose.test.yml`:
-
-```yaml
-version: '3.8'
-
-services:
-  # MongoDB isolado para testes
-  mongo:
-    image: mongo:7
-    container_name: tr069_mongo_test
-    ports:
-      - "27017:27017"
-    environment:
-      MONGO_INITDB_DATABASE: tr069_acs_test
-    volumes:
-      - ./test-data/mongo-init.js:/docker-entrypoint-initdb.d/init.js
-      - mongo_test_data:/data/db
-    healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/tr069_acs_test
-      interval: 5s
-      timeout: 10s
-      retries: 5
-
-  # Redis isolado para testes
-  redis:
-    image: redis:7-alpine
-    container_name: tr069_redis_test
-    ports:
-      - "6379:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 10s
-      retries: 5
-
-  # Stub IXC (API mockada)
-  ixc-stub:
-    image: node:20-alpine
-    container_name: tr069_ixc_stub_test
-    working_dir: /app
-    ports:
-      - "3002:3002"
-    volumes:
-      - ./test-stubs:/app
-    command: npx -y tsx ixc-stub.ts
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3002/health"]
-      interval: 5s
-      timeout: 10s
-      retries: 5
-
-  # Mock GenieACS
-  genieacs-mock:
-    image: node:20-alpine
-    container_name: tr069_genieacs_mock_test
-    working_dir: /app
-    ports:
-      - "7557:7557"
-    volumes:
-      - ./test-stubs:/app
-    command: npx -y tsx genieacs-mock.ts
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:7557/health"]
-      interval: 5s
-      timeout: 10s
-      retries: 5
-
-volumes:
-  mongo_test_data:
-
-networks:
-  default:
-    name: tr069_test_network
+```bash
+docker ps | findstr timescale
+docker stop tr069_timescale_test
 ```
 
----
+### Container nao inicia
 
-## 📝 Stubs de Serviços
-
-### IXC Stub (`test-stubs/ixc-stub.ts`)
-
-```typescript
-import express, { Request, Response } from 'express';
-const app = express();
-
-app.use(express.json());
-
-// Simula resposta real do IXC para cliente_contrato
-app.post('/cliente_contrato', (req: Request, res: Response) => {
-  const { query, qtype } = req.body;
-  
-  // Simula busca por ID
-  if (qtype === 'cliente_contrato.id') {
-    return res.json({
-      records: [
-        {
-          id: query,
-          numero: `CONTRATO-${query}`,
-          data_vigencia: new Date().toISOString(),
-          status: 'Ativo',
-          valor: 150.00,
-          cliente_id: '12345'
-        }
-      ],
-      page: 1,
-      total: 1
-    });
-  }
-  
-  res.json({ records: [], page: 1, total: 0 });
-});
-
-// Simula busca de cliente por CPF
-app.post('/cliente', (req: Request, res: Response) => {
-  const { query, qtype } = req.body;
-  
-  if (qtype === 'cliente.cnpj_cpf') {
-    return res.json({
-      records: [
-        {
-          id: '12345',
-          nome: 'Cliente Teste Anonimizado',
-          cnpj_cpf: query,
-          email: 'cliente@test.local',
-          status: 'Ativo'
-        }
-      ],
-      page: 1,
-      total: 1
-    });
-  }
-  
-  res.json({ records: [], page: 1, total: 0 });
-});
-
-app.get('/health', (req: Request, res: Response) => {
-  res.json({ status: 'ok', service: 'ixc-stub' });
-});
-
-app.listen(3002, () => {
-  console.log('🔌 IXC Stub rodando em http://localhost:3002');
-});
+```bash
+docker-compose -f tests/docker-compose.test.yml logs -f [service-name]
 ```
 
-### GenieACS Mock (`test-stubs/genieacs-mock.ts`)
+### Testes falham por timeout
 
-```typescript
-import express, { Request, Response } from 'express';
-const app = express();
-
-app.use(express.json());
-
-// Simula listagem de devices
-app.get('/devices', (req: Request, res: Response) => {
-  const devices = [
-    {
-      _id: 'device-001',
-      DeviceID: {
-        Manufacturer: 'ZTEGC123456',
-        SerialNumber: 'SN-001-TEST'
-      },
-      connected: true,
-      lastInform: new Date().toISOString()
-    },
-    {
-      _id: 'device-002',
-      DeviceID: {
-        Manufacturer: 'HWTC9876543',
-        SerialNumber: 'SN-002-TEST'
-      },
-      connected: true,
-      lastInform: new Date().toISOString()
-    }
-  ];
-  
-  res.json(devices);
-});
-
-// Simula reboot de device
-app.post('/devices/:id/tasks', (req: Request, res: Response) => {
-  const { name } = req.body;
-  
-  if (name === 'reboot') {
-    return res.json({
-      _id: `task-${Date.now()}`,
-      device: req.params.id,
-      name: 'reboot',
-      status: 'pending',
-      timestamp: new Date().toISOString()
-    });
-  }
-  
-  res.status(400).json({ error: 'Invalid task name' });
-});
-
-app.get('/health', (req: Request, res: Response) => {
-  res.json({ status: 'ok', service: 'genieacs-mock' });
-});
-
-app.listen(7557, () => {
-  console.log('🔌 GenieACS Mock rodando em http://localhost:7557');
-});
-```
-
----
-
-## 📊 Dados de Teste (Snapshot Anonimizado)
-
-### `test-data/mongo-init.js`
-
-```javascript
-// Dados anonimizados de teste (sem dados reais)
-db.createCollection('audilogs');
-
-db.audilogs.insertMany([
-  {
-    _id: ObjectId(),
-    action: 'device_reboot',
-    deviceId: 'device-001',
-    deviceName: 'CPE-ANONIMIZADO-001',
-    user: 'admin@test.local',
-    timestamp: new Date(),
-    status: 'success',
-    details: {
-      command: 'reboot',
-      result: 'Device rebooted successfully'
-    }
-  },
-  {
-    _id: ObjectId(),
-    action: 'device_sync',
-    deviceId: 'device-002',
-    deviceName: 'CPE-ANONIMIZADO-002',
-    user: 'admin@test.local',
-    timestamp: new Date(),
-    status: 'success',
-    details: {
-      command: 'sync',
-      result: 'Parameters synchronized'
-    }
-  }
-]);
-
-db.audilogs.createIndex({ timestamp: -1 });
-db.audilogs.createIndex({ deviceId: 1 });
-
-console.log('✅ Dados de teste carregados');
-```
-
----
-
-## 🧪 Scripts de Teste
-
-Adicione ao `Backend/package.json`:
-
-```json
-{
-  "scripts": {
-    "test:integration": "NODE_ENV=test tsx src/tests/integration.test.ts",
-    "test:watch": "NODE_ENV=test tsx watch src/tests/integration.test.ts",
-    "test:env:up": "docker-compose -f ../docker-compose.test.yml up -d && sleep 15",
-    "test:env:down": "docker-compose -f ../docker-compose.test.yml down -v",
-    "test:full": "pnpm test:env:up && pnpm test:integration && pnpm test:env:down"
-  }
-}
-```
-
----
-
-## 🔄 Ciclo Completo de Teste
-
-### Passo 1: Subir ambiente
+Aumente o tempo de espera no `test:full` ou execute manualmente:
 ```bash
 pnpm test:env:up
-```
-
-### Passo 2: Rodar testes
-```bash
+# Aguardar 20 segundos
 pnpm test:integration
+pnpm test:env:down
 ```
-
----
-
-## 🔐 Isolamento e Segurança
-
-✅ **Dados**: Anonimizados, sem informações reais  
-✅ **Rede**: Serviços isolados em Docker network  
-✅ **Persistência**: Dados deletados ao parar containers  
-✅ **Credenciais**: Variáveis de teste, not production  
-
----
-
-## 🛠️ Troubleshooting
-
-### Porta 27017 já em uso
-```bash
-docker ps | grep mongo
-docker stop tr069_mongo_test  # parar container existente
-```
-
----
-
-**Agora você tem um ambiente de teste robusto, isolado e reproduzível!** 🎯

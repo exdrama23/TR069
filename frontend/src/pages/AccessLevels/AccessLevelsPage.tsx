@@ -7,6 +7,7 @@ import {
   Circle,
 } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
+import { DeleteModal } from '../../components/common/DeleteModal';
 import { GlobalSubTitle, GlobalTitle, tableHeaderRowClassName } from '../../types/globalStyles';
 
 interface Permission {
@@ -36,8 +37,9 @@ export default function AccessLevelsPage() {
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<any>(null);
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
-  const [roles] = useState([
+  const [roles, setRoles] = useState([
     { id: '1', name: 'Administrador', permissions: ['all'] },
     { id: '2', name: 'Técnico N1', permissions: ['cpe_view', 'cpe_reboot'] },
   ]);
@@ -62,6 +64,18 @@ export default function AccessLevelsPage() {
 
   return (
     <div className="space-y-6">
+      <DeleteModal
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) {
+            setRoles(prev => prev.filter(r => r.id !== deleteTarget.id));
+            setDeleteTarget(null);
+          }
+        }}
+        title="Excluir Função?"
+        message={`A função "${deleteTarget?.name || ''}" será removida permanentemente. Esta ação não pode ser desfeita.`}
+      />
   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
       <h1 className={GlobalTitle}>Níveis de Acesso</h1>
@@ -130,6 +144,7 @@ export default function AccessLevelsPage() {
                     <Edit3 size={14} />
                   </button>
                   <button
+                    onClick={() => setDeleteTarget({ id: role.id, name: role.name })}
                     className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                     title="Excluir"
                   >

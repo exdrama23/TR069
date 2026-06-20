@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Globe, Check, ChevronDown, Loader2, AlertCircle } from 'lucide-react';
-import { wifiService } from '../../../services/wifiService';
+import { wifiService } from '../../../modules/Wifi/services/wifiService';
 
 interface WifiBandData {
   radioSettings: {
@@ -108,7 +108,7 @@ const WifiBandForm = ({ band, deviceId, initialData }: { band: string, deviceId:
     const payload = JSON.parse(JSON.stringify(formData));
     
     // Requirement: Only send password if changed (not equal to masked value)
-    if (payload.accessPointSettings.password === '********') {
+    if (payload.accessPointSettings.password === '********' || payload.accessPointSettings.password === '••••••••') {
       delete payload.accessPointSettings.password;
     }
     

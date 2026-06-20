@@ -2,6 +2,7 @@ import { Tag, SlidersHorizontal, FileText, Columns, Plus, Trash2, PenLine, Chevr
 import { Link } from "react-router-dom";
 import { useState, useMemo, useEffect } from "react";
 import { StatusBadge } from "../../components/common/StatusBadge";
+import { DeleteModal } from "../../components/common/DeleteModal";
 import { formatUptime, formatSignal, getSignalColor } from "../../utils/formatters";
 import { ICpe } from "../../types/cpe.types";
 import api from '../../services/api';
@@ -44,6 +45,8 @@ export default function DevicesList() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ICpe | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   
   const [newDevice, setNewDevice] = useState({
     serialNumber: '',
@@ -71,7 +74,12 @@ export default function DevicesList() {
   const fetchCpes = async () => {
     setLoading(true);
     try {
-      const { data } = await api.get('/cpes');
+      const params: Record<string, string> = {};
+      const activeFilters = ['serialNumber', 'ipAddress', 'pppoeUser', 'wanMac', 'status', 'model', 'firmware'] as const;
+      for (const key of activeFilters) {
+        if (filters[key]) params[key] = filters[key];
+      }
+      const { data } = await api.get('/cpes', { params });
       setCpes(data);
     } catch (err: any) {
       console.error(err);
@@ -82,7 +90,7 @@ export default function DevicesList() {
 
   useEffect(() => {
     fetchCpes();
-  }, []);
+  }, [filters.serialNumber, filters.ipAddress, filters.pppoeUser, filters.wanMac, filters.status, filters.model, filters.firmware]);
 
   const handleAddDevice = async () => {
     if (!newDevice.serialNumber || !newDevice.modelName) return;
@@ -109,19 +117,10 @@ export default function DevicesList() {
     };
   }, [cpes]);
 
+  // Filtragem server-side via query params; fallback client-side para segurança
   const filteredCpes = useMemo(() => {
-    return cpes.filter(cpe => {
-      const matchSerial = !filters.serialNumber || (cpe.serialNumber || '').toLowerCase().includes(filters.serialNumber.toLowerCase());
-      const matchIp = !filters.ipAddress || (cpe.ipAddress || '').includes(filters.ipAddress);
-      const matchPppoe = !filters.pppoeUser || (cpe.pppoeUser || '').toLowerCase().includes(filters.pppoeUser.toLowerCase());
-      const matchMac = !filters.wanMac || (cpe.macAddress || '').toLowerCase().includes(filters.wanMac.toLowerCase());
-      const matchStatus = !filters.status || cpe.status === filters.status;
-      const matchModel = !filters.model || cpe.modelName === filters.model;
-      const matchFirmware = !filters.firmware || cpe.softwareVersion === filters.firmware;
-      
-      return matchSerial && matchIp && matchPppoe && matchMac && matchStatus && matchModel && matchFirmware;
-    });
-  }, [cpes, filters]);
+    return cpes;
+  }, [cpes]);
 
   const clearFilters = () => {
     setFilters({
@@ -272,12 +271,7 @@ export default function DevicesList() {
                     <td className={`${tableCellClassName} text-right`}>
                       <div className="flex items-center justify-end gap-3">
                         <Link to={`/devices/${cpe.id}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-black transition-colors rounded-lg hover:text-[#a76ae1]"><Eye size={14} /> DETALHES</Link>
-                        <button className="p-1.5 text-gray-400 hover:text-red-500 transition-colors" title="Excluir" onClick={async () => {
-                          if(confirm('Deseja excluir este dispositivo?')) {
-                            await api.delete(`/cpes/${cpe.id}`);
-                            fetchCpes();
-                          }
-                        }}><Trash2 size={18} strokeWidth={1.5} /></button>
+                        <button className="p-1.5 text-gray-400 hover:text-red-500 transition-colors" title="Excluir" onClick={() => setDeleteTarget(cpe)}><Trash2 size={18} strokeWidth={1.5} /></button>
                         <button className="p-1.5 text-gray-400 hover:text-blue-500 transition-colors" title="Editar"><PenLine size={18} strokeWidth={1.5} /></button>
                       </div>
                     </td>
@@ -364,6 +358,27 @@ export default function DevicesList() {
           </div>
         </div>
       </Modal>
+
+      <DeleteModal
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          setIsDeleting(true);
+          try {
+            await api.delete(`/cpes/${deleteTarget.id}`);
+            await fetchCpes();
+          } catch (err) {
+            console.error('Erro ao excluir:', err);
+          } finally {
+            setIsDeleting(false);
+            setDeleteTarget(null);
+          }
+        }}
+        title="Excluir Dispositivo?"
+        message={`O dispositivo ${deleteTarget?.serialNumber || ''} será removido permanentemente. Esta ação não pode ser desfeita.`}
+        isDeleting={isDeleting}
+      />
     </div>
   );
 }

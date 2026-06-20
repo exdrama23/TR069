@@ -183,7 +183,7 @@ export default function SurveyTab() {
         <AnalysisCard title="Sistema" icon={<Clock size={20} />}>
           <MetricItem 
             label="Uptime" 
-            value="3d 14h" 
+            value={cpe?.uptime ? `${Math.floor(cpe.uptime / 86400)}d ${Math.floor((cpe.uptime % 86400) / 3600)}h` : '---'} 
           />
           <MetricItem 
             label="Último Inform" 

@@ -1,24 +1,23 @@
-import React from 'react';
-import { 
-  Wifi, 
-  Smartphone, 
-  Radio, 
-  Wrench, 
-  TerminalSquare, 
-  Layers, 
-  FileText, 
-  MapPin, 
-  TrendingUp, 
-  Search, 
-  Mail 
+import { ElementType } from 'react';
+import {
+  Wifi,
+  Smartphone,
+  Radio,
+  Wrench,
+  TerminalSquare,
+  Layers,
+  FileText,
+  MapPin,
+  TrendingUp,
+  Search,
+  Mail
 } from 'lucide-react';
 
 interface TabItem {
   id: string;
   label: string;
-  icon: React.ElementType;
+  icon: ElementType;
 }
-
 const tabs: TabItem[] = [
   { id: 'wifi', label: 'Wi-Fi', icon: Wifi },
   { id: 'devices', label: 'Dispositivos Conectados', icon: Smartphone },

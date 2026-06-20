@@ -1,5 +1,5 @@
 import axios from 'axios';
-import logger from '../core/logger/logger';
+import logger from '../../core/logger/logger';
 
 class NotificationService {
   

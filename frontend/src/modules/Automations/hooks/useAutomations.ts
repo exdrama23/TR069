@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import api from '../../../services/api';
 import { ViewState, AutomationTemplate } from '../types';
-import { MessageType } from '../../../types/messageTemplates.types';
+import { MessageType, TemplateLanguage } from '../../../types/messageTemplates.types';
 
 export function useAutomations() {
   const [currentView, setCurrentView] = useState<ViewState>('list');
@@ -11,6 +11,7 @@ export function useAutomations() {
   const [name, setName] = useState('');
   const [type, setType] = useState<MessageType>('Set');
   const [payload, setPayload] = useState('');
+  const [language, setLanguage] = useState<TemplateLanguage>('json');
   const [originalData, setOriginalData] = useState<any>(null);
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
 
@@ -19,7 +20,7 @@ export function useAutomations() {
 
   const fetchTemplates = async () => {
     try {
-      const response = await api.get('/templates');
+      const response = await api.get('/message-templates');
       setTemplates(response.data);
     } catch (error) {
       console.error('Erro ao buscar templates:', error);
@@ -33,8 +34,8 @@ export function useAutomations() {
   const isChanged = useMemo(() => {
     if (!originalData && (currentView === 'new' || currentView === 'edit-preset')) return name !== '' || payload !== '';
     if (!originalData) return false;
-    return name !== originalData.name || type !== originalData.type || payload !== originalData.payload;
-  }, [name, type, payload, originalData, currentView]);
+    return name !== originalData.name || type !== originalData.type || payload !== originalData.payload || language !== originalData.language;
+  }, [name, type, payload, language, originalData, currentView]);
 
   const handleSave = async () => {
     if (!name || !payload || !isChanged) return;
@@ -45,13 +46,14 @@ export function useAutomations() {
         type,
         protocol: isUSP ? 'USP' : 'CWMP',
         payload,
-        isDefault: false
+        isDefault: false,
+        language
       };
       
       if (editingTemplateId) {
-        await api.put(`/templates/${editingTemplateId}`, templateData);
+        await api.put(`/message-templates/${editingTemplateId}`, templateData);
       } else {
-        await api.post('/templates', templateData);
+        await api.post('/message-templates', templateData);
       }
       
       await fetchTemplates();
@@ -65,7 +67,7 @@ export function useAutomations() {
   const handleDelete = async () => {
     if (!templateToDelete) return;
     try {
-      await api.delete(`/templates/${templateToDelete}`);
+      await api.delete(`/message-templates/${templateToDelete}`);
       await fetchTemplates();
       setShowDeleteModal(false);
       setTemplateToDelete(null);
@@ -78,6 +80,7 @@ export function useAutomations() {
     setName('');
     setType('Set');
     setPayload('');
+    setLanguage('json');
     setEditingTemplateId(null);
     setOriginalData(null);
   };
@@ -90,6 +93,7 @@ export function useAutomations() {
       name, setName,
       type, setType,
       payload, setPayload,
+      language, setLanguage,
       isChanged,
       showDeleteModal, setShowDeleteModal,
       templateToDelete, setTemplateToDelete,

@@ -1,54 +1,21 @@
-﻿import React from 'react';
-import { 
-  Search, Plus, Eye, Pencil, Trash2, 
-  ArrowLeft, FolderOpen, Edit3, FileText, AlertTriangle 
-} from "lucide-react";
-import { useAutomations } from './hooks/useAutomations';
+import { FC } from 'react';
+import {
+  Search, Plus, Eye, Pencil, Trash2,
+  ArrowLeft, FolderOpen, Edit3, FileText
+} from "lucide-react";import { useAutomations } from './hooks/useAutomations';
 import { AutomationEditor } from './components/AutomationEditor';
-import { messageTemplateService } from '../../services/messageTemplateService';
+import { messageTemplateService } from '../MessageTemplate/services/messageTemplateService';
+import { DeleteModal } from '../../components/common/DeleteModal';
 import { tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName, GlobalButton, GlobalTitle, GlobalSubTitle, SecondButton } from '../../types/globalStyles';
-import type { DeleteModalProps } from '../../types/global';
 
 const primaryOrange = "#C8521D";
-
-const DeleteModal: React.FC<DeleteModalProps> = ({ onClose, onConfirm }) => (
-  <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-in fade-in duration-200">
-    <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200 border border-slate-100">
-      <div className="p-8 text-center space-y-6">
-        <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mx-auto text-red-500 shadow-inner">
-          <AlertTriangle size={40} strokeWidth={1.5} />
-        </div>
-        <div className="space-y-2">
-          <h2 className="text-2xl font-bold text-slate-900">Excluir Template?</h2>
-          <p className="text-slate-500 text-sm leading-relaxed px-4">
-            Esta ação não pode ser desfeita. O template será removido permanentemente do banco de dados.
-          </p>
-        </div>
-      </div>
-      <div className="flex border-t border-slate-100">
-        <button 
-          onClick={onClose}
-          className="flex-1 px-6 py-5 text-sm font-bold text-slate-400 hover:bg-slate-50 transition-colors uppercase tracking-widest cursor-pointer"
-        >
-          Cancelar
-        </button>
-        <button 
-          onClick={onConfirm}
-          className="flex-1 px-6 py-5 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors border-l border-slate-100 uppercase tracking-widest cursor-pointer"
-        >
-          Confirmar Exclusão
-        </button>
-      </div>
-    </div>
-  </div>
-);
 
 export function AutomationsManager() {
   const { state, handlers } = useAutomations();
   const { 
     currentView, setCurrentView, templates, searchTerm, setSearchTerm,
     showDeleteModal, setShowDeleteModal,
-    name, setName, type, setType, payload, setPayload, editingTemplateId, isChanged
+    name, setName, type, setType, payload, setPayload, language, setLanguage, editingTemplateId, isChanged
   } = state;
 
   const filteredTemplates = templates.filter(t => 
@@ -59,7 +26,13 @@ export function AutomationsManager() {
   if (currentView === 'list') {
     return (
       <div className="min-h-screen bg-white p-8 font-sans text-gray-800 animate-in fade-in duration-300">
-        {showDeleteModal && <DeleteModal onClose={() => setShowDeleteModal(false)} onConfirm={handlers.handleDelete} />}
+        <DeleteModal
+          isOpen={showDeleteModal}
+          onClose={() => { setShowDeleteModal(false); state.setTemplateToDelete(null); }}
+          onConfirm={handlers.handleDelete}
+          title="Excluir Template?"
+          message="Esta ação não pode ser desfeita. O template será removido permanentemente do banco de dados."
+        />
         <div className="max-w-[1600px] mx-auto">
           <div className="flex justify-between items-end mb-6">
             <div>
@@ -123,14 +96,15 @@ export function AutomationsManager() {
                         <td className={`${tableCellClassName} text-left`}><span className="inline-flex items-center px-3 py-1 rounded-full text-[15px] font-semibold text-green-600">Ativo</span></td>
                         <td className={tableCellClassName}>
                           <div className="flex items-center justify-center gap-3">
-                            <button onClick={() => { setName(row.name); setType(row.type); setPayload(row.payload); setCurrentView('view'); }} className="text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"><Eye className="w-[18px] h-[18px]" strokeWidth={2} /></button>
+                            <button onClick={() => { setName(row.name); setType(row.type); setPayload(row.payload); setLanguage(row.language || 'json'); setCurrentView('view'); }} className="text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"><Eye className="w-[18px] h-[18px]" strokeWidth={2} /></button>
                             <button 
                               onClick={() => {
                                 state.setEditingTemplateId(row._id);
                                 setName(row.name);
                                 setType(row.type);
                                 setPayload(row.payload);
-                                state.setOriginalData({ name: row.name, type: row.type, payload: row.payload });
+                                setLanguage(row.language || 'json');
+                                state.setOriginalData({ name: row.name, type: row.type, payload: row.payload, language: row.language || 'json' });
                                 setCurrentView('edit');
                               }} 
                               className="text-gray-400 hover:text-blue-600 transition-colors cursor-pointer"
@@ -195,7 +169,8 @@ export function AutomationsManager() {
                           setName(t.name);
                           setType(t.type);
                           setPayload(t.payload);
-                          state.setOriginalData({ name: t.name, type: t.type, payload: t.payload });
+                          setLanguage(t.language || 'json');
+                          state.setOriginalData({ name: t.name, type: t.type, payload: t.payload, language: t.language || 'json' });
                           setCurrentView('edit-preset');
                         }} 
                         className="p-2 text-gray-300 hover:text-blue-500 transition-colors cursor-pointer"
@@ -224,6 +199,8 @@ export function AutomationsManager() {
       setType={setType}
       payload={payload}
       setPayload={setPayload}
+      language={language}
+      setLanguage={setLanguage}
       isChanged={isChanged}
       onBack={() => { setCurrentView(currentView === 'edit-preset' ? 'presets' : 'list'); handlers.resetForm(); }}
       onSave={handlers.handleSave}

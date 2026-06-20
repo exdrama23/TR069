@@ -1,35 +1,43 @@
-﻿import { 
+﻿import { useState } from 'react';
+import { 
   Plus as PlusIcon, Layers as LayersIcon, Info as InfoIcon, 
   ArrowLeft as ArrowLeftIcon, ArrowRight as ArrowRightIcon,
   Mail as MailIcon, Download as DownloadIcon, Check as CheckIcon,
   XCircle as XCircleIcon, SlidersHorizontal as SlidersHorizontalIcon,
   ChevronDown as ChevronDownIcon, Calendar as CalendarIcon,
-  Clock as ClockIcon, Play as PlayIcon
+  Clock as ClockIcon, Play as PlayIcon, Loader2 as Loader2Icon
 } from 'lucide-react';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import DateTimePicker from '../../components/common/DateTimePicker';
+import { DeleteModal } from '../../components/common/DeleteModal';
 import { useBulkActions } from './hooks/useBulkActions';
 import { MessageType } from '../../types/messageTemplates.types';
 import { tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName } from '../../types/globalStyles';
 
-function FilterInput({ placeholder }: { placeholder: string }) {
+function FilterInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
     <input
       type="text"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       className="w-full px-3 py-2 text-[11px] font-medium border border-slate-100 bg-slate-50/50 rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500/30 transition-all cursor-text"
     />
   );
 }
 
-function FilterSelect({ placeholder }: { placeholder: string }) {
+function FilterSelect({ value, onChange, placeholder, options }: { value: string; onChange: (v: string) => void; placeholder: string; options: string[] }) {
   return (
     <div className="relative">
       <select 
-        defaultValue=""
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
         className="w-full px-3 py-2 text-[11px] font-bold border border-slate-100 bg-slate-50/50 rounded-xl text-slate-400 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500/30 transition-all cursor-pointer"
       >
-        <option value="" disabled>{placeholder}</option>
-        <option value="1">Opção 1</option>
+        <option value="">{placeholder}</option>
+        {options.map(opt => (
+          <option key={opt} value={opt}>{opt}</option>
+        ))}
       </select>
       <ChevronDownIcon size={14} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 pointer-events-none" />
     </div>
@@ -41,14 +49,16 @@ export function BulkActionsManager() {
   const { 
     isCreating, setIsCreating, currentStep, setCurrentStep, actions, showConfirmModal, setShowConfirmModal,
     actionName, setActionName, description, setDescription, selectedMessageType, availableTemplates,
-    selectedTemplateId, payload, setPayload, startDate, endDate, selectedDevices
+    selectedTemplateId, payload, setPayload, startDate, setStartDate, endDate, setEndDate, selectedDevices, setSelectedDevices,
+    isLoading, isSubmitting, devices, isLoadingDevices,
+    filterSerial, setFilterSerial, filterApelido, setFilterApelido, filterIp, setFilterIp, filterPppoe, setFilterPppoe,
+    filterFabricante, setFilterFabricante, filterStatus, setFilterStatus,
+    filteredDevices, fabricanteOptions,
+    isStartDatePickerOpen, setIsStartDatePickerOpen, isEndDatePickerOpen, setIsEndDatePickerOpen,
   } = state;
 
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const steps = ['Ação', 'Dispositivos', 'Configuração', 'Agendamento', 'Revisão'];
-  const tableData = [
-    { id: 1, serial: 'ZTEGC123456', apelido: 'F670L', modelo: 'F670L', fabricante: 'ZTE', firmware: 'v1.0.4', status: 'Online' },
-    { id: 2, serial: 'HWTC9876543', apelido: 'HG8145V5', modelo: 'HG8145V5', fabricante: 'Huawei', firmware: 'v1.2.0', status: 'Online' }
-  ];
 
   if (isCreating) {
     return (
@@ -61,13 +71,15 @@ export function BulkActionsManager() {
                   <MailIcon size={32} />
                 </div>
                 <div className="space-y-2">
-                  <h2 className="text-xl font-bold text-slate-900">Mensagem Customizada</h2>
-                  <p className="text-slate-500 text-sm">Tem certeza de que deseja aplicar esta ação?</p>
+                  <h2 className="text-xl font-bold text-slate-900">Confirmar Ação</h2>
+                  <p className="text-slate-500 text-sm">Tem certeza de que deseja aplicar esta ação em {selectedDevices.length} dispositivos?</p>
                 </div>
               </div>
               <div className="flex border-t border-slate-100">
-                <button onClick={() => setShowConfirmModal(false)} className="flex-1 px-6 py-4 text-sm font-bold text-slate-400 hover:bg-slate-50 transition-colors uppercase tracking-widest">Cancelar</button>
-                <button onClick={handlers.handleFinalize} className="flex-1 px-6 py-4 text-sm font-bold text-blue-600 hover:bg-blue-50 transition-colors border-l border-slate-100 uppercase tracking-widest">Confirmar</button>
+                <button onClick={() => setShowConfirmModal(false)} className="flex-1 px-6 py-4 text-sm font-bold text-slate-400 hover:bg-slate-50 transition-colors uppercase tracking-widest cursor-pointer">Cancelar</button>
+                <button onClick={handlers.handleFinalize} disabled={isSubmitting} className="flex-1 px-6 py-4 text-sm font-bold text-blue-600 hover:bg-blue-50 transition-colors border-l border-slate-100 uppercase tracking-widest disabled:opacity-50 cursor-pointer">
+                  {isSubmitting ? 'Salvando...' : 'Confirmar'}
+                </button>
               </div>
             </div>
           </div>
@@ -123,13 +135,13 @@ export function BulkActionsManager() {
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
               <div className="flex items-center gap-2 mb-2"><SlidersHorizontalIcon size={16} className="text-blue-500" /><h3 className="text-[10px] font-black text-slate-700 uppercase tracking-widest">Filtros de seleção</h3></div>
               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                <FilterInput placeholder="S/N" />
-                <FilterInput placeholder="Apelido" />
-                <FilterInput placeholder="Endereço IP" />
-                <FilterInput placeholder="PPPoE" />
-                <FilterSelect placeholder="Fabricante" />
-                <FilterSelect placeholder="Status" />
-                <div className="flex items-center gap-2 pl-2"><button className="p-2 text-slate-300 hover:text-red-500 transition-colors cursor-pointer" title="Limpar filtros"><XCircleIcon size={20} /></button></div>
+                <FilterInput value={filterSerial} onChange={setFilterSerial} placeholder="S/N" />
+                <FilterInput value={filterApelido} onChange={setFilterApelido} placeholder="Apelido" />
+                <FilterInput value={filterIp} onChange={setFilterIp} placeholder="Endereço IP" />
+                <FilterInput value={filterPppoe} onChange={setFilterPppoe} placeholder="PPPoE" />
+                <FilterSelect value={filterFabricante} onChange={setFilterFabricante} placeholder="Fabricante" options={fabricanteOptions} />
+                <FilterSelect value={filterStatus} onChange={setFilterStatus} placeholder="Status" options={['Online', 'Offline', 'Warning']} />
+                <div className="flex items-center gap-2 pl-2"><button onClick={handlers.clearFilters} className="p-2 text-slate-300 hover:text-red-500 transition-colors cursor-pointer" title="Limpar filtros"><XCircleIcon size={20} /></button></div>
               </div>
             </div>
             <div className={tableContainerClassName}>
@@ -137,7 +149,7 @@ export function BulkActionsManager() {
                 <table className={tableClassName}>
                   <thead className={tableHeaderRowClassName}>
                     <tr>
-                      <th className={`${tableHeaderCellClassName} w-12 text-center`}><input type="checkbox" checked={selectedDevices.length === tableData.length && tableData.length > 0} onChange={() => selectedDevices.length === tableData.length ? state.setSelectedDevices([]) : state.setSelectedDevices(tableData.map(d => d.id))} className="w-4 h-4 rounded border-slate-300 accent-blue-600 cursor-pointer" /></th>
+                      <th className={`${tableHeaderCellClassName} w-12 text-center`}><input type="checkbox" checked={selectedDevices.length === filteredDevices.length && filteredDevices.length > 0} onChange={handlers.toggleAllDevices} className="w-4 h-4 rounded border-slate-300 accent-blue-600 cursor-pointer" /></th>
                       <th className={tableHeaderCellClassName}>S/N</th>
                       <th className={tableHeaderCellClassName}>Apelido</th>
                       <th className={tableHeaderCellClassName}>Modelo / Fab.</th>
@@ -146,13 +158,28 @@ export function BulkActionsManager() {
                     </tr>
                   </thead>
                   <tbody className={tableBodyClassName}>
-                    {tableData.map((row) => (
+                    {isLoadingDevices ? (
+                      <tr>
+                        <td colSpan={6} className="px-6 py-12 text-center">
+                          <div className="flex items-center justify-center gap-2 text-slate-400">
+                            <Loader2Icon size={18} className="animate-spin" />
+                            <span className="text-xs font-bold uppercase tracking-widest">Carregando dispositivos...</span>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : filteredDevices.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-6 py-12 text-center text-xs text-slate-400 font-bold uppercase tracking-widest">
+                          Nenhum dispositivo encontrado
+                        </td>
+                      </tr>
+                    ) : filteredDevices.map((row) => (
                       <tr key={row.id} onClick={() => handlers.toggleDevice(row.id)} className={`${tableRowClassName} cursor-pointer ${selectedDevices.includes(row.id) ? 'bg-blue-50/50' : ''}`}>
                         <td className={`${tableCellClassName} text-center`}><input type="checkbox" checked={selectedDevices.includes(row.id)} onChange={() => {}} className="w-4 h-4 rounded border-slate-300 accent-blue-600 cursor-pointer" /></td>
-                        <td className={`${tableCellClassName} text-xs font-black text-slate-800 uppercase`}>{row.serial || 'N/A'}</td>
-                        <td className={`${tableCellClassName} text-xs font-semibold text-slate-600`}>{row.apelido}</td>
-                        <td className={tableCellClassName}><div className="flex flex-col"><span className="text-xs font-bold text-slate-700">{row.modelo || 'Desconhecido'}</span><span className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">{row.fabricante || 'N/A'}</span></div></td>
-                        <td className={`${tableCellClassName} text-xs font-medium text-slate-500`}>{row.firmware || 'N/A'}</td>
+                        <td className={`${tableCellClassName} text-xs font-black text-slate-800 uppercase`}>{row.serialNumber || 'N/A'}</td>
+                        <td className={`${tableCellClassName} text-xs font-semibold text-slate-600`}>{row.modelName || row.serialNumber}</td>
+                        <td className={tableCellClassName}><div className="flex flex-col"><span className="text-xs font-bold text-slate-700">{row.productClass || row.modelName || 'Desconhecido'}</span><span className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">{row.modelName || 'N/A'}</span></div></td>
+                        <td className={`${tableCellClassName} text-xs font-medium text-slate-500`}>{row.softwareVersion || 'N/A'}</td>
                         <td className={`${tableCellClassName} text-center`}><StatusBadge status={row.status as any} /></td>
                       </tr>
                     ))}
@@ -195,17 +222,33 @@ export function BulkActionsManager() {
           <div className="space-y-12 animate-in slide-in-from-right-4 duration-500 flex flex-col items-center max-w-[1600px] mx-auto w-full">
             <div className="flex flex-col md:flex-row gap-8 items-start relative">
               <div className="flex flex-col gap-2 relative">
-                <div onClick={() => state.setIsStartDatePickerOpen?.(!state.isStartDatePickerOpen)} className="flex justify-between items-center w-72 border-2 border-slate-100 hover:border-blue-200 rounded-2xl px-5 py-3.5 cursor-pointer bg-white transition-all">
-                  <div className="flex flex-col"><span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Data de Início</span><span className="text-sm text-slate-900 font-bold tracking-tight">{startDate}</span></div>
+                <div onClick={() => setIsStartDatePickerOpen(true)} className="flex justify-between items-center w-72 border-2 border-slate-100 hover:border-blue-200 rounded-2xl px-5 py-3.5 cursor-pointer bg-white transition-all">
+                  <div className="flex flex-col"><span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Data de Início</span><span className="text-sm text-slate-900 font-bold tracking-tight">{startDate || 'Selecionar data'}</span></div>
                   <CalendarIcon size={20} className="text-slate-400" />
                 </div>
+                {isStartDatePickerOpen && (
+                  <div className="absolute top-full left-0 mt-2 z-50">
+                    <DateTimePicker
+                      onConfirm={(date) => { setStartDate(date); setIsStartDatePickerOpen(false); }}
+                      onCancel={() => setIsStartDatePickerOpen(false)}
+                    />
+                  </div>
+                )}
               </div>
               <div className="flex items-center text-slate-200 mt-6"><ArrowRightIcon size={24} /></div>
               <div className="flex flex-col gap-2 relative">
-                <div onClick={() => state.setIsEndDatePickerOpen?.(!state.isEndDatePickerOpen)} className="flex justify-between items-center w-72 border-2 border-slate-100 hover:border-blue-200 rounded-2xl px-5 py-3.5 cursor-pointer bg-white transition-all">
-                  <div className="flex flex-col"><span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Data de Término</span><span className="text-sm text-slate-900 font-bold tracking-tight">{endDate}</span></div>
+                <div onClick={() => setIsEndDatePickerOpen(true)} className="flex justify-between items-center w-72 border-2 border-slate-100 hover:border-blue-200 rounded-2xl px-5 py-3.5 cursor-pointer bg-white transition-all">
+                  <div className="flex flex-col"><span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Data de Término</span><span className="text-sm text-slate-900 font-bold tracking-tight">{endDate || 'Selecionar data'}</span></div>
                   <CalendarIcon size={20} className="text-slate-400" />
                 </div>
+                {isEndDatePickerOpen && (
+                  <div className="absolute top-full left-0 mt-2 z-50">
+                    <DateTimePicker
+                      onConfirm={(date) => { setEndDate(date); setIsEndDatePickerOpen(false); }}
+                      onCancel={() => setIsEndDatePickerOpen(false)}
+                    />
+                  </div>
+                )}
               </div>
             </div>
             <footer className="w-full flex items-center justify-between mt-8 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
@@ -222,8 +265,8 @@ export function BulkActionsManager() {
               <div className="flex flex-col flex-1 border-b border-gray-300 pb-1.5 focus-within:border-[#C8521D] transition-colors"><label className="text-[12px] font-medium text-gray-500 mb-1 uppercase tracking-wider">Descrição da Ação em Massa</label><input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full text-[14px] text-gray-900 outline-none bg-transparent" /></div>
             </div>
             <div className="flex gap-10 bg-slate-50/50 p-6 rounded-2xl border border-slate-100">
-              <div className="flex flex-col flex-1"><label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Início</label><span className="text-sm font-bold text-slate-700">{startDate}</span></div>
-              <div className="flex flex-col flex-1"><label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Término</label><span className="text-sm font-bold text-slate-700">{endDate}</span></div>
+              <div className="flex flex-col flex-1"><label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Início</label><span className="text-sm font-bold text-slate-700">{startDate || 'Não definido'}</span></div>
+              <div className="flex flex-col flex-1"><label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Término</label><span className="text-sm font-bold text-slate-700">{endDate || 'Não definido'}</span></div>
               <div className="flex flex-col flex-1"><label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Dispositivos</label><span className="text-sm font-black text-blue-600">{selectedDevices.length}</span></div>
             </div>
             <div className="relative w-full border border-neutral-200 rounded-2xl bg-white overflow-hidden flex flex-col shadow-sm">
@@ -236,8 +279,8 @@ export function BulkActionsManager() {
                   <tr><th className={`${tableHeaderCellClassName} text-center w-1/6`}>Número de série</th><th className={`${tableHeaderCellClassName} text-center w-1/6`}>Apelido</th><th className={`${tableHeaderCellClassName} text-center w-1/6`}>Modelo</th><th className={`${tableHeaderCellClassName} text-center w-1/6`}>Fabricante</th><th className={`${tableHeaderCellClassName} text-center w-1/6`}>Versão do firmware</th><th className={`${tableHeaderCellClassName} text-center w-1/6`}>Status</th></tr>
                 </thead>
                 <tbody className={tableBodyClassName}>
-                  {tableData.filter(d => selectedDevices.includes(d.id)).map(device => (
-                    <tr key={device.id} className={tableRowClassName}><td className="py-5 px-2 text-center text-sm text-gray-800 font-medium">{device.serial}</td><td className="py-5 px-2 text-center text-sm text-gray-800">{device.apelido}</td><td className="py-5 px-2 text-center text-sm text-gray-800">{device.modelo}</td><td className="py-5 px-2 text-center text-[10px] text-gray-400 font-bold uppercase">{device.fabricante}</td><td className="py-5 px-2 text-center text-sm text-gray-800">{device.firmware}</td><td className="py-5 px-2 text-center"><StatusBadge status={device.status as any} /></td></tr>
+                  {devices.filter(d => selectedDevices.includes(d.id)).map(device => (
+                    <tr key={device.id} className={tableRowClassName}><td className="py-5 px-2 text-center text-sm text-gray-800 font-medium">{device.serialNumber}</td><td className="py-5 px-2 text-center text-sm text-gray-800">{device.modelName || device.serialNumber}</td><td className="py-5 px-2 text-center text-sm text-gray-800">{device.productClass || device.modelName}</td><td className="py-5 px-2 text-center text-[10px] text-gray-400 font-bold uppercase">{device.modelName}</td><td className="py-5 px-2 text-center text-sm text-gray-800">{device.softwareVersion}</td><td className="py-5 px-2 text-center"><StatusBadge status={device.status as any} /></td></tr>
                   ))}
                 </tbody>
               </table>
@@ -245,7 +288,10 @@ export function BulkActionsManager() {
             <footer className="w-full flex items-center justify-between mt-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
               <button onClick={() => setCurrentStep(3)} className="flex items-center gap-2 font-bold text-[13px] uppercase tracking-widest text-[#C8521D] hover:opacity-80 transition-opacity"><ArrowLeftIcon size={20} /> Voltar</button>
               <div className="text-[13px] text-gray-800 font-bold uppercase tracking-widest">Dispositivos Selecionados: <span className="text-[#C8521D] ml-2 text-lg font-black">{selectedDevices.length}</span></div>
-              <button onClick={() => setShowConfirmModal(true)} className="flex items-center gap-2 font-black text-[13px] uppercase tracking-widest px-8 py-3.5 rounded-2xl hover:opacity-90 transition-all bg-[#F4DED3] text-[#C8521D] shadow-lg shadow-[#C8521D]/10">Finalizar Ação <CheckIcon size={20} /></button>
+              <button onClick={() => setShowConfirmModal(true)} disabled={isSubmitting} className="flex items-center gap-2 font-black text-[13px] uppercase tracking-widest px-8 py-3.5 rounded-2xl hover:opacity-90 transition-all bg-[#F4DED3] text-[#C8521D] shadow-lg shadow-[#C8521D]/10 disabled:opacity-50 cursor-pointer">
+                {isSubmitting ? <Loader2Icon size={20} className="animate-spin" /> : <CheckIcon size={20} />}
+                {isSubmitting ? 'Salvando...' : 'Finalizar Ação'}
+              </button>
             </footer>
           </div>
         )}
@@ -254,6 +300,7 @@ export function BulkActionsManager() {
   }
 
   return (
+    <>
     <div className="space-y-6 animate-in fade-in duration-500 bg-white min-h-screen p-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -263,7 +310,12 @@ export function BulkActionsManager() {
         <button onClick={() => setIsCreating(true)} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition-all shadow-lg shadow-blue-600/20 active:scale-95 cursor-pointer"><PlusIcon size={18} /> Criar nova ação</button>
       </div>
 
-      {actions.length === 0 ? (
+      {isLoading ? (
+        <div className="bg-white border border-slate-200 rounded-2xl p-12 shadow-sm flex flex-col items-center text-center gap-4">
+          <Loader2Icon size={32} className="animate-spin text-slate-300" />
+          <span className="text-sm text-slate-500">Carregando ações...</span>
+        </div>
+      ) : actions.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-2xl p-12 shadow-sm flex flex-col items-center text-center gap-4">
           <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center text-slate-300"><LayersIcon size={32} /></div>
           <div className="space-y-1">
@@ -275,28 +327,40 @@ export function BulkActionsManager() {
       ) : (
         <div className="grid grid-cols-1 gap-4 animate-in slide-in-from-bottom-4 duration-500">
           {actions.map((action) => (
-            <div key={action.id} className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:border-blue-500/30 transition-all group">
+            <div key={action._id || action.id} className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:border-blue-500/30 transition-all group">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 shrink-0"><PlayIcon size={24} /></div>
-                  <div>
-                    <h3 className="text-base font-bold text-slate-900">{action.name}</h3>
-                    <p className="text-xs text-slate-500 font-medium">{action.description || 'Sem descrição'}</p>
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="min-w-0">
+                    <h3 className="text-base font-bold text-slate-900 truncate">{action.name}</h3>
+                    <p className="text-xs text-slate-500 font-medium truncate">{action.description || 'Sem descrição'}</p>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-8">
-                  <div className="flex flex-col"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Tipo</span><span className="text-xs font-bold text-slate-700">{action.type}</span></div>
-                  <div className="flex flex-col"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Dispositivos</span><span className="text-xs font-bold text-blue-600">{action.devicesCount}</span></div>
-                  <div className="flex flex-col"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Início</span><div className="flex items-center gap-1.5 text-xs font-bold text-slate-700"><ClockIcon size={12} className="text-slate-400" />{action.start}</div></div>
-                  <div className="flex flex-col items-end"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Status</span><StatusBadge status={action.status as any} /></div>
+                <div className="flex flex-wrap items-center gap-6">
+                  <div className="flex flex-col w-24"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Tipo</span><span className="text-xs font-bold text-slate-700 truncate">{action.type}</span></div>
+                  <div className="flex flex-col w-20"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Dispositivos</span><span className="text-xs font-bold text-blue-600">{action.devicesCount}</span></div>
+                  <div className="flex flex-col w-36"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Início</span><div className="flex items-center gap-1.5 text-xs font-bold text-slate-700"><ClockIcon size={12} className="text-slate-400 shrink-0" /><span className="truncate">{action.start || action.startDate || 'N/A'}</span></div></div>
+                  <div className="flex flex-col w-24"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Status</span><StatusBadge status={action.status as any} /></div>
                 </div>
-                <button className="p-2 text-slate-300 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all opacity-0 group-hover:opacity-100"><ArrowRightIcon size={20} /></button>
+                <button onClick={() => setDeleteTarget({ id: action._id || action.id, name: action.name })} className="p-2 text-black-300 hover:text-red-600 rounded-lg transition-all group-hover:opacity-100 cursor-pointer shrink-0"><XCircleIcon size={20} /></button>
               </div>
             </div>
           ))}
         </div>
       )}
     </div>
+
+      <DeleteModal
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (deleteTarget) {
+            await handlers.handleDelete(deleteTarget.id);
+            setDeleteTarget(null);
+          }
+        }}
+        title="Excluir Ação em Massa?"
+        message={`A ação "${deleteTarget?.name || ''}" será removida permanentemente. Esta ação não pode ser desfeita.`}
+      />
+    </>
   );
 }
-

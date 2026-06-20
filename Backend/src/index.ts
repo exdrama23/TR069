@@ -23,7 +23,7 @@ import settingsRoutes from './modules/settings/routes/settings.routes';
 import authRoutes from './modules/auth/routes/auth.routes';
 import firmwareRoutes from './modules/firmware/routes/firmware.routes';
 import backupRoutes from './modules/backup/routes/backup.routes';
-import wifiRoutes from './controllers/WifiController';
+import wifiRoutes from './modules/wifi/wifi.routes';
 import swaggerUi from 'swagger-ui-express';
 import { generateOpenApiDoc } from './core/config/openapi';
 import { errorHandler } from './core/middleware/errorHandler';

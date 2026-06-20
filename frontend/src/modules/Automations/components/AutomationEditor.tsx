@@ -1,6 +1,7 @@
 ﻿import { ArrowLeft, Save, Code } from 'lucide-react';
-import { MessageType } from '../../../types/messageTemplates.types';
+import { MessageType, TemplateLanguage } from '../../../types/messageTemplates.types';
 import { ViewState } from '../types';
+import ScriptEditor from '../../../components/ScriptEditor';
 
 interface AutomationEditorProps {
   currentView: ViewState;
@@ -11,6 +12,8 @@ interface AutomationEditorProps {
   setType: (v: MessageType) => void;
   payload: string;
   setPayload: (v: string) => void;
+  language: TemplateLanguage;
+  setLanguage: (v: TemplateLanguage) => void;
   isChanged: boolean;
   onBack: () => void;
   onSave: () => void;
@@ -27,12 +30,16 @@ export function AutomationEditor({
   setType,
   payload,
   setPayload,
+  language,
+  setLanguage,
   isChanged,
   onBack,
   onSave,
   onEnableEdit,
   primaryOrange
 }: AutomationEditorProps) {
+  const monacoLang = language === 'javascript' ? 'javascript' : language === 'xml' ? 'xml' : 'json';
+
   return (
     <div className="p-8 min-h-screen bg-white animate-in slide-in-from-right-8 duration-300">
       <div className="max-w-[1600px] mx-auto">
@@ -79,18 +86,29 @@ export function AutomationEditor({
                 </optgroup>
               </select>
             </div>
+            <div className="flex flex-col w-48 border-b-[1.5px] border-gray-300 pb-1.5 transition-colors">
+              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Linguagem</label>
+              <select 
+                value={language} 
+                onChange={(e) => setLanguage(e.target.value as TemplateLanguage)} 
+                disabled={currentView === 'view'} 
+                className="w-full text-[14px] text-gray-900 font-bold outline-none bg-transparent cursor-pointer disabled:text-gray-500"
+              >
+                <option value="json">JSON</option>
+                <option value="javascript">JavaScript</option>
+                <option value="xml">XML</option>
+              </select>
+            </div>
           </div>
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-gray-400"><Code size={16} /><span className="text-[11px] font-black uppercase tracking-widest">Código</span></div>
-            <div className={`w-full h-[400px] rounded-2xl border p-6 overflow-hidden ${currentView === 'edit-preset' ? 'bg-slate-900 text-white border-slate-700' : 'bg-slate-50 border-slate-100'}`}>
-              <textarea 
-                value={payload} 
-                onChange={(e) => setPayload(e.target.value)} 
-                disabled={currentView === 'view'} 
-                className="w-full h-full bg-transparent border-none outline-none resize-none font-mono text-[14px] leading-relaxed" 
-                placeholder='{ "payload": ... }' 
-              />
-            </div>
+            <ScriptEditor
+              value={payload}
+              onChange={setPayload}
+              language={monacoLang}
+              readOnly={currentView === 'view'}
+              height="400px"
+            />
           </div>
           <div className="flex justify-between items-center">
             <button 

@@ -1,15 +1,15 @@
 import { Request, Response, Router } from 'express';
 import { z } from 'zod';
-import logger from '../core/logger/logger';
-import { wifiService } from '../services/WifiService';
-import { wifiConfigQueue } from '../queues/wifiQueue';
+import logger from '../../core/logger/logger';
+import { wifiService } from './wifi.service';
+import { wifiConfigQueue } from '../../queues/wifiQueue';
 import {
   WifiRadioSettingsSchema,
   WifiAccessPointSettingsSchema,
-} from '../shared/types/wifi.schemas';
-import AuditLog from '../shared/models/AuditLog';
-import { authMiddleware } from '../core/config/auth';
-import { qs } from '../core/utils/query';
+} from '../../shared/types/wifi.schemas';
+import AuditLog from '../../shared/models/AuditLog';
+import { authMiddleware } from '../../core/config/auth';
+import { qs } from '../../core/utils/query';
 
 const router: Router = Router();
 

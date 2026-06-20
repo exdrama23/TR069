@@ -9,16 +9,16 @@
  */
 
 import axios, { AxiosError } from 'axios';
-import logger from '../core/logger/logger';
-import { env } from '../core/config/env';
+import logger from '../../core/logger/logger';
+import { env } from '../../core/config/env';
 import {
   WifiRadioSettings,
   WifiAccessPointSettings,
   WifiTaskResponse,
   TR181_PATHS,
   RadioBand,
-} from '../shared/types/wifi.types';
-import { WifiConfigPayloadSchema, WifiPasswordChangeSchema } from '../shared/types/wifi.schemas';
+} from '../../shared/types/wifi.types';
+import { WifiConfigPayloadSchema, WifiPasswordChangeSchema } from '../../shared/types/wifi.schemas';
 
 interface ParameterValue {
   name: string;

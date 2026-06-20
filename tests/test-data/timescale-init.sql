@@ -11,8 +11,11 @@ CREATE TABLE IF NOT EXISTS device_metrics (
     rx_signal_dbm FLOAT,
     cpu_usage_pct SMALLINT,
     mem_usage_pct SMALLINT,
-    status VARCHAR(20) -- Online, Offline, Warning
+    status VARCHAR(30), -- Online, Offline, Warning
+    simulated BOOLEAN DEFAULT FALSE -- TRUE quando rx_signal é simulado (GenieACS offline)
 );
+
+ALTER TABLE device_metrics ADD COLUMN IF NOT EXISTS simulated BOOLEAN DEFAULT FALSE;
 
 -- Converter em Hypertable para escalabilidade (particionamento por tempo)
 SELECT create_hypertable('device_metrics', 'time', if_not_exists => TRUE);

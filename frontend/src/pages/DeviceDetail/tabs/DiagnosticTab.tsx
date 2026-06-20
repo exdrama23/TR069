@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowDownUp, Zap, ChevronDown, Play, TrendingUp, FileText, Loader2, AlertCircle } from 'lucide-react';
+import { ArrowDownUp, ChevronDown, Play, TrendingUp, FileText, Loader2, AlertCircle } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import { useDiagnostics } from '../../../hooks/useDiagnostics';
 import DiagnosticResultModal from '../../../components/DiagnosticResultModal';
@@ -156,10 +156,6 @@ export default function DiagnosticTab() {
   const [traceTimeout, setTraceTimeout] = useState('5000');
   const [traceError, setTraceError] = useState(false);
 
-  // Speed Test States
-  const [speedServer, setSpeedServer] = useState('Hetzner (Germany)');
-  const [speedType, setSpeedType] = useState('Download');
-
   const validateHost = (host: string) => {
     const ipRegex = /^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
     const domainRegex = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$/i;
@@ -305,33 +301,6 @@ export default function DiagnosticTab() {
               </div>
             </div>
           )}
-        </DiagnosticCard>
-      </div>
-
-      <div className="w-full">
-        <DiagnosticCard 
-          title="Speed Test" 
-          icon={<Zap size={20} />} 
-          showGraphIcon={false} 
-          showLogIcon={false}
-          onExecute={() => alert('Speed Test via TR-069 requer suporte a DownloadDiagnostics (TR-143) no firmware do equipamento.')}
-        >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <DiagnosticInput 
-              label="Servidor de Teste" 
-              value={speedServer} 
-              onChange={setSpeedServer} 
-              isDropdown={true} 
-              options={['Hetzner (Germany)', 'DigitalOcean (USA)', 'Local Cache (Brazil)']}
-            />
-            <DiagnosticInput 
-              label="Tipo de Teste" 
-              value={speedType} 
-              onChange={setSpeedType} 
-              isDropdown={true} 
-              options={['Download', 'Upload']}
-            />
-          </div>
         </DiagnosticCard>
       </div>
 

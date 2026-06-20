@@ -90,6 +90,16 @@ export default function PortsTab() {
 
   return (
     <div className="flex flex-col gap-6">
+      <div className="flex justify-end">
+        <button
+          onClick={fetchPorts}
+          disabled={loading}
+          className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-blue-600 hover:bg-blue-50 rounded-xl transition-colors disabled:opacity-50"
+        >
+          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+          Atualizar
+        </button>
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {ports.map((port) => (
           <div key={port.id} className="bg-white rounded-2xl p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-gray-50 flex flex-col gap-6 transition-all hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] group">

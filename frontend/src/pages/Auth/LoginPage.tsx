@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, createElement, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, Mail, Eye, EyeOff, Loader2 } from 'lucide-react';
 import '@google/model-viewer';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../services/api';
 import { useToast } from '../../hooks/useToast';
+
 function RouterModelViewer() {
-  return React.createElement('model-viewer' as any, {
+  return createElement('model-viewer' as any, {
     src: '/design/3D/router_with_antennas.glb',
     alt: 'Router 3D',
     className: 'h-full w-full',
@@ -36,7 +37,7 @@ export default function LoginPage() {
     setPassword('Mudar123');
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!email || !password) return;
 

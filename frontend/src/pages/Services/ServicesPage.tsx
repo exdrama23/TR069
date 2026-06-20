@@ -25,7 +25,10 @@ export default function Services() {
               Projete, implemente e monitore definições de serviço em toda a sua rede de dispositivos com análises em tempo real.
             </p>
           </div>
-          <button className={GlobalButton}>
+          <button 
+            onClick={() => navigate('/services/Definicao?new=true')}
+            className={GlobalButton}
+          >
             <Plus size={20} />
             Novo Serviço
           </button>

@@ -1,4 +1,3 @@
-import React from 'react';
 import { X, Activity, List, MapPin, Clock } from 'lucide-react';
 import { 
   LineChart, 

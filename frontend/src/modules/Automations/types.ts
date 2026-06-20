@@ -1,4 +1,4 @@
-import { MessageType } from "../../types/messageTemplates.types";
+import { MessageType, TemplateLanguage } from "../../types/messageTemplates.types";
 
 export type ViewState = 'list' | 'new' | 'edit' | 'view' | 'presets' | 'edit-preset';
 
@@ -10,4 +10,5 @@ export interface AutomationTemplate {
   protocol: string;
   isDefault: boolean;
   createdAt: string;
+  language?: TemplateLanguage;
 }

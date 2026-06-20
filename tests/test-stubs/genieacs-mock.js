@@ -29,15 +29,15 @@ app.get('/devices', (req, res) => {
   res.json(devices);
 });
 
-// Simula reboot de device
+// Simula tarefas de device
 app.post('/devices/:id/tasks', (req, res) => {
   const { name } = req.body;
   
-  if (name === 'reboot') {
+  if (name === 'reboot' || name === 'setParameterValues') {
     return res.json({
       _id: `task-${Date.now()}`,
       device: req.params.id,
-      name: 'reboot',
+      name: name,
       status: 'pending',
       timestamp: new Date().toISOString()
     });

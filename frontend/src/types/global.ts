@@ -9,13 +9,21 @@ export interface ModalProps {
 }
 
 export interface DeleteModalProps {
+  isOpen: boolean;
   onClose: () => void;
   onConfirm: () => void;
+  title?: string;
+  message?: string;
+  isDeleting?: boolean;
 }
 
 // Status Badge
+export type DeviceStatus = 'Online' | 'Offline' | 'Warning';
+export type BulkActionStatus = 'Programado' | 'Em Execução' | 'Concluído' | 'Falha';
+export type AnyStatus = DeviceStatus | BulkActionStatus;
+
 export interface StatusBadgeProps {
-  status: 'Online' | 'Offline' | 'Warning';
+  status: AnyStatus;
 }
 
 // Skeleton
@@ -43,7 +51,7 @@ export interface SidebarProps {
 }
 
 // Toast
-export type ToastType = 'success' | 'error' | 'info';
+export type ToastType = 'success' | 'error' | 'info' | 'error-dark';
 
 export interface Toast {
   id: string;
@@ -57,6 +65,6 @@ export interface ToastProviderProps {
 }
 
 export interface ToastContextData {
-  addToast: (type: ToastType, title: string, message: string) => void;
+  addToast: (type: ToastType, title: string, message: string, duration?: number) => void;
   removeToast: (id: string) => void;
 }

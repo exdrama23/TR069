@@ -2,8 +2,8 @@ import { Worker } from 'bullmq';
 import ping from 'ping';
 import { env } from '../core/config/env';
 import logger from '../core/logger/logger';
-import NotificationService from '../services/NotificationService';
-import EventCorrelation from '../services/EventCorrelation';
+import NotificationService from '../modules/notification/notification.service';
+import EventCorrelation from '../modules/monitoring/event-correlation.service';
 import GenieAcsService from '../integrations/genieacs/genieacs.service';
 import { metricsPool as pool } from '../core/config/pg';
 
