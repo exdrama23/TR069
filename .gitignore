@@ -31,6 +31,12 @@ lerna-debug.log*
 .cache/
 .pnpm-debug.log*
 
+# Test coverage reports
+coverage/
+
+# npm lockfiles (monorepo uses pnpm)
+package-lock.json
+
 # Root tool/config folders
 .agent/
 .augment/
