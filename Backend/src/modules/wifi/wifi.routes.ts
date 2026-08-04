@@ -2,13 +2,14 @@ import { Request, Response, Router } from 'express';
 import { z } from 'zod';
 import logger from '../../core/logger/logger';
 import { wifiService } from './wifi.service';
-import { wifiConfigQueue } from '../../queues/wifiQueue';
+import { wifiConfigQueue } from './queues/wifi.queue';
 import {
   WifiRadioSettingsSchema,
   WifiAccessPointSettingsSchema,
-} from '../../shared/types/wifi.schemas';
-import AuditLog from '../../shared/models/AuditLog';
-import { authMiddleware } from '../../core/config/auth';
+} from './types/wifi.schemas';
+import AuditLog from '../audit/audit.model';
+import { authMiddleware } from '../../core/middleware/auth';
+import { AuthRequest } from '../../core/middleware/types';
 import { qs } from '../../core/utils/query';
 
 const router: Router = Router();
@@ -23,9 +24,9 @@ router.get('/:id/wifi', async (req: Request, res: Response) => {
     }
     const settings = await wifiService.getWifiSettings(id);
     res.json(settings);
-  } catch (error: any) {
+  } catch (error: unknown) {
     logger.error({ error, deviceId: req.params.id }, 'Failed to get Wi-Fi settings');
-    res.status(500).json({ error: error.message || 'Internal Server Error' });
+    res.status(500).json({ error: error instanceof Error ? error.message : 'Internal Server Error' });
   }
 });
 
@@ -63,7 +64,7 @@ router.post('/:id/wifi/:band', async (req: Request, res: Response) => {
       deviceId: id,
       radioSettings: validatedRadio,
       accessPointSettings: validatedAP,
-      userId: (req as any).user?.id
+      userId: (req as AuthRequest).user?.sub
     });
 
     const sanitizedDetails = {
@@ -76,7 +77,7 @@ router.post('/:id/wifi/:band', async (req: Request, res: Response) => {
       deviceId: id,
       action: `wifi_update_${band}`,
       details: JSON.stringify(sanitizedDetails),
-      user: (req as any).user?.email || 'System',
+      user: (req as AuthRequest).user?.email || 'System',
       timestamp: new Date()
     });
 
@@ -87,12 +88,12 @@ router.post('/:id/wifi/:band', async (req: Request, res: Response) => {
       message: `Wi-Fi ${band} configuration update enqueued.`
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof z.ZodError) {
       return res.status(400).json({ error: 'Validation Error', details: error.issues });
     }
     logger.error({ error }, 'Failed to enqueue Wi-Fi update');
-    res.status(500).json({ error: error.message || 'Internal Server Error' });
+    res.status(500).json({ error: error instanceof Error ? error.message : 'Internal Server Error' });
   }
 });
 
@@ -118,9 +119,10 @@ router.get('/:id/wifi/job/:jobId', async (req: Request, res: Response) => {
       result,
       error: state === 'failed' ? failedReason : null
     });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message || 'Internal Server Error' });
+  } catch (error: unknown) {
+    res.status(500).json({ error: error instanceof Error ? error.message : 'Internal Server Error' });
   }
 });
 
+export { router as wifiRoutes };
 export default router;
