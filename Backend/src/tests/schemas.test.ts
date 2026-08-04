@@ -1,4 +1,4 @@
-import { loginSchema } from '../shared/schemas/controllers/auth.schema';
+import { loginSchema } from '../modules/auth/dto/auth.schema';
 import {
   getCpesSchema,
   getCpeParamsSchema,
@@ -8,20 +8,20 @@ import {
   pingDiagnosticSchema,
   tracerouteDiagnosticSchema,
   getDiagnosticParamsSchema,
-} from '../shared/schemas/controllers/cpe.schema';
+} from '../modules/cpe/dto/cpe.schema';
 import {
   requestBackupSchema,
   massBackupSchema,
   restoreBackupParamsSchema,
   getDownloadUrlParamsSchema,
   listBackupsParamsSchema,
-} from '../shared/schemas/controllers/backup.schema';
+} from '../modules/backup/dto/backup.schema';
 import {
   firmwareUploadSchema,
   bulkFirmwareUpdateSchema,
-} from '../shared/schemas/controllers/firmware.schema';
-import { cpeModelSchema } from '../shared/schemas/models/cpe.schema';
-import { auditLogModelSchema } from '../shared/schemas/models/auditLog.schema';
+} from '../modules/firmware/dto/firmware.schema';
+import { cpeModelSchema } from '../modules/cpe/dto/cpe-model.schema';
+import { auditLogModelSchema } from '../modules/audit/dto/audit-log.schema';
 import { paginationSchema } from '../shared/schemas/shared/pagination.schema';
 import { deviceId } from '../shared/schemas/shared/deviceId.schema';
 import { tr069Path } from '../shared/schemas/shared/tr069.schema';
