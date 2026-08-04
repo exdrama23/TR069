@@ -1,81 +1,48 @@
-import { Request, Response } from 'express';
-import Credential from '../../shared/models/Credential';
-import AuditLog from '../../shared/models/AuditLog';
+import type { Request, Response } from 'express';
+import { CredentialService } from './credential.service';
 import { qs } from '../../core/utils/query';
+import { success, created } from '../../core/utils/response';
+import { Auth, Validate } from '../../core/middleware/routeConfig';
+import { ValidationError } from '../../core/utils/errorClasses';
+import { AuthRequest } from '../../core/middleware/types';
+import { createCredentialSchema, updateCredentialSchema } from './dto/credential.schema';
 
 export class CredentialController {
-  public static async create(req: Request, res: Response) {
-    try {
-      const credential = new Credential(req.body);
-      await credential.save();
-      
-      await AuditLog.create({
-        deviceId: 'system',
-        serialNumber: 'CRED',
-        action: 'Create Credential',
-        details: `Credencial "${credential.name}" (${credential.type}) criada.`,
-        user: (req as any).user?.email || 'unknown',
-        timestamp: new Date(),
-      });
-
-      res.status(201).json(credential);
-    } catch {
-      res.status(500).json({ error: 'Failed to create credential' });
-    }
+  @Auth()
+  @Validate(createCredentialSchema, 'body')
+  static async create(req: Request, res: Response) {
+    const credential = await CredentialService.create(req.body, (req as AuthRequest).user?.email || 'unknown');
+    return created(res, credential);
   }
 
-  public static async list(req: Request, res: Response) {
-    try {
-      const credentials = await Credential.find().select('-password -token');
-      res.json(credentials);
-    } catch {
-      res.status(500).json({ error: 'Failed to fetch credentials' });
-    }
+  @Auth()
+  static async list(req: Request, res: Response) {
+    const credentials = await CredentialService.list();
+    return success(res, credentials);
   }
 
-  public static async getById(req: Request, res: Response) {
-    try {
-      const id = qs(req.params.id);
-      if (!id) return res.status(400).json({ error: 'ID is required' });
-      const credential = await Credential.findById(id);
-      if (!credential) return res.status(404).json({ error: 'Credential not found' });
-      res.json(credential);
-    } catch {
-      res.status(500).json({ error: 'Failed to fetch credential' });
-    }
+  @Auth()
+  static async getById(req: Request, res: Response) {
+    const id = qs(req.params.id);
+    if (!id) throw new ValidationError('ID is required');
+    const credential = await CredentialService.getById(id);
+    return success(res, credential);
   }
 
-  public static async update(req: Request, res: Response) {
-    try {
-      const id = qs(req.params.id);
-      if (!id) return res.status(400).json({ error: 'ID is required' });
-      
-      const credential = await Credential.findByIdAndUpdate(id, req.body, { new: true });
-      if (!credential) return res.status(404).json({ error: 'Credential not found' });
-
-      await AuditLog.create({
-        deviceId: 'system',
-        serialNumber: 'CRED',
-        action: 'Update Credential',
-        details: `Credencial "${credential.name}" (${credential.type}) atualizada.`,
-        user: (req as any).user?.email || 'unknown',
-        timestamp: new Date(),
-      });
-
-      res.json(credential);
-    } catch {
-      res.status(500).json({ error: 'Failed to update credential' });
-    }
+  @Auth()
+  @Validate(updateCredentialSchema, 'body')
+  static async update(req: Request, res: Response) {
+    const id = qs(req.params.id);
+    if (!id) throw new ValidationError('ID is required');
+    const credential = await CredentialService.update(id, req.body);
+    return success(res, credential);
   }
 
-  public static async delete(req: Request, res: Response) {
-    try {
-      const id = qs(req.params.id);
-      if (!id) return res.status(400).json({ error: 'ID is required' });
-      await Credential.findByIdAndDelete(id);
-      res.status(204).send();
-    } catch {
-      res.status(500).json({ error: 'Failed to delete credential' });
-    }
+  @Auth()
+  static async delete(req: Request, res: Response) {
+    const id = qs(req.params.id);
+    if (!id) throw new ValidationError('ID is required');
+    await CredentialService.delete(id);
+    return success(res, { message: 'Credential deleted' });
   }
 }

@@ -1,67 +1,207 @@
-import { Request, Response } from 'express';
-import jwt from 'jsonwebtoken';
-import { env } from '../../core/config/env';
-import User from '../../shared/models/User';
-import AuditLog from '../../shared/models/AuditLog';
-import logger from '../../core/logger/logger';
+import type { Request, Response } from 'express';
+import { AuthRequest } from '../../core/middleware/types';
+import { AuthService } from './auth.service';
+import { success, noContent } from '../../core/utils/response';
+import { Auth, RateLimit, Validate } from '../../core/middleware/routeConfig';
+import {
+  loginSchema,
+  registerSchema,
+  resendCodeSchema,
+  confirmRegisterSchema,
+  forgetPasswordSchema,
+  resetPasswordSchema,
+  removeAccountSchema,
+  updateMfaSchema,
+  loginMfaSchema,
+} from './dto/auth.schema';
+import {
+  setAccessTokenCookie,
+  setRefreshTokenCookie,
+  clearAccessTokenCookie,
+  clearRefreshTokenCookie,
+  setMfaTokenCookie,
+  clearMfaTokenCookie,
+  setConfirmTokenCookie,
+  clearConfirmTokenCookie,
+} from '../../core/utils/cookie.util';
+
+function userAgent(req: Request): string {
+  const ua = req.headers['user-agent'];
+  return Array.isArray(ua) ? ua[0] ?? '' : ua ?? '';
+}
+
+function clientIp(req: Request): string {
+  return req.ip ?? '';
+}
 
 export class AuthController {
-  public static async login(req: Request, res: Response) {
-    try {
-      const { email, password } = req.body;
+  @Auth(false)
+  @RateLimit({ windowMs: 15 * 60 * 1000, max: 5, message: 'Muitas tentativas de login. Tente novamente em 15 minutos.' })
+  @Validate(loginSchema)
+  static async login(req: Request, res: Response) {
+    const { email, password, lembreMe } = req.body;
+    const result = await AuthService.login(email, password, userAgent(req), clientIp(req), lembreMe);
 
-      // Proteção contra brute-force e timing attacks: tempo de resposta constante
-      const user = await User.findOne({ email }).populate('accessLevelId');
-      
-      if (!user || !user.isActive) {
-        return res.status(401).json({ error: 'Credenciais inválidas' });
-      }
-
-      const isMatch = await user.comparePassword(password);
-      if (!isMatch) {
-        return res.status(401).json({ error: 'Credenciais inválidas' });
-      }
-
-      const token = jwt.sign(
-        { id: user._id, email: user.email },
-        env.JWT_SECRET,
-        { expiresIn: '8h' }
-      );
-
-      user.lastLogin = new Date();
-      await user.save();
-
-      await AuditLog.create({
-        deviceId: 'system',
-        serialNumber: 'AUTH',
-        action: 'User Login',
-        details: `Usuário ${user.email} autenticado com sucesso.`,
-        user: user.name,
-        timestamp: new Date(),
-      });
-
-      res.json({
-        token,
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          accessLevel: user.accessLevelId
-        }
-      });
-    } catch (error) {
-      logger.error({ error }, 'Login Error');
-      res.status(500).json({ error: 'Erro interno no servidor' });
+    if (result.mfaRequired && result.accessToken) {
+      setMfaTokenCookie(result.accessToken, res);
+      return success(res, { mfaRequired: true });
     }
+
+    if (result.accessToken && result.refreshToken) {
+      setAccessTokenCookie(result.accessToken, res);
+      setRefreshTokenCookie(result.refreshToken, res, lembreMe);
+    }
+
+    return success(res, { user: result.user });
   }
 
-  public static async me(req: any, res: Response) {
-    try {
-      const user = await User.findById(req.user.id).populate('accessLevelId').select('-password');
-      if (!user) return res.status(404).json({ error: 'Usuário não encontrado' });
-      res.json(user);
-    } catch {
-      res.status(500).json({ error: 'Erro ao buscar dados do usuário' });
-    }
+  @Auth(false)
+  static async refresh(req: Request, res: Response) {
+    const oldRefreshToken = req.cookies?.refreshToken;
+    const result = await AuthService.refresh(oldRefreshToken, userAgent(req), clientIp(req));
+
+    setAccessTokenCookie(result.accessToken, res);
+    setRefreshTokenCookie(result.refreshToken, res, result.rememberMe);
+
+    return success(res, { message: 'Token renovado com sucesso.' });
+  }
+
+  @Auth()
+  static async logout(req: Request, res: Response) {
+    const authReq = req as AuthRequest;
+    await AuthService.logout(authReq.user!, userAgent(req), clientIp(req));
+
+    clearAccessTokenCookie(res);
+    clearRefreshTokenCookie(res);
+
+    return success(res, { message: 'Deslogado com sucesso.' });
+  }
+
+  @Auth()
+  static async globalLogout(req: Request, res: Response) {
+    const authReq = req as AuthRequest;
+    await AuthService.globalLogout(authReq.user!, userAgent(req), clientIp(req));
+
+    clearAccessTokenCookie(res);
+    clearRefreshTokenCookie(res);
+
+    return success(res, { message: 'Logout global realizado.' });
+  }
+
+  @Auth()
+  static async me(req: Request, res: Response) {
+    const userId = (req as AuthRequest).user!.sub;
+    const result = await AuthService.me(userId);
+    return success(res, result);
+  }
+
+  @Auth()
+  static async findSessions(req: Request, res: Response) {
+    const authReq = req as AuthRequest;
+    const sessions = await AuthService.findSessions(authReq.user!);
+    return success(res, sessions);
+  }
+
+  @Auth()
+  static async findSessionBySessionId(req: Request, res: Response) {
+    const authReq = req as AuthRequest;
+    const id = String(req.params.id);
+    const session = await AuthService.findSessionBySessionId(id, authReq.user!);
+    return success(res, session);
+  }
+
+  @Auth()
+  static async remoteLogoutBySessionId(req: Request, res: Response) {
+    const authReq = req as AuthRequest;
+    const id = String(req.params.id);
+    await AuthService.remoteLogoutBySessionId(id, authReq.user!, userAgent(req), clientIp(req));
+    return noContent(res);
+  }
+
+  @Auth(false)
+  @Validate(registerSchema)
+  static async preRegister(req: Request, res: Response) {
+    const { name, email, password, accessLevelId } = req.body;
+    const result = await AuthService.preRegister({ name, email, password, accessLevelId }, userAgent(req), clientIp(req));
+
+    setConfirmTokenCookie(result.confirmToken, res);
+
+    return success(res, { message: 'Código de verificação enviado.' });
+  }
+
+  @Auth(false)
+  @Validate(resendCodeSchema)
+  static async resendCode(req: Request, res: Response) {
+    const { email } = req.body;
+    const confirmTokenCookie = req.cookies?.confirmToken;
+    const result = await AuthService.resendCode(email, confirmTokenCookie, userAgent(req), clientIp(req));
+
+    setConfirmTokenCookie(result.confirmToken, res);
+
+    return success(res, { message: 'Código reenviado.' });
+  }
+
+  @Auth(false)
+  @Validate(confirmRegisterSchema)
+  static async confirmRegister(req: Request, res: Response) {
+    const { email, codigo } = req.body;
+    const confirmTokenCookie = req.cookies?.confirmToken;
+    const result = await AuthService.confirmRegister(email, codigo, confirmTokenCookie, userAgent(req), clientIp(req));
+
+    clearConfirmTokenCookie(res);
+
+    return success(res, { user: result });
+  }
+
+  @Auth(false)
+  @Validate(forgetPasswordSchema)
+  static async forgetPassword(req: Request, res: Response) {
+    const { email } = req.body;
+    await AuthService.forgetPassword(email, userAgent(req), clientIp(req));
+    return success(res, { message: 'Se o email existir, um link de redefinição será enviado.' });
+  }
+
+  @Auth(false)
+  @Validate(resetPasswordSchema)
+  static async resetPassword(req: Request, res: Response) {
+    const { email, token, novaSenha } = req.body;
+    await AuthService.resetPassword(email, token, novaSenha, userAgent(req), clientIp(req));
+    return success(res, { message: 'Senha redefinida com sucesso.' });
+  }
+
+  @Auth()
+  @Validate(removeAccountSchema)
+  static async removeAccount(req: Request, res: Response) {
+    const authReq = req as AuthRequest;
+    const { senha } = req.body;
+    await AuthService.removeAccount(senha, authReq.user!, userAgent(req), clientIp(req));
+
+    clearAccessTokenCookie(res);
+    clearRefreshTokenCookie(res);
+
+    return success(res, { message: 'Conta removida com sucesso.' });
+  }
+
+  @Auth()
+  @Validate(updateMfaSchema)
+  static async updateMfa(req: Request, res: Response) {
+    const authReq = req as AuthRequest;
+    const { ativo } = req.body;
+    await AuthService.updateMfa(ativo, authReq.user!, userAgent(req), clientIp(req));
+    return success(res, { message: `MFA ${ativo ? 'ativado' : 'desativado'} com sucesso.` });
+  }
+
+  @Auth(false)
+  @Validate(loginMfaSchema)
+  static async loginMfa(req: Request, res: Response) {
+    const { codigo, lembreMe } = req.body;
+    const mfaTokenCookie = req.cookies?.mfaToken;
+    const result = await AuthService.loginMfa(codigo, lembreMe ?? false, mfaTokenCookie, userAgent(req), clientIp(req));
+
+    clearMfaTokenCookie(res);
+    setAccessTokenCookie(result.accessToken, res);
+    setRefreshTokenCookie(result.refreshToken, res, lembreMe);
+
+    return success(res, { message: 'Autenticado com MFA.' });
   }
 }

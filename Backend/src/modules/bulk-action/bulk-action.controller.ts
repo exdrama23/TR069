@@ -1,69 +1,31 @@
-import { Request, Response } from 'express';
-import BulkAction from '../../shared/models/BulkAction';
-import AuditLog from '../../shared/models/AuditLog';
-import logger from '../../core/logger/logger';
+import type { Request, Response } from 'express';
+import { BulkActionService } from './bulk-action.service';
 import { qs } from '../../core/utils/query';
+import { success, created } from '../../core/utils/response';
+import { Auth, Validate } from '../../core/middleware/routeConfig';
+import { ValidationError } from '../../core/utils/errorClasses';
+import { createBulkActionSchema } from './dto/bulk-action.schema';
+import { AuthRequest } from '../../core/middleware/types';
 
 export class BulkActionController {
-  public static async create(req: Request, res: Response) {
-    try {
-      const { name, description, type, devicesCount, start, end, payload, deviceIds } = req.body;
-      
-      if (!name || !type) {
-        return res.status(400).json({ error: 'Nome e tipo da ação são obrigatórios' });
-      }
-
-      const newAction = new BulkAction({
-        name,
-        description,
-        type,
-        devicesCount: devicesCount || 0,
-        start: start || '',
-        end: end || '',
-        payload: payload || '',
-        status: 'Programado',
-        deviceIds: deviceIds || []
-      });
-
-      const savedAction = await newAction.save();
-
-      await AuditLog.create({
-        deviceId: 'system',
-        serialNumber: 'BULK',
-        action: 'Create Bulk Action',
-        details: `Ação em massa "${name}" agendada para ${devicesCount || 0} dispositivos.`,
-        user: (req as any).user?.email || 'unknown',
-        timestamp: new Date(),
-      });
-
-      res.status(201).json(savedAction);
-    } catch (error: any) {
-      logger.error({ error }, 'Error creating bulk action');
-      const message = error?.errors 
-        ? Object.values(error.errors).map((e: any) => e.message).join(', ')
-        : error?.message || 'Erro ao criar ação em massa';
-      res.status(500).json({ error: message });
-    }
+  @Auth()
+  @Validate(createBulkActionSchema, 'body')
+  static async create(req: Request, res: Response) {
+    const action = await BulkActionService.create(req.body, (req as AuthRequest).user?.email || 'unknown');
+    return created(res, action);
   }
 
-  public static async list(req: Request, res: Response) {
-    try {
-      const actions = await BulkAction.find().sort({ createdAt: -1 });
-      res.json(actions);
-    } catch {
-      logger.error({ error }, 'Error listing bulk actions');
-      res.status(500).json({ error: 'Failed to fetch bulk actions' });
-    }
+  @Auth()
+  static async list(req: Request, res: Response) {
+    const actions = await BulkActionService.list();
+    return success(res, actions);
   }
 
-  public static async delete(req: Request, res: Response) {
-    try {
-      const id = qs(req.params.id);
-      if (!id) return res.status(400).json({ error: 'ID is required' });
-      await BulkAction.findByIdAndDelete(id);
-      res.json({ message: 'Bulk action deleted' });
-    } catch {
-      res.status(500).json({ error: 'Failed to delete bulk action' });
-    }
+  @Auth()
+  static async delete(req: Request, res: Response) {
+    const id = qs(req.params.id);
+    if (!id) throw new ValidationError('ID is required');
+    await BulkActionService.delete(id);
+    return success(res, { message: 'Bulk action deleted' });
   }
 }

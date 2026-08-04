@@ -1,11 +1,14 @@
-import { Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import axios from 'axios';
-import { env } from '../../core/config/env';
-import { metricsPool as pool } from '../../core/config/pg';
+import { env } from '../../config/env.config';
+import logger from '../../core/logger/logger';
+import { metricsPool as pool } from '../../infra/database/pg';
+import { success } from '../../core/utils/response';
+import { Auth } from '../../core/middleware/routeConfig';
+import { ValidationError } from '../../core/utils/errorClasses';
 
-class MonitoringController {
-  // ... métodos existentes
-
+export class MonitoringController {
+  @Auth()
   static async getIntegrationsHealth(req: Request, res: Response) {
     const checkStatus = async (url: string) => {
       try {
@@ -16,128 +19,97 @@ class MonitoringController {
       }
     };
 
-    try {
-      const [genie, ixc, zabbix] = await Promise.all([
-        checkStatus(env.GENIEACS_URL),
-        checkStatus(env.IXC_URL),
-        env.ZABBIX_URL ? checkStatus(env.ZABBIX_URL) : Promise.resolve('N/A')
-      ]);
+    const [genie, ixc, zabbix] = await Promise.all([
+      checkStatus(env.GENIEACS_URL),
+      checkStatus(env.IXC_URL),
+      env.ZABBIX_URL ? checkStatus(env.ZABBIX_URL) : Promise.resolve('N/A'),
+    ]);
 
-      res.json([
-        { name: 'GenieACS', status: genie },
-        { name: 'IXC Soft', status: ixc },
-        { name: 'Zabbix', status: zabbix }
-      ]);
-    } catch {
-      res.status(500).json({ error: 'Failed to check integrations health' });
-    }
+    return success(res, [
+      { name: 'GenieACS', status: genie },
+      { name: 'IXC Soft', status: ixc },
+      { name: 'Zabbix', status: zabbix },
+    ]);
   }
 
+  @Auth()
   static async getHistory(req: Request, res: Response) {
+    const { serialNumber } = req.params;
+    const { interval = '1 hour', range } = req.query;
+
+    if (!serialNumber) throw new ValidationError('Número de série é obrigatório');
+
+    const validInterval = typeof interval === 'string' && /^\d+\s+(hour|hours|day|days)$/.test(interval)
+      ? interval : '1 hour';
+    const validRange = typeof range === 'string' && /^\d+\s+(hour|hours|day|days)$/.test(range)
+      ? range : '24 hours';
+    
+    // Parse interval to PostgreSQL format: "1 hour" -> "1 hour", "24 hours" -> "24 hours"
+    const intervalParts = validRange.trim().split(/\s+/);
+    const intervalValue = parseInt(intervalParts[0] || '24', 10);
+    const intervalUnit = (intervalParts[1] || 'hours').replace(/s$/, ''); // Remove plural 's'
+    const pgInterval = `${intervalValue} ${intervalUnit}`;
+
+    const querySimulated = `SELECT 
+        time_bucket($2, time) AS bucket,
+        AVG(latency_ms) as latency,
+        AVG(packet_loss_pct) as packet_loss,
+        AVG(rx_signal_dbm) as rx_signal,
+        BOOL_OR(simulated) as has_simulated
+     FROM device_metrics
+     WHERE serial_number = $1
+     AND time > NOW() - $3::interval
+     GROUP BY bucket
+     ORDER BY bucket ASC`;
+
+    const queryBase = `SELECT 
+        time_bucket($2, time) AS bucket,
+        AVG(latency_ms) as latency,
+        AVG(packet_loss_pct) as packet_loss,
+        AVG(rx_signal_dbm) as rx_signal
+     FROM device_metrics
+     WHERE serial_number = $1
+     AND time > NOW() - $3::interval
+     GROUP BY bucket
+     ORDER BY bucket ASC`;
+
+    let result;
     try {
-      const { serialNumber } = req.params;
-      const { interval = '1 hour', range } = req.query;
-
-      if (!serialNumber) {
-        return res.status(400).json({ error: 'Número de série é obrigatório' });
+      result = await pool.query(querySimulated, [serialNumber, validInterval, pgInterval]);
+    } catch (err: any) {
+      if (err.code === '42703') {
+        result = await pool.query(queryBase, [serialNumber, validInterval, pgInterval]);
+      } else {
+        throw err;
       }
-
-      const validInterval = typeof interval === 'string' && /^\d+\s+(hour|hours|day|days)$/.test(interval)
-        ? interval : '1 hour';
-      const validRange = typeof range === 'string' && /^\d+\s+(hour|hours|day|days)$/.test(range)
-        ? range : '24 hours';
-      const rangeClause = `INTERVAL '${validRange.replace(/'/g, '')}'`;
-
-      const querySimulated = `SELECT 
-          time_bucket($2, time) AS bucket,
-          AVG(latency_ms) as latency,
-          AVG(packet_loss_pct) as packet_loss,
-          AVG(rx_signal_dbm) as rx_signal,
-          BOOL_OR(simulated) as has_simulated
-       FROM device_metrics
-       WHERE serial_number = $1
-       AND time > NOW() - ${rangeClause}
-       GROUP BY bucket
-       ORDER BY bucket ASC`;
-
-      const queryBase = `SELECT 
-          time_bucket($2, time) AS bucket,
-          AVG(latency_ms) as latency,
-          AVG(packet_loss_pct) as packet_loss,
-          AVG(rx_signal_dbm) as rx_signal
-       FROM device_metrics
-       WHERE serial_number = $1
-       AND time > NOW() - ${rangeClause}
-       GROUP BY bucket
-       ORDER BY bucket ASC`;
-
-      let result;
-      try {
-        result = await pool.query(querySimulated, [serialNumber, validInterval]);
-      } catch (err: any) {
-        if (err.code === '42703') {
-          result = await pool.query(queryBase, [serialNumber, validInterval]);
-        } else {
-          throw err;
-        }
-      }
-
-      const rows = result.rows.map((row: any) => ({ ...row, has_simulated: row.has_simulated ?? false }));
-      res.json(rows);
-    } catch {
-      console.error('MonitoringController [getHistory]:', error);
-      if (env.NODE_ENV === 'development') {
-        const mockData = [];
-        const now = new Date();
-        for (let i = 24; i > 0; i--) {
-          mockData.push({
-            bucket: new Date(now.getTime() - i * 3600000).toISOString(),
-            latency: Math.random() * 40 + 10,
-            packet_loss: Math.random() * 3,
-            rx_signal: -(Math.random() * 8 + 14),
-            has_simulated: i > 20,
-          });
-        }
-        return res.json(mockData);
-      }
-      res.status(500).json({ error: 'Falha ao buscar histórico de métricas' });
     }
+
+    const rows = result.rows.map((row: any) => ({ ...row, has_simulated: row.has_simulated ?? false }));
+    return success(res, rows);
   }
 
-  
+  @Auth()
   static async getActiveAlerts(req: Request, res: Response) {
-    try {
-      const result = await pool.query(
-        `SELECT * FROM alerts WHERE resolved = FALSE ORDER BY time DESC LIMIT 50`
-      );
-      res.json(result.rows);
-    } catch {
-      console.error('MonitoringController [getActiveAlerts]:', error);
-      res.status(500).json({ error: 'Failed to fetch active alerts' });
-    }
+    const result = await pool.query(
+      'SELECT * FROM alerts WHERE resolved = FALSE ORDER BY time DESC LIMIT 50'
+    );
+    return success(res, result.rows);
   }
 
-  
+  @Auth()
   static async getSummary(req: Request, res: Response) {
-    try {
-      const result = await pool.query(`
-        SELECT 
-          COUNT(*) as total_devices,
-          COUNT(*) FILTER (WHERE status = 'Online') as online_count,
-          COUNT(*) FILTER (WHERE status = 'Warning') as warning_count,
-          COUNT(*) FILTER (WHERE status = 'Offline') as offline_count
-        FROM (
-          SELECT DISTINCT ON (serial_number) status 
-          FROM device_metrics 
-          ORDER BY serial_number, time DESC
-        ) sub
-      `);
-      res.json(result.rows[0]);
-    } catch {
-      console.error('MonitoringController [getSummary]:', error);
-      res.status(500).json({ error: 'Failed to fetch dashboard summary' });
-    }
+    const result = await pool.query(`
+      SELECT 
+        COUNT(*) as total_devices,
+        COUNT(*) FILTER (WHERE status = 'Online') as online_count,
+        COUNT(*) FILTER (WHERE status = 'Warning') as warning_count,
+        COUNT(*) FILTER (WHERE status = 'Offline') as offline_count
+      FROM (
+        SELECT DISTINCT ON (serial_number) status 
+        FROM device_metrics 
+        ORDER BY serial_number, time DESC
+      ) sub
+    `);
+    return success(res, result.rows[0]);
   }
 }
-
-export default MonitoringController;

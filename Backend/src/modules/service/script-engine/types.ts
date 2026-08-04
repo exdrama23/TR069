@@ -1,6 +1,5 @@
-export type ScriptLanguage = 'javascript' | 'python' | 'go';
-
-export const SUPPORTED_LANGUAGES: ScriptLanguage[] = ['javascript', 'python', 'go'];
+export const SUPPORTED_LANGUAGES = ['javascript', 'python', 'go'] as const;
+export type ScriptLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 export const LANGUAGE_LABELS: Record<ScriptLanguage, string> = {
   javascript: 'JavaScript',
   python: 'Python',

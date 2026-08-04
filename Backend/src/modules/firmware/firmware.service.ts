@@ -1,6 +1,8 @@
-import Firmware, { IFirmware } from '../../shared/models/Firmware';
+import Firmware, { IFirmware } from './firmware.model';
 import GenieAcsService from '../../integrations/genieacs/genieacs.service';
+import AuditLog from '../audit/audit.model';
 import logger from '../../core/logger/logger';
+import { NotFoundError, ValidationError } from '../../core/utils/errorClasses';
 
 export class FirmwareService {
   static async registerFirmware(data: Partial<IFirmware>) {
@@ -10,28 +12,65 @@ export class FirmwareService {
   }
 
   static async getFirmwareById(id: string) {
-    return Firmware.findById(id);
+    const firmware = await Firmware.findById(id);
+    if (!firmware) throw new NotFoundError('Firmware');
+    return firmware;
+  }
+
+  static async list() {
+    return Firmware.find().sort({ createdAt: -1 });
+  }
+
+  static async uploadMetadata(
+    vendor: string,
+    productClass: string,
+    hardwareVersion: string,
+    softwareVersion: string,
+    md5Checksum: string,
+    file: Express.Multer.File,
+    uploadedBy: string,
+  ) {
+    const firmware = await Firmware.create({
+      vendor,
+      productClass,
+      hardwareVersion,
+      softwareVersion,
+      md5Checksum,
+      fileUrl: file.path,
+      fileName: file.filename,
+      fileSize: file.size,
+      uploadedBy,
+    });
+
+    await AuditLog.create({
+      deviceId: 'system',
+      serialNumber: 'FW-UPLOAD',
+      action: 'Firmware Uploaded',
+      details: `Novo firmware registrado: ${String(firmware._id)}. Vendor: ${vendor}, Versão: ${softwareVersion}`,
+      user: uploadedBy,
+      timestamp: new Date(),
+    });
+
+    return firmware;
   }
 
   static async validateUpgrade(deviceId: string, firmwareId: string) {
-    const firmware = await this.getFirmwareById(firmwareId);
-    if (!firmware) throw new Error('Firmware not found');
+    const firmware = await Firmware.findById(firmwareId);
+    if (!firmware) throw new NotFoundError('Firmware');
 
     const device = await GenieAcsService.getDeviceSummary(deviceId);
-    if (!device) throw new Error('Device not found in ACS');
+    if (!device) throw new NotFoundError('Dispositivo no ACS');
 
-    // Validação de Segurança Anti-Brick
     const deviceVendor = device.DeviceID?.Manufacturer;
     const deviceProductClass = device.DeviceID?.ProductClass;
-    
-    // Simplificando comparação de vendor (muitas vezes vem como 'ZTE Corporation')
+
     const isVendorMatch = deviceVendor?.toLowerCase().includes(firmware.vendor.toLowerCase());
     const isProductMatch = deviceProductClass === firmware.productClass;
 
     if (!isVendorMatch || !isProductMatch) {
       const errorMsg = `Incompatibilidade: Firmware ${firmware.vendor}/${firmware.productClass} vs Dispositivo ${deviceVendor}/${deviceProductClass}`;
       logger.warn({ deviceId, firmwareId, errorMsg }, 'Validation Failed');
-      throw new Error(errorMsg);
+      throw new ValidationError(errorMsg);
     }
 
     return { device, firmware };

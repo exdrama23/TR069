@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import User from './shared/models/User';
-import AccessLevel from './shared/models/AccessLevel';
+import User from './modules/user/user.model';
+import AccessLevel from './modules/auth/auth.model';
 import logger from './core/logger/logger';
 
 dotenv.config();

@@ -1,4 +1,4 @@
-import AuditLog from '../shared/models/AuditLog';
+import AuditLog from '../modules/audit/audit.model';
 import logger from '../core/logger/logger';
 
 const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;

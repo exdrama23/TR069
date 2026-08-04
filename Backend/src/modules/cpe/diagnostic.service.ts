@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import GenieAcsService from '../../integrations/genieacs/genieacs.service';
-import AuditLog from '../../shared/models/AuditLog';
+import AuditLog from '../audit/audit.model';
 import { qs } from '../../core/utils/query';
 
 export class DiagnosticService {

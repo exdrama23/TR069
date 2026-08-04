@@ -1,8 +1,8 @@
-import ProvisioningPreset from '../../shared/models/ProvisioningPreset';
+import ProvisioningPreset from './provisioning.model';
 import GenieAcsService from '../../integrations/genieacs/genieacs.service';
 import IxcService from '../../integrations/ixc/ixc.service';
 import { TemplateService } from '../template/template.service';
-import AuditLog from '../../shared/models/AuditLog';
+import AuditLog from '../audit/audit.model';
 import logger from '../../core/logger/logger';
 
 export class ProvisioningService {
@@ -39,6 +39,22 @@ export class ProvisioningService {
       preconditionParts.join(' AND '),
       configurations
     );
+  }
+
+  /**
+   * Deleta um Preset e remove do GenieACS
+   */
+  static async deletePreset(presetId: string) {
+    const preset = await ProvisioningPreset.findById(presetId);
+    if (!preset) throw new Error('Preset não encontrado');
+
+    // Remover do GenieACS
+    await GenieAcsService.deletePreset(preset.name);
+
+    // Remover do MongoDB
+    await ProvisioningPreset.findByIdAndDelete(presetId);
+
+    return true;
   }
 
   /**

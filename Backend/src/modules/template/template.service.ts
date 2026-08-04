@@ -1,11 +1,12 @@
-import CpeTemplate from '../../shared/models/CpeTemplate';
+import CpeTemplate from './template.model';
 import logger from '../../core/logger/logger';
+import type { CreateTemplateInput, UpdateTemplateInput } from './dto/template.schema';
 
 export class TemplateService {
   /**
    * Constrói a configuração final substituindo as variáveis dinâmicas
    */
-  static async buildConfig(templateId: string, dynamicVariables: Record<string, any>) {
+  static async buildConfig(templateId: string, dynamicVariables: Record<string, unknown>) {
     const template = await CpeTemplate.findById(templateId);
     if (!template) {
       throw new Error('Template não encontrado');
@@ -38,8 +39,8 @@ export class TemplateService {
     };
   }
 
-  static async createTemplate(data: any) {
-    const template = new CpeTemplate(data);
+  static async createTemplate(data: CreateTemplateInput) {
+    const template = new CpeTemplate(data as Record<string, unknown>);
     return await template.save();
   }
 
@@ -47,8 +48,8 @@ export class TemplateService {
     return await CpeTemplate.find().sort({ name: 1 });
   }
 
-  static async updateTemplate(id: string, data: any) {
-    return await CpeTemplate.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+  static async updateTemplate(id: string, data: UpdateTemplateInput) {
+    return await CpeTemplate.findByIdAndUpdate(id, data as Record<string, unknown>, { new: true, runValidators: true });
   }
 
   static async deleteTemplate(id: string) {

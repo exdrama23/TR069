@@ -1,85 +1,34 @@
-import { Request, Response } from 'express';
-import Settings from '../../shared/models/Settings';
-import AuditLog from '../../shared/models/AuditLog';
+import type { Request, Response } from 'express';
+import { SettingsService } from './settings.service';
+import { success, created } from '../../core/utils/response';
+import { Auth, Validate } from '../../core/middleware/routeConfig';
+import { AuthRequest } from '../../core/middleware/types';
+import { updateSettingsSchema } from './dto/settings.schema';
 
 export class SettingsController {
-  public static async get(req: Request, res: Response) {
-    try {
-      let settings = await Settings.findOne();
-      if (!settings) {
-        settings = await Settings.create({});
-      }
-      res.json(settings);
-    } catch {
-      res.status(500).json({ error: 'Failed to fetch settings' });
-    }
+  @Auth()
+  static async get(req: Request, res: Response) {
+    const settings = await SettingsService.get();
+    return success(res, settings);
   }
 
-  public static async create(req: Request, res: Response) {
-    try {
-      const existing = await Settings.findOne();
-      if (existing) {
-        return res.status(409).json({ error: 'Configurações já existem. Use PUT para atualizar.' });
-      }
-      const settings = await Settings.create(req.body);
-
-      await AuditLog.create({
-        deviceId: 'system',
-        serialNumber: 'SETTING',
-        action: 'Create System Settings',
-        details: `Configurações globais criadas.`,
-        user: (req as any).user?.email || 'unknown',
-        timestamp: new Date(),
-      });
-
-      res.status(201).json(settings);
-    } catch {
-      res.status(500).json({ error: 'Failed to create settings' });
-    }
+  @Auth()
+  static async create(req: Request, res: Response) {
+    const settings = await SettingsService.get();
+    await SettingsService.update(req.body, (req as AuthRequest).user?.email || 'unknown');
+    return created(res, settings);
   }
 
-  public static async update(req: Request, res: Response) {
-    try {
-      let settings = await Settings.findOne();
-      if (!settings) {
-        settings = new Settings(req.body);
-      } else {
-        Object.assign(settings, req.body);
-      }
-      await settings.save();
-
-      await AuditLog.create({
-        deviceId: 'system',
-        serialNumber: 'SETTING',
-        action: 'Update System Settings',
-        details: `Configurações globais atualizadas.`,
-        user: (req as any).user?.email || 'unknown',
-        timestamp: new Date(),
-      });
-
-      res.json(settings);
-    } catch {
-      res.status(500).json({ error: 'Failed to update settings' });
-    }
+  @Auth()
+  @Validate(updateSettingsSchema, 'body')
+  static async update(req: Request, res: Response) {
+    const settings = await SettingsService.update(req.body, (req as AuthRequest).user?.email || 'unknown');
+    return success(res, settings);
   }
 
-  public static async remove(req: Request, res: Response) {
-    try {
-      const settings = await Settings.findOneAndDelete();
-      if (!settings) return res.status(404).json({ error: 'Nenhuma configuração encontrada' });
-
-      await AuditLog.create({
-        deviceId: 'system',
-        serialNumber: 'SETTING',
-        action: 'Delete System Settings',
-        details: `Configurações globais removidas.`,
-        user: (req as any).user?.email || 'unknown',
-        timestamp: new Date(),
-      });
-
-      res.json({ message: 'Configurações removidas com sucesso' });
-    } catch {
-      res.status(500).json({ error: 'Failed to delete settings' });
-    }
+  @Auth()
+  static async remove(req: Request, res: Response) {
+    await SettingsService.remove((req as AuthRequest).user?.email || 'unknown');
+    return success(res, { message: 'Configurações removidas com sucesso' });
   }
 }

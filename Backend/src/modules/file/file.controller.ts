@@ -1,44 +1,27 @@
-import { Request, Response } from 'express';
-import FileMetadata from '../../shared/models/FileMetadata';
-import AuditLog from '../../shared/models/AuditLog';
+import type { Request, Response } from 'express';
+import { FileService } from './file.service';
+import { success, created } from '../../core/utils/response';
+import { Auth, Validate } from '../../core/middleware/routeConfig';
+import { AuthRequest } from '../../core/middleware/types';
+import { createFileSchema } from './dto/file.schema';
 
 export class FileController {
-  public static async create(req: Request, res: Response) {
-    try {
-      const file = new FileMetadata(req.body);
-      await file.save();
-      
-      await AuditLog.create({
-        deviceId: 'system',
-        serialNumber: 'FILE',
-        action: 'Upload File Metadata',
-        details: `Arquivo "${file.name}" (${file.type}) registrado.`,
-        user: (req as any).user?.email || 'unknown',
-        timestamp: new Date(),
-      });
-
-      res.status(201).json(file);
-    } catch {
-      res.status(500).json({ error: 'Failed to register file' });
-    }
+  @Auth()
+  @Validate(createFileSchema, 'body')
+  static async create(req: Request, res: Response) {
+    const file = await FileService.create(req.body, (req as AuthRequest).user?.email || 'unknown');
+    return created(res, file);
   }
 
-  public static async list(req: Request, res: Response) {
-    try {
-      const files = await FileMetadata.find().sort({ createdAt: -1 });
-      res.json(files);
-    } catch {
-      res.status(500).json({ error: 'Failed to fetch files' });
-    }
+  @Auth()
+  static async list(req: Request, res: Response) {
+    const files = await FileService.list();
+    return success(res, files);
   }
 
-  public static async delete(req: Request, res: Response) {
-    try {
-      const { id } = req.params;
-      await FileMetadata.findByIdAndDelete(id);
-      res.status(204).send();
-    } catch {
-      res.status(500).json({ error: 'Failed to delete file' });
-    }
+  @Auth()
+  static async delete(req: Request, res: Response) {
+    await FileService.delete(req.params.id as string);
+    return success(res, { message: 'File deleted' });
   }
 }

@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import GenieAcsService from '../../integrations/genieacs/genieacs.service';
-import Cpe from '../../shared/models/Cpe';
+import Cpe from './models/cpe.model';
 import { qs } from '../../core/utils/query';
 
 export class LocationService {

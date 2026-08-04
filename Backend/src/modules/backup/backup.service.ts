@@ -1,7 +1,8 @@
-import CpeBackup from '../../shared/models/CpeBackup';
+import CpeBackup from './backup.model';
 import GenieAcsService from '../../integrations/genieacs/genieacs.service';
-import AuditLog from '../../shared/models/AuditLog';
+import AuditLog from '../audit/audit.model';
 import logger from '../../core/logger/logger';
+import { NotFoundError, ValidationError } from '../../core/utils/errorClasses';
 import path from 'path';
 import fs from 'fs/promises';
 
@@ -13,7 +14,7 @@ export class BackupService {
    */
   static async requestBackup(deviceId: string, userId: string, triggerType: 'MANUAL' | 'SCHEDULED' = 'MANUAL') {
     const device = await GenieAcsService.getDeviceSummary(deviceId);
-    if (!device) throw new Error('CPE não encontrada');
+    if (!device) throw new NotFoundError('CPE');
 
     const serialNumber = device.DeviceID?.SerialNumber || 'UNKNOWN';
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -24,7 +25,7 @@ export class BackupService {
       deviceId,
       serialNumber,
       fileName,
-      fileUrl: `PENDING_SYNC`, // Será atualizado pelo Sync Service
+      fileUrl: `PENDING_SYNC`,
       triggerType,
       status: 'PENDING',
       requestedBy: userId,
@@ -88,7 +89,7 @@ export class BackupService {
    */
   static async getSecureDownloadUrl(backupId: string) {
     const backup = await CpeBackup.findById(backupId);
-    if (!backup || backup.status !== 'COMPLETED') throw new Error('Backup não disponível');
+    if (!backup || backup.status !== 'COMPLETED') throw new NotFoundError('Backup');
 
     return backup.fileUrl;
   }
@@ -98,7 +99,7 @@ export class BackupService {
    */
   static async restoreBackup(backupId: string, userId: string) {
     const backup = await CpeBackup.findById(backupId);
-    if (!backup || backup.status !== 'COMPLETED') throw new Error('Backup não encontrado ou incompleto');
+    if (!backup || backup.status !== 'COMPLETED') throw new NotFoundError('Backup');
 
     logger.info({ deviceId: backup.deviceId, backupId }, 'Iniciando restauração de backup');
     const result = await GenieAcsService.restoreBackup(

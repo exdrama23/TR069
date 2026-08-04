@@ -1,79 +1,66 @@
-import { Request, Response } from 'express';
-import { z } from 'zod';
+import type { Request, Response } from 'express';
 import { BackupService } from './backup.service';
-import { massBackupQueue } from '../../queues/massBackupQueue';
+import { massBackupQueue } from './queues/backup.queue';
 import { qs } from '../../core/utils/query';
-
-const requestBackupSchema = z.object({
-  deviceId: z.string().min(1),
-});
-
-const massBackupSchema = z.object({
-  deviceIds: z.array(z.string()).min(1),
-});
+import { success, created } from '../../core/utils/response';
+import { Auth, RateLimit, Validate } from '../../core/middleware/routeConfig';
+import { ValidationError } from '../../core/utils/errorClasses';
+import { requestBackupSchema, massBackupSchema } from './dto/backup.schema';
+import type { MassBackupInput } from './dto/backup.schema';
+import { AuthRequest } from '../../core/middleware/types';
 
 export class BackupController {
-  public static async request(req: Request, res: Response) {
-    try {
-      const { deviceId } = requestBackupSchema.parse(req.body);
-      const backup = await BackupService.requestBackup(deviceId, 'admin');
-      res.status(202).json(backup);
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
+  @Auth()
+  @RateLimit({ windowMs: 1 * 60 * 1000, max: 5, message: 'Muitas operações de backup. Limite: 5/minuto.' })
+  @Validate(requestBackupSchema, 'body')
+  static async request(req: Request, res: Response) {
+    const { deviceId } = req.body as { deviceId: string };
+    const backup = await BackupService.requestBackup(deviceId, 'admin');
+    return created(res, backup);
   }
 
-  public static async massBackup(req: Request, res: Response) {
-    try {
-      const { deviceIds } = massBackupSchema.parse(req.body);
-      
-      const jobs = deviceIds.map(deviceId => ({
-        name: 'mass-backup',
-        data: { deviceId, requestedBy: 'admin' },
-        opts: {
-          jobId: `mass-bw-${deviceId}-${Date.now()}`,
-          removeOnComplete: true,
-        }
-      }));
+  @Auth()
+  @RateLimit({ windowMs: 1 * 60 * 1000, max: 5, message: 'Muitas operações de backup. Limite: 5/minuto.' })
+  @Validate(massBackupSchema, 'body')
+  static async massBackup(req: Request, res: Response) {
+    const { deviceIds } = req.body as MassBackupInput;
 
-      await massBackupQueue.addBulk(jobs);
-      
-      res.json({ message: 'Backup massivo enfileirado', count: deviceIds.length });
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
+    const jobs = deviceIds.map((deviceId: string) => ({
+      name: 'mass-backup',
+      data: { deviceId, requestedBy: 'admin' },
+      opts: {
+        jobId: `mass-bw-${deviceId}-${Date.now()}`,
+        removeOnComplete: true,
+      },
+    }));
+
+    await massBackupQueue.addBulk(jobs);
+
+    return success(res, { message: 'Backup massivo enfileirado', count: deviceIds.length });
   }
 
-  public static async getDownloadUrl(req: Request, res: Response) {
-    try {
-      const id = qs(req.params.id);
-      if (!id) return res.status(400).json({ error: 'ID é obrigatório' });
-      const url = await BackupService.getSecureDownloadUrl(id);
-      res.json({ url });
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
+  @Auth()
+  static async getDownloadUrl(req: Request, res: Response) {
+    const id = qs(req.params.id);
+    if (!id) throw new ValidationError('ID é obrigatório');
+    const url = await BackupService.getSecureDownloadUrl(id);
+    return success(res, { url });
   }
 
-  public static async restore(req: Request, res: Response) {
-    try {
-      const id = qs(req.params.id);
-      if (!id) return res.status(400).json({ error: 'ID é obrigatório' });
-      const result = await BackupService.restoreBackup(id, (req as any).user?.email || 'unknown');
-      res.json({ message: 'Restauração iniciada', details: result });
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
+  @Auth()
+  @RateLimit({ windowMs: 1 * 60 * 1000, max: 5, message: 'Muitas operações de backup. Limite: 5/minuto.' })
+  static async restore(req: Request, res: Response) {
+    const id = qs(req.params.id);
+    if (!id) throw new ValidationError('ID é obrigatório');
+    const result = await BackupService.restoreBackup(id, (req as AuthRequest).user?.email || 'unknown');
+    return success(res, { message: 'Restauração iniciada', details: result });
   }
 
-  public static async list(req: Request, res: Response) {
-    try {
-      const deviceId = qs(req.params.deviceId);
-      if (!deviceId) return res.status(400).json({ error: 'deviceId é obrigatório' });
-      const backups = await BackupService.listBackupsByDevice(deviceId);
-      res.json(backups);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
+  @Auth()
+  static async list(req: Request, res: Response) {
+    const deviceId = qs(req.params.deviceId);
+    if (!deviceId) throw new ValidationError('deviceId é obrigatório');
+    const backups = await BackupService.listBackupsByDevice(deviceId);
+    return success(res, backups);
   }
 }

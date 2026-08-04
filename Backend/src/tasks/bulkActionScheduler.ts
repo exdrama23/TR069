@@ -1,5 +1,5 @@
-import BulkAction from '../shared/models/BulkAction';
-import { bulkActionQueue } from '../queues/bulkActionQueue';
+import BulkAction from '../modules/bulk-action/bulk-action.model';
+import { bulkActionQueue } from '../modules/bulk-action/queues/bulk-action.queue';
 import logger from '../core/logger/logger';
 
 const BULK_ACTION_INTERVAL_MS = 30 * 1000;

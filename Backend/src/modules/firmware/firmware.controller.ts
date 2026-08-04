@@ -1,125 +1,81 @@
-import { Request, Response } from 'express';
-import { z } from 'zod';
+import type { Request, Response } from 'express';
 import { FirmwareService } from './firmware.service';
-import { firmwareUpdateQueue } from '../../queues/firmwareQueue';
-import AuditLog from '../../shared/models/AuditLog';
-import Firmware from '../../shared/models/Firmware';
-import logger from '../../core/logger/logger';
-
-const bulkUpdateSchema = z.object({
-  firmwareId: z.string().uuid().or(z.string().length(24)), // Suporta UUID ou MongoDB ObjectId
-  deviceIds: z.array(z.string()).min(1),
-});
-
-const uploadSchema = z.object({
-  vendor: z.string(),
-  productClass: z.string(),
-  hardwareVersion: z.string(),
-  softwareVersion: z.string(),
-  md5Checksum: z.string(),
-});
-
-type BulkUpdateRequest = {
-  firmwareId: string;
-  deviceIds: string[];
-};
+import { firmwareUpdateQueue } from './queues/firmware.queue';
+import AuditLog from '../audit/audit.model';
+import { success, created } from '../../core/utils/response';
+import { Auth, RateLimit, Validate } from '../../core/middleware/routeConfig';
+import { ValidationError } from '../../core/utils/errorClasses';
+import { firmwareUploadSchema, bulkFirmwareUpdateSchema } from './dto/firmware.schema';
+import type { BulkFirmwareUpdateInput } from './dto/firmware.schema';
+import { AuthRequest } from '../../core/middleware/types';
 
 export class FirmwareController {
-  // 1. Registro de Novo Firmware (Metadados após upload S3)
-  public static async uploadMetadata(req: Request, res: Response) {
-    try {
-      const file = (req as any).file as Express.Multer.File | undefined;
-      if (!file) {
-        return res.status(400).json({ error: 'No file uploaded' });
-      }
+  @Auth()
+  @RateLimit({ windowMs: 5 * 60 * 1000, max: 3, message: 'Muitas operações de firmware. Limite: 3/5min.' })
+  @Validate(firmwareUploadSchema, 'body')
+  static async uploadMetadata(req: Request, res: Response) {
+    const file = (req as any).file as Express.Multer.File | undefined;
+    if (!file) throw new ValidationError('No file uploaded');
 
-      const { vendor, productClass, hardwareVersion, softwareVersion, md5Checksum } = uploadSchema.parse(req.body);
-      
-      const uploadedBy: string = (req.body.uploadedBy as string | undefined) ?? 'admin';
+    const { vendor, productClass, hardwareVersion, softwareVersion, md5Checksum } = req.body as any;
+    const uploadedBy: string = (req.body.uploadedBy as string | undefined) ?? (req as AuthRequest).user?.email ?? 'admin';
 
-      const firmware = await Firmware.create({
-        vendor,
-        productClass,
-        hardwareVersion,
-        softwareVersion,
-        md5Checksum,
-        fileUrl: file.path,
-        fileName: file.filename,
-        fileSize: file.size,
-        uploadedBy,
-      });
+    const firmware = await FirmwareService.uploadMetadata(
+      vendor, productClass, hardwareVersion, softwareVersion, md5Checksum, file, uploadedBy,
+    );
 
-      await AuditLog.create({
-        deviceId: 'system',
-        serialNumber: 'FW-UPLOAD',
-        action: 'Firmware Uploaded',
-        details: `Novo firmware registrado: ${String(firmware._id)}. Vendor: ${vendor}, Versão: ${softwareVersion}`,
-        user: (req as any).user?.email || 'unknown',
-        timestamp: new Date(),
-      });
-
-      res.status(201).json({
-        message: 'Firmware metadata registered successfully',
-        firmwareId: firmware._id,
-      });
-    } catch (error: any) {
-      logger.error({ error: error.message }, 'Upload Metadata Failed');
-      res.status(400).json({ error: error.message });
-    }
+    return created(res, {
+      message: 'Firmware metadata registered successfully',
+      firmwareId: firmware._id,
+    });
   }
 
-  public static async list(req: Request, res: Response) {
-    try {
-      const firmwares = await Firmware.find().sort({ createdAt: -1 });
-      res.json(firmwares);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
+  @Auth()
+  static async list(req: Request, res: Response) {
+    const firmwares = await FirmwareService.list();
+    return success(res, firmwares);
   }
 
-  // 2. Disparo de Atualização em Massa
-  public static async bulkUpdate(req: Request, res: Response) {
-    try {
-      const { firmwareId, deviceIds } = bulkUpdateSchema.parse(req.body) as BulkUpdateRequest;
-      
-      if (deviceIds.length === 0) {
-        return res.status(400).json({ error: 'At least one device ID is required' });
+  @Auth()
+  @RateLimit({ windowMs: 5 * 60 * 1000, max: 3, message: 'Muitas operações de firmware. Limite: 3/5min.' })
+  @Validate(bulkFirmwareUpdateSchema, 'body')
+  static async bulkUpdate(req: Request, res: Response) {
+    const { firmwareId, deviceIds } = req.body as BulkFirmwareUpdateInput;
+
+    // Validar todos os dispositivos antes de enfileirar
+    const validationErrors: string[] = [];
+    for (const deviceId of deviceIds) {
+      try {
+        await FirmwareService.validateUpgrade(deviceId, firmwareId);
+      } catch (error: any) {
+        validationErrors.push(`${deviceId}: ${error.message}`);
       }
-
-      const firstDevice = deviceIds[0];
-      if (!firstDevice) {
-        return res.status(400).json({ error: 'Lista de dispositivos vazia' });
-      }
-      await FirmwareService.validateUpgrade(firstDevice, firmwareId);
-
-      // Enfileiramento Massivo
-      const jobs = deviceIds.map(deviceId => ({
-        name: 'firmware-upgrade',
-        data: { deviceId, firmwareId },
-        opts: {
-          jobId: `fw-${firmwareId}-${deviceId}`, 
-          removeOnComplete: true,
-        }
-      }));
-
-      await firmwareUpdateQueue.addBulk(jobs);
-
-      await AuditLog.create({
-        deviceId: 'system',
-        serialNumber: 'BULK-FW',
-        action: 'Bulk Firmware Upgrade Started',
-        details: `Disparada atualização para ${deviceIds.length} dispositivos. ID Firmware: ${firmwareId}`,
-        user: (req as any).user?.email || 'unknown',
-        timestamp: new Date(),
-      });
-
-      res.json({ 
-        message: 'Atualização em massa enfileirada com sucesso', 
-        count: deviceIds.length 
-      });
-    } catch (error: any) {
-      logger.error({ error: error.message }, 'Bulk Update Failed');
-      res.status(400).json({ error: error.message });
     }
+
+    if (validationErrors.length > 0) {
+      throw new ValidationError(`Falha na validação: ${validationErrors.join('; ')}`);
+    }
+
+    const jobs = deviceIds.map(deviceId => ({
+      name: 'firmware-upgrade',
+      data: { deviceId, firmwareId },
+      opts: {
+        jobId: `fw-${firmwareId}-${deviceId}`,
+        removeOnComplete: true,
+      },
+    }));
+
+    await firmwareUpdateQueue.addBulk(jobs);
+
+    await AuditLog.create({
+      deviceId: 'system',
+      serialNumber: 'BULK-FW',
+      action: 'Bulk Firmware Upgrade Started',
+      details: `Disparada atualização para ${deviceIds.length} dispositivos. ID Firmware: ${firmwareId}`,
+      user: (req as AuthRequest).user?.email || 'unknown',
+      timestamp: new Date(),
+    });
+
+    return success(res, { message: 'Atualização em massa enfileirada com sucesso', count: deviceIds.length });
   }
 }

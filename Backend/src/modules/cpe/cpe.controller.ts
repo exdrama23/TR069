@@ -1,166 +1,110 @@
-import { Request, Response } from 'express';
-import GenieAcsService from '../../integrations/genieacs/genieacs.service';
-import AuditLog from '../../shared/models/AuditLog';
-import { DeviceService } from './cpe.service';
+import type { Request, Response } from 'express';
+import { success, created } from '../../core/utils/response';
+import { Auth, RateLimit } from '../../core/middleware/routeConfig';
 import { qs } from '../../core/utils/query';
-import { taskSchedulerQueue } from '../../queues/scheduler';
+import { AuthRequest } from '../../core/middleware/types';
+import { DeviceService } from './cpe.service';
+import { CpeDeviceService } from './cpe-device.service';
 
-class CpeController {
+/**
+ * Thin controller — parses request, delegates to service, returns response.
+ * Business logic lives in DeviceService (CRUD) and CpeDeviceService (device ops).
+ */
+export class CpeController {
+  // ── CRUD ──────────────────────────────────────────────────────────────
+
+  @Auth()
   static async getAll(req: Request, res: Response) {
-    try {
-      await DeviceService.list(req, res);
-    } catch {
-      console.error('CpeController Error [getAll]:', error);
-      res.status(500).json({ error: 'Failed to fetch devices' });
-    }
+    const {
+      serialNumber, model, firmware, status,
+      ipAddress, pppoeUser, wanMac, productClass, hardwareVersion,
+    } = req.query as Record<string, string | undefined>;
+
+    const cpes = await DeviceService.list({
+      serialNumber, model, firmware, status,
+      ipAddress, pppoeUser, wanMac, productClass, hardwareVersion,
+    });
+
+    return success(res, cpes);
   }
 
+  @Auth()
   static async getById(req: Request, res: Response) {
-    try {
-      await DeviceService.getById(req, res);
-    } catch {
-      console.error('CpeController Error [getById]:', error);
-      res.status(500).json({ error: 'Failed to fetch device details' });
-    }
+    const id = qs(req.params.id);
+    const cpe = await DeviceService.getById(id);
+    return success(res, cpe);
   }
 
+  @Auth()
   static async create(req: Request, res: Response) {
-    try {
-      await DeviceService.create(req, res);
-    } catch (error: any) {
-      console.error('CpeController Error [create]:', error);
-      await AuditLog.create({
-        deviceId: 'manual-reg',
-        serialNumber: req.body?.serialNumber || 'unknown',
-        action: 'Add Device',
-        details: `Falha ao adicionar dispositivo: ${error.message}`,
-        user: (req as any).user?.email || 'unknown',
-        status: 'Falha',
-        timestamp: new Date()
-      }).catch(() => {});
-      res.status(500).json({
-        error: 'Falha ao criar dispositivo',
-        details: error.message
-      });
-    }
+    const { serialNumber, modelName, ipAddress, pppoeUser } = req.body;
+    const userEmail = (req as AuthRequest).user?.email || 'unknown';
+
+    const result = await DeviceService.create({
+      serialNumber, modelName, ipAddress, pppoeUser, userEmail,
+    });
+
+    return created(res, result);
   }
 
+  @Auth()
   static async update(req: Request, res: Response) {
-    try {
-      await DeviceService.update(req, res);
-    } catch {
-      res.status(500).json({ error: 'Failed to update device' });
-    }
+    const id = qs(req.params.id);
+    const result = await DeviceService.update(id, req.body, (req as AuthRequest).user?.email || 'unknown');
+    return success(res, result, 'Device updated successfully');
   }
 
+  @Auth()
   static async deleteCpe(req: Request, res: Response) {
-    try {
-      await DeviceService.delete(req, res);
-    } catch (error: any) {
-      res.status(500).json({ error: 'Failed to delete device', details: error.message });
-    }
+    const id = qs(req.params.id);
+    const result = await DeviceService.delete(id, (req as AuthRequest).user?.email || 'unknown');
+    return success(res, result, 'Device deleted');
   }
 
+  // ── Device Operations ─────────────────────────────────────────────────
+
+  @Auth()
+  @RateLimit({ windowMs: 1 * 60 * 1000, max: 10, message: 'Muitas ações neste dispositivo. Limite: 10/minuto.' })
   static async reboot(req: Request, res: Response) {
     const id = qs(req.params.id);
-    if (!id) return res.status(400).json({ error: 'Device ID is required' });
-    let serial = id;
-    try {
-      const summary = await GenieAcsService.getDeviceSummary(id);
-      if (!summary) return res.status(404).json({ error: 'Device not found' });
-      serial = summary.DeviceID?.SerialNumber || id;
-
-      const result = await GenieAcsService.createTask(id, { name: 'reboot' });
-
-      await AuditLog.create({
-        deviceId: id,
-        serialNumber: serial,
-        action: 'Reboot Device',
-        details: `Comando enviado (${result.detail})`,
-        user: (req as any).user?.email || 'admin',
-        status: 'Sucesso',
-        timestamp: new Date()
-      });
-
-      res.json({ message: `Comando de reboot enviado para ${serial}`, status: result.status, detail: result.detail });
-    } catch (error: any) {
-      console.error('CpeController Error [reboot]:', error.message);
-      res.status(500).json({ error: 'Falha ao enviar comando', details: error.message });
-    }
+    const userEmail = (req as AuthRequest).user?.email || 'admin';
+    const result = await CpeDeviceService.reboot(id, userEmail);
+    res.json(result);
   }
 
+  @Auth()
+  @RateLimit({ windowMs: 1 * 60 * 1000, max: 10, message: 'Muitas ações neste dispositivo. Limite: 10/minuto.' })
   static async sync(req: Request, res: Response) {
     const id = qs(req.params.id);
-    if (!id) return res.status(400).json({ error: 'Device ID is required' });
-    let serial = id;
-    try {
-      const summary = await GenieAcsService.getDeviceSummary(id);
-      if (!summary) return res.status(404).json({ error: 'Device not found' });
-      serial = summary.DeviceID?.SerialNumber || id;
-
-      const result = await GenieAcsService.createTask(id, { name: 'refreshObject', objectName: '' });
-
-      await AuditLog.create({
-        deviceId: id,
-        serialNumber: serial,
-        action: 'Sync Device',
-        details: `Sincronização solicitada (${result.detail})`,
-        user: (req as any).user?.email || 'admin',
-        status: 'Sucesso',
-        timestamp: new Date()
-      });
-
-      res.json({ message: `Tarefa de sincronização criada para ${serial}`, status: result.status });
-    } catch (error: any) {
-      console.error('CpeController Error [sync]:', error.message);
-      res.status(500).json({ error: 'Falha ao sincronizar dispositivo' });
-    }
+    const userEmail = (req as AuthRequest).user?.email || 'admin';
+    const result = await CpeDeviceService.sync(id, userEmail);
+    res.json(result);
   }
 
+  // ── Monitoring / Query ────────────────────────────────────────────────
+
+  @Auth()
   static async getHealth(req: Request, res: Response) {
-    try {
-      await DeviceService.getHealth(req, res);
-    } catch {
-      console.error('CpeController Error [getHealth]:', error);
-      res.status(500).json({ error: 'Failed to fetch device health' });
-    }
+    const id = qs(req.params.id);
+    const health = await DeviceService.getHealth(id);
+    return success(res, health);
   }
 
-  static async scheduleTask(req: Request, res: Response) {
-    try {
-      const { deviceId, action, time } = req.body;
-      const delay = new Date(time).getTime() - Date.now();
-
-      const job = await taskSchedulerQueue.add(`scheduled_${action}_${deviceId}`, {
-        deviceId,
-        action,
-        timestamp: time
-      }, { delay: Math.max(0, delay) });
-
-      await AuditLog.create({
-        deviceId,
-        serialNumber: 'Scheduled',
-        action: `Schedule ${action}`,
-        details: `Agendado para: ${new Date(time).toLocaleString()} (Job: ${job.id})`,
-        user: (req as any).user?.email || 'admin',
-        status: 'Sucesso',
-        timestamp: new Date()
-      });
-      res.json({ message: 'Tarefa agendada com sucesso', jobId: job.id });
-    } catch (error: any) {
-      res.status(500).json({ error: 'Falha ao agendar tarefa', details: error.message });
-    }
-  }
-
+  @Auth()
   static async getLogs(req: Request, res: Response) {
-    try {
-      const id = qs(req.params.id);
-      if (!id) return res.status(400).json({ error: 'Device ID is required' });
-      const logs = await GenieAcsService.getDeviceLogs(id);
-      res.json(logs);
-    } catch {
-      res.status(500).json({ error: 'Falha ao buscar logs do dispositivo' });
-    }
+    const id = qs(req.params.id);
+    const logs = await CpeDeviceService.getLogs(id);
+    res.json(logs);
+  }
+
+  // ── Scheduling ────────────────────────────────────────────────────────
+
+  @Auth()
+  static async scheduleTask(req: Request, res: Response) {
+    const { deviceId, action, time } = req.body;
+    const userEmail = (req as AuthRequest).user?.email || 'admin';
+    const result = await CpeDeviceService.scheduleTask({ deviceId, action, time, userEmail });
+    res.json(result);
   }
 }
 

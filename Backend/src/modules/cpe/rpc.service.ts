@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import GenieAcsService from '../../integrations/genieacs/genieacs.service';
-import AuditLog from '../../shared/models/AuditLog';
+import AuditLog from '../audit/audit.model';
 import { qs } from '../../core/utils/query';
 
 export class RpcService {

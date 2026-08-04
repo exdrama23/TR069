@@ -1,86 +1,44 @@
-import { Request, Response } from 'express';
-import User from '../../shared/models/User';
-import AccessLevel from '../../shared/models/AccessLevel';
-import AuditLog from '../../shared/models/AuditLog';
+import type { Request, Response } from 'express';
+import AccessLevel from '../auth/auth.model';
+import { UserService } from './user.service';
+import { success, created } from '../../core/utils/response';
+import { Auth, Validate } from '../../core/middleware/routeConfig';
+import { createUserSchema, updateUserSchema } from './dto/user.schema';
+import type { CreateUserInput, UpdateUserInput } from './dto/user.schema';
+import { AuthRequest } from '../../core/middleware/types';
 
 export class UserController {
-  public static async list(req: Request, res: Response) {
-    try {
-      const users = await User.find().populate('accessLevelId').select('-password');
-      res.json(users);
-    } catch {
-      res.status(500).json({ error: 'Failed to fetch users' });
-    }
+  @Auth()
+  static async list(req: Request, res: Response) {
+    const users = await UserService.list();
+    return success(res, users);
   }
 
-  public static async create(req: Request, res: Response) {
-    try {
-      const user = new User(req.body);
-      await user.save();
-
-      await AuditLog.create({
-        deviceId: 'system',
-        serialNumber: 'USER',
-        action: 'Create User',
-        details: `Usuário ${user.email} criado.`,
-        user: (req as any).user?.email || 'unknown',
-        timestamp: new Date(),
-      });
-
-      res.status(201).json(user);
-    } catch {
-      res.status(500).json({ error: 'Failed to create user' });
-    }
+  @Auth()
+  @Validate(createUserSchema, 'body')
+  static async create(req: Request, res: Response) {
+    const data = req.body as CreateUserInput;
+    const user = await UserService.create(data, (req as AuthRequest).user?.email || 'unknown');
+    return created(res, user);
   }
 
-  public static async update(req: Request, res: Response) {
-    try {
-      const { id } = req.params;
-      const user = await User.findByIdAndUpdate(id, req.body, { new: true }).select('-password');
-      if (!user) return res.status(404).json({ error: 'Usuário não encontrado' });
-
-      await AuditLog.create({
-        deviceId: 'system',
-        serialNumber: 'USER',
-        action: 'Update User',
-        details: `Usuário ${user.email} atualizado.`,
-        user: (req as any).user?.email || 'unknown',
-        timestamp: new Date(),
-      });
-
-      res.json(user);
-    } catch {
-      res.status(500).json({ error: 'Failed to update user' });
-    }
+  @Auth()
+  @Validate(updateUserSchema, 'body')
+  static async update(req: Request, res: Response) {
+    const data = req.body as UpdateUserInput;
+    const user = await UserService.update(req.params.id as string, data);
+    return success(res, user);
   }
 
-  public static async remove(req: Request, res: Response) {
-    try {
-      const { id } = req.params;
-      const user = await User.findByIdAndDelete(id);
-      if (!user) return res.status(404).json({ error: 'Usuário não encontrado' });
-
-      await AuditLog.create({
-        deviceId: 'system',
-        serialNumber: 'USER',
-        action: 'Delete User',
-        details: `Usuário ${user.email} removido.`,
-        user: (req as any).user?.email || 'unknown',
-        timestamp: new Date(),
-      });
-
-      res.json({ message: 'Usuário removido com sucesso' });
-    } catch {
-      res.status(500).json({ error: 'Failed to delete user' });
-    }
+  @Auth()
+  static async remove(req: Request, res: Response) {
+    const user = await UserService.remove(req.params.id as string);
+    return success(res, user);
   }
 
-  public static async listAccessLevels(req: Request, res: Response) {
-    try {
-      const levels = await AccessLevel.find();
-      res.json(levels);
-    } catch {
-      res.status(500).json({ error: 'Failed to fetch access levels' });
-    }
+  @Auth()
+  static async listAccessLevels(req: Request, res: Response) {
+    const levels = await AccessLevel.find();
+    return success(res, levels);
   }
 }

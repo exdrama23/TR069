@@ -1,5 +1,5 @@
 import { Queue } from 'bullmq';
-import { env } from '../core/config/env';
+import { env } from '../config/env.config';
 import GenieAcsService from '../integrations/genieacs/genieacs.service';
 import logger from '../core/logger/logger';
 
@@ -50,8 +50,13 @@ async function enqueueAllDevicesForMonitoring(): Promise<void> {
 export function startMonitoringSchedule(): void {
   if (intervalHandle) return;
   logger.info(`[MonitoringSchedule] Agendado: a cada ${MONITORING_INTERVAL_MS / 1000}s`);
-  enqueueAllDevicesForMonitoring();
-  intervalHandle = setInterval(enqueueAllDevicesForMonitoring, MONITORING_INTERVAL_MS);
+
+  // Aguardar 10s antes da primeira execução para dar tempo ao GenieACS mock Docker inicializar
+  const STARTUP_DELAY_MS = 10_000;
+  setTimeout(() => {
+    enqueueAllDevicesForMonitoring();
+    intervalHandle = setInterval(enqueueAllDevicesForMonitoring, MONITORING_INTERVAL_MS);
+  }, STARTUP_DELAY_MS);
 }
 
 export function stopMonitoringSchedule(): void {

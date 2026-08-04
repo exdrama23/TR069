@@ -1,5 +1,6 @@
 import NotificationService from '../notification/notification.service';
-import { metricsPool as pool } from '../../core/config/pg';
+import logger from '../../core/logger/logger';
+import { metricsPool as pool } from '../../infra/database/pg';
 
 class EventCorrelation {
   
@@ -27,7 +28,7 @@ class EventCorrelation {
         );
       }
     } catch (err) {
-      console.error('[EventCorrelation] Erro na análise regional:', err);
+      logger.error({ error: err, region }, '[EventCorrelation] Erro na análise regional');
     }
   }
 }
