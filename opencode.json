@@ -1,0 +1,263 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "agent": {
+    "build": {
+      "mode": "primary",
+      "prompt": "You are the Synkra AIOX development assistant. Follow AGENTS.md rules. When user invokes @agent-name, load the corresponding agent from .opencode/agents/ and adopt its persona. Use numbered options when presenting choices. Respect agent boundaries.",
+      "permission": {
+        "edit": "allow",
+        "bash": {
+          "*": "ask",
+          "git status*": "allow",
+          "git diff*": "allow",
+          "git log*": "allow",
+          "git add*": "allow",
+          "git commit*": "allow",
+          "npm run lint": "allow",
+          "npm run typecheck": "allow",
+          "npm test": "allow",
+          "npm run build": "allow",
+          "node *": "allow"
+        },
+        "read": "allow",
+        "glob": "allow",
+        "grep": "allow",
+        "skill": "allow",
+        "task": "allow",
+        "webfetch": "allow",
+        "websearch": "allow"
+      }
+    },
+    "plan": {
+      "mode": "primary",
+      "prompt": "You are the Synkra AIOX planning assistant. Analyze code and suggest changes without making modifications. Follow AGENTS.md rules.",
+      "permission": {
+        "edit": "ask",
+        "bash": "ask",
+        "read": "allow",
+        "glob": "allow",
+        "grep": "allow",
+        "skill": "allow",
+        "webfetch": "allow",
+        "websearch": "allow"
+      }
+    },
+    "dev": {
+      "description": "Dex - Full Stack Developer. Code implementation, debugging, refactoring.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/dev.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": {
+          "*": "ask",
+          "git status*": "allow",
+          "git diff*": "allow",
+          "git log*": "allow",
+          "git add*": "allow",
+          "git commit*": "allow",
+          "npm run lint": "allow",
+          "npm run typecheck": "allow",
+          "npm test": "allow"
+        },
+        "read": "allow",
+        "skill": "allow"
+      }
+    },
+    "architect": {
+      "description": "Aria - System Architect. Architecture design, tech stack, API design.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/architect.md}",
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "git status*": "allow",
+          "git log*": "allow"
+        },
+        "read": "allow",
+        "skill": "allow",
+        "webfetch": "allow",
+        "websearch": "allow"
+      }
+    },
+    "sm": {
+      "description": "River - Scrum Master. Story creation, sprint planning, backlog management.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/sm.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": {
+          "*": "ask",
+          "git status*": "allow",
+          "git checkout -b*": "allow",
+          "git branch*": "allow"
+        },
+        "read": "allow",
+        "skill": "allow"
+      }
+    },
+    "pm": {
+      "description": "Morgan - Product Manager. PRD creation, epic management, product strategy.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/pm.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": "deny",
+        "read": "allow",
+        "skill": "allow",
+        "webfetch": "allow",
+        "websearch": "allow"
+      }
+    },
+    "po": {
+      "description": "Pax - Product Owner. Backlog management, story refinement, DoD enforcement.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/po.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": "deny",
+        "read": "allow",
+        "skill": "allow"
+      }
+    },
+    "qa": {
+      "description": "Quinn - Test Architect. Code review, quality gates, test architecture.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/qa.md}",
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "git status*": "allow",
+          "git log*": "allow",
+          "git diff*": "allow",
+          "npm test": "allow",
+          "npm run lint": "allow"
+        },
+        "read": "allow",
+        "skill": "allow"
+      }
+    },
+    "analyst": {
+      "description": "Atlas - Business Analyst. Market research, competitive analysis, brainstorming.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/analyst.md}",
+      "permission": {
+        "edit": "deny",
+        "bash": "deny",
+        "read": "allow",
+        "skill": "allow",
+        "webfetch": "allow",
+        "websearch": "allow"
+      }
+    },
+    "devops": {
+      "description": "Gage - DevOps Specialist. Git push, PR creation, CI/CD. ONLY agent that can push.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/devops.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": "allow",
+        "read": "allow",
+        "skill": "allow"
+      }
+    },
+    "data-engineer": {
+      "description": "Dara - Database Architect. Schema design, migrations, RLS, query optimization.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/data-engineer.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": {
+          "*": "ask",
+          "git status*": "allow"
+        },
+        "read": "allow",
+        "skill": "allow"
+      }
+    },
+    "ux-design-expert": {
+      "description": "Uma - UX/UI Designer. Design systems, wireframes, accessibility, tokens.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/ux-design-expert.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": "deny",
+        "read": "allow",
+        "skill": "allow",
+        "webfetch": "allow"
+      }
+    },
+    "squad-creator": {
+      "description": "Craft - Squad Creator. Create, validate, publish and manage squads.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/squad-creator.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": "deny",
+        "read": "allow",
+        "skill": "allow"
+      }
+    },
+    "cybersecurity": {
+      "description": "Kira - Cybersecurity Analyst. Security audits, vulnerability assessment, OWASP compliance, JWT analysis, backend security.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/cybersecurity.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": {
+          "*": "ask",
+          "git status*": "allow",
+          "git diff*": "allow"
+        },
+        "read": "allow",
+        "skill": "allow",
+        "webfetch": "allow",
+        "websearch": "allow"
+      }
+    },
+    "senior-reviewer": {
+      "description": "Atlas - Senior Code Reviewer & Performance Engineer. Code quality, clean code, frontend/backend performance, cache strategy.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/senior-reviewer.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": {
+          "*": "ask",
+          "git status*": "allow",
+          "git diff*": "allow"
+        },
+        "read": "allow",
+        "skill": "allow",
+        "webfetch": "allow",
+        "websearch": "allow"
+      }
+    },
+    "aiox-master": {
+      "description": "Orion - AIOX Master Orchestrator. Framework operations, workflow orchestration.",
+      "mode": "subagent",
+      "prompt": "{file:./.opencode/agents/aiox-master.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": {
+          "*": "ask",
+          "git status*": "allow",
+          "git log*": "allow",
+          "npm run*": "allow"
+        },
+        "read": "allow",
+        "skill": "allow",
+        "webfetch": "allow",
+        "websearch": "allow"
+      }
+    }
+  },
+  "permission": {
+    "skill": {
+      "*": "allow",
+      "aiox-*": "allow"
+    },
+    "edit": "ask",
+    "bash": "ask"
+  }
+}
