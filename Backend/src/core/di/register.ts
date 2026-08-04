@@ -1,0 +1,43 @@
+import { registerCpeModule } from '../../modules/cpe/cpe.module';
+import { registerAuditModule } from '../../modules/audit/audit.module';
+import { registerAuthModule } from '../../modules/auth/auth.module';
+import { registerBackupModule } from '../../modules/backup/backup.module';
+import { registerBulkActionModule } from '../../modules/bulk-action/bulk-action.module';
+import { registerCredentialModule } from '../../modules/credential/credential.module';
+import { registerFileModule } from '../../modules/file/file.module';
+import { registerFirmwareModule } from '../../modules/firmware/firmware.module';
+import { registerMessageTemplateModule } from '../../modules/message-template/message-template.module';
+import { registerProfileModule } from '../../modules/profile/profile.module';
+import { registerProvisioningModule } from '../../modules/provisioning/provisioning.module';
+import { registerServiceModule } from '../../modules/service/service.module';
+import { registerSettingsModule } from '../../modules/settings/settings.module';
+import { registerTemplateModule } from '../../modules/template/template.module';
+import { registerUserModule } from '../../modules/user/user.module';
+import { registerMapModule } from '../../modules/map/map.module';
+import { registerMonitoringModule } from '../../modules/monitoring/monitoring.module';
+import { registerNotificationModule } from '../../modules/notification/notification.module';
+import { registerWebhookModule } from '../../modules/webhook/webhook.module';
+import { registerWifiModule } from '../../modules/wifi/wifi.module';
+
+export function registerDependencies(): void {
+  registerCpeModule();
+  registerAuditModule();
+  registerAuthModule();
+  registerBackupModule();
+  registerBulkActionModule();
+  registerCredentialModule();
+  registerFileModule();
+  registerFirmwareModule();
+  registerMessageTemplateModule();
+  registerProfileModule();
+  registerProvisioningModule();
+  registerServiceModule();
+  registerSettingsModule();
+  registerTemplateModule();
+  registerUserModule();
+  registerMapModule();
+  registerMonitoringModule();
+  registerNotificationModule();
+  registerWebhookModule();
+  registerWifiModule();
+}

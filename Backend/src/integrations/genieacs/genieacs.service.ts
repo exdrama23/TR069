@@ -1,21 +1,38 @@
 import axios from 'axios';
-import { env } from '../../core/config/env';
+import { env } from '../../config/env.config';
 import logger from '../../core/logger/logger';
-import Cpe from '../../shared/models/Cpe';
+import Cpe from '../../modules/cpe/models/cpe.model';
 
-const axiosConfig: any = {
+const axiosConfig = {
   baseURL: env.GENIEACS_URL,
   timeout: 30000,
+  ...(env.GENIEACS_USER ? { auth: { username: env.GENIEACS_USER, password: env.GENIEACS_PASS || '' } } : {}),
 };
 
-if (env.GENIEACS_USER) {
-  axiosConfig.auth = {
-    username: env.GENIEACS_USER,
-    password: env.GENIEACS_PASS || '',
-  };
-}
-
 const nbi = axios.create(axiosConfig);
+
+/**
+ * Helper para executar tarefas GenieACS com fallback automatico
+ * Tenta com connection_request primeiro, depois sem (agendado na fila)
+ */
+async function executeTaskWithFallback(
+  deviceId: string,
+  payload: any,
+  taskName: string
+): Promise<{ status: string; detail: string; data: any }> {
+  try {
+    const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, payload);
+    return { status: 'success', detail: 'Imediato', data: response.data };
+  } catch {
+    try {
+      const fallbackResponse = await nbi.post(`/devices/${deviceId}/tasks`, payload);
+      return { status: 'queued', detail: 'Agendado (Fallback)', data: fallbackResponse.data };
+    } catch (queueError) {
+      logger.error({ queueError, deviceId, taskName }, `GenieACS Error [${taskName}]`);
+      throw queueError;
+    }
+  }
+}
 
 class GenieAcsService {
   static async createTask(deviceId: string, task: any, connectionRequest = true) {
@@ -23,13 +40,12 @@ class GenieAcsService {
     try {
       const response = await nbi.post(url, task);
       return { status: 'success', detail: connectionRequest ? 'Imediato' : 'Agendado', data: response.data };
-    } catch {
+    } catch (err) {
       if (connectionRequest) {
-        // Fallback para sem connection_request se falhar
         const fallbackResponse = await nbi.post(`/devices/${deviceId}/tasks`, task);
         return { status: 'queued', detail: 'Agendado (Fallback)', data: fallbackResponse.data };
       }
-      throw error;
+      throw err;
     }
   }
 
@@ -42,27 +58,14 @@ class GenieAcsService {
     try {
       const response = await nbi.get('/devices', { params: { query: JSON.stringify(query) } });
       return response.data;
-    } catch {
-      logger.error({ error, query }, 'GenieACS Error [getDevices]');
-      throw error;
+    } catch (err) {
+      logger.error({ error: err, query }, 'GenieACS Error [getDevices]');
+      throw err;
     }
   }
 
   static async reboot(deviceId: string) {
-    try {
-      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, {
-        name: 'reboot'
-      });
-      return { status: 'success', detail: 'Imediato', data: response.data };
-    } catch {
-      try {
-        const response = await nbi.post(`/devices/${deviceId}/tasks`, { name: 'reboot' });
-        return { status: 'queued', detail: 'Agendado (Fila)', data: response.data };
-      } catch (queueError) {
-        logger.error({ queueError, deviceId }, 'GenieACS Error [reboot]');
-        throw queueError;
-      }
-    }
+    return executeTaskWithFallback(deviceId, { name: 'reboot' }, 'reboot');
   }
 
   static async setParameter(deviceId: string, parameter: string, value: any) {
@@ -71,19 +74,7 @@ class GenieAcsService {
       name: 'setParameterValues',
       parameterValues: [[parameter, value, type]]
     };
-    
-    try {
-      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, payload);
-      return { status: 'success', detail: 'Imediato', data: response.data };
-    } catch {
-      try {
-        const response = await nbi.post(`/devices/${deviceId}/tasks`, payload);
-        return { status: 'queued', detail: 'Agendado (Fila)', data: response.data };
-      } catch (queueError) {
-        logger.error({ queueError, deviceId, parameter }, 'GenieACS Error [setParameter]');
-        throw queueError;
-      }
-    }
+    return executeTaskWithFallback(deviceId, payload, 'setParameter');
   }
 
   static async setMultipleParameters(deviceId: string, parameterValues: ([string, any] | [string, any, string])[]) {
@@ -98,35 +89,15 @@ class GenieAcsService {
       name: 'setParameterValues',
       parameterValues: formattedParams
     };
-    
-    try {
-      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, payload);
-      return { status: 'success', detail: 'Imediato', data: response.data };
-    } catch {
-      try {
-        const response = await nbi.post(`/devices/${deviceId}/tasks`, payload);
-        return { status: 'queued', detail: 'Agendado (Fila)', data: response.data };
-      } catch (queueError) {
-        logger.error({ queueError, deviceId, parameterValues }, 'GenieACS Error [setMultipleParameters]');
-        throw queueError;
-      }
-    }
+    return executeTaskWithFallback(deviceId, payload, 'setMultipleParameters');
   }
 
   static async refreshObject(deviceId: string, objectPath: string) {
-    try {
-      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, {
-        name: 'refreshObject',
-        objectName: objectPath
-      });
-      return response.data;
-    } catch {
-      const response = await nbi.post(`/devices/${deviceId}/tasks`, {
-        name: 'refreshObject',
-        objectName: objectPath
-      });
-      return response.data;
-    }
+    const payload = {
+      name: 'refreshObject',
+      objectName: objectPath
+    };
+    return executeTaskWithFallback(deviceId, payload, 'refreshObject');
   }
 
   static async getConnectedDevices(deviceId: string) {
@@ -143,9 +114,9 @@ class GenieAcsService {
         }
       });
       return response.data[0] || null;
-    } catch {
-      logger.error({ error, deviceId }, 'GenieACS Error [getConnectedDevices]');
-      throw error;
+    } catch (err) {
+      logger.error({ error: err, deviceId }, 'GenieACS Error [getConnectedDevices]');
+      throw err;
     }
   }
 
@@ -163,56 +134,33 @@ class GenieAcsService {
         }
       });
       return response.data[0] || null;
-    } catch {
-      logger.error({ error, deviceId }, 'GenieACS Error [getDevicePorts]');
-      throw error;
+    } catch (err) {
+      logger.error({ error: err, deviceId }, 'GenieACS Error [getDevicePorts]');
+      throw err;
     }
   }
 
   static async addObject(deviceId: string, objectName: string) {
-    try {
-      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, {
-        name: 'addObject',
-        objectName
-      });
-      return { status: 'success', detail: 'Imediato', data: response.data };
-    } catch {
-      const fallbackResponse = await nbi.post(`/devices/${deviceId}/tasks`, {
-        name: 'addObject',
-        objectName
-      });
-      return { status: 'queued', detail: 'Agendado (Fallback)', data: fallbackResponse.data };
-    }
+    const payload = {
+      name: 'addObject',
+      objectName
+    };
+    return executeTaskWithFallback(deviceId, payload, 'addObject');
   }
 
   static async deleteObject(deviceId: string, objectName: string) {
-    try {
-      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, {
-        name: 'deleteObject',
-        objectName
-      });
-      return { status: 'success', detail: 'Imediato', data: response.data };
-    } catch {
-      const fallbackResponse = await nbi.post(`/devices/${deviceId}/tasks`, {
-        name: 'deleteObject',
-        objectName
-      });
-      return { status: 'queued', detail: 'Agendado (Fallback)', data: fallbackResponse.data };
-    }
+    const payload = {
+      name: 'deleteObject',
+      objectName
+    };
+    return executeTaskWithFallback(deviceId, payload, 'deleteObject');
   }
 
   static async factoryReset(deviceId: string) {
-    try {
-      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, {
-        name: 'factoryReset'
-      });
-      return { status: 'success', detail: 'Imediato', data: response.data };
-    } catch {
-      const fallbackResponse = await nbi.post(`/devices/${deviceId}/tasks`, {
-        name: 'factoryReset'
-      });
-      return { status: 'queued', detail: 'Agendado (Fila)', data: fallbackResponse.data };
-    }
+    const payload = {
+      name: 'factoryReset'
+    };
+    return executeTaskWithFallback(deviceId, payload, 'factoryReset');
   }
 
   static async getParameterValuesRaw(deviceId: string, parameters: string[]) {
@@ -224,15 +172,14 @@ class GenieAcsService {
         }
       });
       return response.data[0] || null;
-    } catch {
-      logger.error({ error, deviceId, parameters }, 'GenieACS Error [getParameterValuesRaw]');
-      throw error;
+    } catch (err) {
+      logger.error({ error: err, deviceId, parameters }, 'GenieACS Error [getParameterValuesRaw]');
+      throw err;
     }
   }
 
   static async getDeviceLogs(deviceId: string) {
     try {
-      // Busca faults e sessions do dispositivo
       const response = await nbi.get(`/faults`, {
         params: {
           query: JSON.stringify({ device: deviceId })
@@ -243,8 +190,8 @@ class GenieAcsService {
         message: f.message || `Event: ${f.event}`,
         timestamp: f.timestamp || new Date().toISOString()
       }));
-    } catch {
-      logger.error({ error, deviceId }, 'GenieACS Error [getDeviceLogs]');
+    } catch (err) {
+      logger.error({ error: err, deviceId }, 'GenieACS Error [getDeviceLogs]');
       return [];
     }
   }
@@ -258,9 +205,9 @@ class GenieAcsService {
         }
       });
       return response.data[0] || null;
-    } catch {
-      logger.error({ error, deviceId, projection }, 'GenieACS Error [getDiagnosticResults]');
-      throw error;
+    } catch (err) {
+      logger.error({ error: err, deviceId, projection }, 'GenieACS Error [getDiagnosticResults]');
+      throw err;
     }
   }
 
@@ -291,9 +238,9 @@ class GenieAcsService {
         result[param] = resolved?._value ?? resolved ?? null;
       }
       return result;
-    } catch {
-      logger.error({ error, deviceId, parameters }, 'GenieACS Error [getParameterValues]');
-      throw error;
+    } catch (err) {
+      logger.error({ error: err, deviceId, parameters }, 'GenieACS Error [getParameterValues]');
+      throw err;
     }
   }
 
@@ -307,19 +254,7 @@ class GenieAcsService {
     };
 
     logger.info({ deviceId, fileName, fileSize }, 'Firmware upgrade task created');
-
-    try {
-      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, payload);
-      return { status: 'success', detail: 'Imediato', data: response.data };
-    } catch {
-      try {
-        const response = await nbi.post(`/devices/${deviceId}/tasks`, payload);
-        return { status: 'queued', detail: 'Agendado (Fila)', data: response.data };
-      } catch (queueError) {
-        logger.error({ queueError, deviceId, fileName }, 'GenieACS Error [upgradeFirmware]');
-        throw queueError;
-      }
-    }
+    return executeTaskWithFallback(deviceId, payload, 'upgradeFirmware');
   }
 
   static async applyTemplateToDevice(deviceId: string, parsedParameters: Record<string, string | number | boolean>) {
@@ -334,9 +269,9 @@ class GenieAcsService {
     try {
       const response = await nbi.get(`/fs/${fileName}`, { responseType: 'arraybuffer' });
       return Buffer.from(response.data);
-    } catch {
-      logger.error({ fileName }, 'GenieACS Error [downloadFile]');
-      throw error;
+    } catch (err) {
+      logger.error({ error: err, fileName }, 'GenieACS Error [downloadFile]');
+      throw err;
     }
   }
 
@@ -350,14 +285,7 @@ class GenieAcsService {
       fileType: '1 Vendor Configuration File',
       file: fileName
     };
-
-    try {
-      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, payload);
-      return { status: 'success', data: response.data };
-    } catch {
-      const response = await nbi.post(`/devices/${deviceId}/tasks`, payload);
-      return { status: 'queued', data: response.data };
-    }
+    return executeTaskWithFallback(deviceId, payload, 'requestBackup');
   }
 
   /**
@@ -371,14 +299,7 @@ class GenieAcsService {
       fileType: '3 Vendor Configuration File',
       url: fileUrl
     };
-
-    try {
-      const response = await nbi.post(`/devices/${deviceId}/tasks?connection_request`, payload);
-      return { status: 'success', data: response.data };
-    } catch {
-      const response = await nbi.post(`/devices/${deviceId}/tasks`, payload);
-      return { status: 'queued', data: response.data };
-    }
+    return executeTaskWithFallback(deviceId, payload, 'restoreBackup');
   }
 
   /**
@@ -406,25 +327,21 @@ class GenieAcsService {
     };
 
     try {
-      // Put no GenieACS é usado para criar ou atualizar presets
       const response = await nbi.put(`/presets/${encodeURIComponent(name)}`, payload);
       return response.data;
-    } catch {
-      logger.error({ error, name }, 'GenieACS Error [syncPreset]');
-      throw error;
+    } catch (err) {
+      logger.error({ error: err, name }, 'GenieACS Error [syncPreset]');
+      throw err;
     }
   }
 
-  /**
-   * Remove um Preset do GenieACS
-   */
   static async deletePreset(name: string) {
     try {
       await nbi.delete(`/presets/${encodeURIComponent(name)}`);
       return true;
-    } catch {
-      logger.error({ error, name }, 'GenieACS Error [deletePreset]');
-      throw error;
+    } catch (err) {
+      logger.error({ error: err, name }, 'GenieACS Error [deletePreset]');
+      throw err;
     }
   }
 
@@ -432,9 +349,9 @@ class GenieAcsService {
     try {
       await nbi.delete(`/devices/${deviceId}`);
       return true;
-    } catch {
-      logger.error({ error, deviceId }, 'GenieACS Error [deleteDevice]');
-      throw error;
+    } catch (err) {
+      logger.error({ error: err, deviceId }, 'GenieACS Error [deleteDevice]');
+      throw err;
     }
   }
 
@@ -465,8 +382,8 @@ class GenieAcsService {
         await cpeRecord.save();
 
         logger.info({ serialNumber: data.serialNumber }, 'CPE registrado no GenieACS');
-      } catch (acsError: any) {
-        logger.warn({ error: acsError.message, serialNumber: data.serialNumber }, 'GenieACS registro falhou (esperado), CPE mantém status Pending');
+      } catch (acsError) {
+        logger.warn({ error: acsError instanceof Error ? acsError.message : acsError, serialNumber: data.serialNumber }, 'GenieACS registro falhou (esperado), CPE mantém status Pending');
         // Dispositivo criado no MongoDB com status 'Pending' até conectar no GenieACS
       }
 
@@ -484,9 +401,9 @@ class GenieAcsService {
       };
 
       return result;
-    } catch {
-      logger.error({ error, data }, 'GenieACS Error [registerDevice]');
-      throw error;
+    } catch (err) {
+      logger.error({ error: err, data }, 'GenieACS Error [registerDevice]');
+      throw err;
     }
   }
 
@@ -515,8 +432,8 @@ class GenieAcsService {
       }
 
       return null;
-    } catch {
-      logger.error({ error, deviceId }, 'GenieACS Error [getOpticalSignal]');
+    } catch (err) {
+      logger.error({ error: err, deviceId }, 'GenieACS Error [getOpticalSignal]');
       return null;
     }
   }

@@ -4,7 +4,12 @@ import { AppError, ValidationError, DatabaseError, AuthError } from '../utils/er
 import { error as sendError } from '../utils/response';
 import logger from '../logger/logger';
 
-export const errorHandler = (err: Error, req: Request, res: Response, _next: NextFunction) => {
+interface HttpError extends Error {
+  status?: number;
+  code?: string;
+}
+
+export const errorHandler = (err: HttpError, req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof AppError) {
     logger.warn({ err: err.message, code: err.code, path: req.path, details: err.details }, 'AppError');
     return sendError(res, err.message, err.statusCode, err.code, err.details);
@@ -27,7 +32,7 @@ export const errorHandler = (err: Error, req: Request, res: Response, _next: Nex
     return sendError(res, authError.message, 401, 'AUTH_ERROR');
   }
 
-  if ((err as any).status === 429 || (err as any).code === 'RATE_LIMIT') {
+  if (err.status === 429 || err.code === 'RATE_LIMIT') {
     return sendError(res, 'Muitas requisições. Tente novamente.', 429, 'RATE_LIMIT');
   }
 

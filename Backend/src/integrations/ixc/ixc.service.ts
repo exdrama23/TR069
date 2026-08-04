@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { env } from '../../core/config/env';
+import { env } from '../../config/env.config';
 import logger from '../../core/logger/logger';
 
 const ixc = axios.create({

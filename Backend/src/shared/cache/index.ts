@@ -1,5 +1,6 @@
 import Redis from 'ioredis';
-import redisConfig from '../../core/config/redis';
+import redisConfig from '../../infra/redis/config';
+import logger from '../../core/logger/logger';
 
 let client: Redis | null = null;
 
@@ -7,7 +8,7 @@ export function getCacheClient(): Redis {
   if (!client) {
     client = new Redis(redisConfig);
     client.on('error', (err) => {
-      console.error('[Cache] Redis Error:', err.message);
+      logger.error({ error: err }, '[Cache] Redis Error');
     });
   }
   return client;

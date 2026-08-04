@@ -1,0 +1,63 @@
+import { Router, Response, NextFunction, RequestHandler } from 'express';
+import rateLimit from 'express-rate-limit';
+import { getRouteConfig, RouteConfig, RateLimitConfig } from './routeConfig';
+import { asyncHandler } from './asyncHandler';
+import { authMiddleware } from './auth';
+import { validate } from './validate';
+import { AppError } from '../utils/errorClasses';
+import { AuthRequest, Controller } from './types';
+function buildRateLimiter(config: RateLimitConfig): RequestHandler {
+  return rateLimit({
+    windowMs: config.windowMs,
+    max: config.max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: config.message ? { error: config.message } : undefined,
+  });
+}
+
+function enforceRoles(allowedRoles: string[]): RequestHandler {
+  return (req: AuthRequest, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return next(new AppError('Não autenticado', 401, 'AUTH_ERROR'));
+    }
+    if (!req.user.role || !allowedRoles.includes(req.user.role)) {
+      return next(new AppError('Acesso negado', 403, 'FORBIDDEN'));
+    }
+    next();
+  };
+}
+
+type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
+
+export function applyRoute(
+  router: Router,
+  method: HttpMethod,
+  path: string,
+  controller: Controller,
+  handlerName: string,
+): void {
+  const config: RouteConfig = getRouteConfig(controller, handlerName) || {};
+  const middlewares: RequestHandler[] = [];
+
+  if (config.auth !== false) {
+    middlewares.push(authMiddleware as RequestHandler);
+  }
+
+  if (config.roles && config.roles.length > 0) {
+    middlewares.push(enforceRoles(config.roles));
+  }
+
+  if (config.validation) {
+    middlewares.push(validate(config.validation.schema, config.validation.source || 'body'));
+  }
+
+  if (config.rateLimit) {
+    middlewares.push(buildRateLimiter(config.rateLimit));
+  }
+
+  const handler = controller[handlerName]!;
+  middlewares.push(asyncHandler(handler.bind(controller)));
+
+  router[method](path, ...middlewares);
+}
