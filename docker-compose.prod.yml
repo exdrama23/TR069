@@ -1,0 +1,118 @@
+name: tr069_prod
+
+services:
+  # ── Backend (Node.js + Express) ──────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Backend/Dockerfile
+    container_name: tr069_backend
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      timescaledb:
+        condition: service_healthy
+    networks:
+      - tr069-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  # ── Frontend (Nginx serving React build) ─────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: tr069_frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - tr069-network
+
+  # ── MongoDB 7 ────────────────────────────────────────────────────────
+  mongo:
+    image: mongo:7
+    container_name: tr069_mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=tr069_acs
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - tr069-network
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/tr069_acs --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ── Redis 7 ──────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: tr069_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - tr069-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # ── TimescaleDB (PostgreSQL) ─────────────────────────────────────────
+  timescaledb:
+    image: timescale/timescaledb:latest-pg15
+    container_name: tr069_timescaledb
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=tr069_metrics
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - timescale_data:/var/lib/postgresql/data
+      - ./tests/test-data/timescale-init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - tr069-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tr069_metrics"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+# ── Named Volumes ──────────────────────────────────────────────────────
+volumes:
+  mongo_data:
+  redis_data:
+  timescale_data:
+
+# ── Network ────────────────────────────────────────────────────────────
+networks:
+  tr069-network:
+    driver: bridge

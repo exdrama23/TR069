@@ -384,6 +384,12 @@ app.post('/devices/:id/tasks', (req: Request, res: Response) => {
   res.status(400).json({ error: 'Invalid task name' });
 });
 
+app.delete('/devices/:id', (req: Request, res: Response) => {
+  const deviceId = decodeURIComponent(req.params.id);
+  console.log(`[GenieACS Mock] DELETE /devices/${deviceId}`);
+  return res.status(200).json({ status: 'deleted', deviceId });
+});
+
 app.get('/faults', (req: Request, res: Response) => {
   const queryParam = req.query.query as string;
   let deviceId: string | null = null;
