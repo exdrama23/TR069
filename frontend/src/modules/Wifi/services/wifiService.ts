@@ -5,7 +5,7 @@
  * Em ambiente de teste/desenvolvimento, retorna dados mockados.
  */
 
-import api from '../../../services/api';
+import { api } from '../../../shared';
 
 export interface WifiBandData {
   radioSettings: {
@@ -26,7 +26,7 @@ export interface WifiBandData {
 }
 
 // Dados mockados para desenvolvimento/testes
-const MOCK_WIFI_DATA: Record<string, any> = {
+const MOCK_WIFI_DATA: Record<string, { band_2_4ghz: WifiBandData; band_5ghz: WifiBandData }> = {
   'device-001': {
     band_2_4ghz: {
       radioSettings: {
@@ -149,7 +149,7 @@ const isDevelopment = () => {
 /**
  * Busca dados de Wi-Fi de um dispositivo
  */
-const getWifiData = async (deviceId: string): Promise<any> => {
+const getWifiData = async (deviceId: string): Promise<Record<string, WifiBandData>> => {
   try {
     // Em desenvolvimento, retorna dados mockados
     if (isDevelopment() && MOCK_WIFI_DATA[deviceId]) {
@@ -162,7 +162,7 @@ const getWifiData = async (deviceId: string): Promise<any> => {
     // Em produção, faz requisição ao backend
     const response = await api.get(`/cpes/${deviceId}/wifi`);
     return response.data;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Failed to fetch Wi-Fi data:', error);
     
     // Fallback para dados mockados em caso de erro
@@ -182,7 +182,7 @@ export const wifiService = {
   getWifiSettings: getWifiData,
   getWifiData,
 
-  updateWifiSettings: async (deviceId: string, band: string, settings: any) => {
+  updateWifiSettings: async (deviceId: string, band: string, settings: WifiBandData) => {
     if (isDevelopment()) {
       console.log(`[MOCK] updateWifiSettings for ${deviceId}/${band}:`, settings);
       await new Promise(r => setTimeout(r, 500));
@@ -209,3 +209,4 @@ export const wifiService = {
     return response.data;
   }
 };
+

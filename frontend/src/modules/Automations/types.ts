@@ -1,4 +1,4 @@
-import { MessageType, TemplateLanguage } from "../../types/messageTemplates.types";
+import { MessageType, TemplateLanguage } from "../message-template/types";
 
 export type ViewState = 'list' | 'new' | 'edit' | 'view' | 'presets' | 'edit-preset';
 

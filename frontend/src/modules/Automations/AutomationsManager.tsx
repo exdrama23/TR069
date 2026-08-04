@@ -1,12 +1,10 @@
-import { FC } from 'react';
 import {
   Search, Plus, Eye, Pencil, Trash2,
   ArrowLeft, FolderOpen, Edit3, FileText
 } from "lucide-react";import { useAutomations } from './hooks/useAutomations';
 import { AutomationEditor } from './components/AutomationEditor';
-import { messageTemplateService } from '../MessageTemplate/services/messageTemplateService';
-import { DeleteModal } from '../../components/common/DeleteModal';
-import { tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName, GlobalButton, GlobalTitle, GlobalSubTitle, SecondButton } from '../../types/globalStyles';
+import { messageTemplateService } from '../message-template';
+import { DeleteModal, tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName, GlobalButton, GlobalTitle, GlobalSubTitle, SecondButton } from '../../shared';
 
 const primaryOrange = "#C8521D";
 
@@ -209,3 +207,4 @@ export function AutomationsManager() {
     />
   );
 }
+

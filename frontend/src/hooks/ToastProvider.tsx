@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { CheckCircle, AlertCircle, X, Info } from 'lucide-react';
 import { ToastContext, type Toast, type ToastType } from './useToast';
-import type { ToastProviderProps } from '../types/global';
+import type { ToastProviderProps } from '../shared/types';
 
 interface ToastItem extends Toast {
   closing?: boolean;

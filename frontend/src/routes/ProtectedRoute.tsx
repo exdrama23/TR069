@@ -1,10 +1,9 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
-import { Layout } from '../components/layout/Layout';
+import { Navigate, Outlet } from 'react-router-dom';
+import { useAuth } from '../modules/auth';
 
 interface ProtectedRouteProps {
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
@@ -22,5 +21,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     return <Navigate to="/login" replace />;
   }
 
-  return <Layout>{children}</Layout>;
+  // Support both wrapper pattern (children) and layout route pattern (Outlet)
+  return children ? <>{children}</> : <Outlet />;
 };
+

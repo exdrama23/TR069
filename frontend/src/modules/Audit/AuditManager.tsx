@@ -1,11 +1,12 @@
-﻿import { ArrowLeft, ChevronLeft, ChevronRight, Search, Clock, Shield, Eye, X, User, Activity } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Search, Clock, Shield, Eye, X, User, Activity } from "lucide-react";
 import { useAudit } from './hooks/useAudit';
-import { tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName, GlobalTitle, GlobalSubTitle } from '../../types/globalStyles';
+import { AuditLogItem } from './types';
+import { tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName, GlobalTitle, GlobalSubTitle } from '../../shared/types';
 
 const primaryRust = "#C8521D";
 
 interface DetailModalProps {
-  log: any;
+  log: AuditLogItem;
   onClose: () => void;
 }
 
@@ -189,3 +190,4 @@ export function AuditManager() {
     </div>
   );
 }
+

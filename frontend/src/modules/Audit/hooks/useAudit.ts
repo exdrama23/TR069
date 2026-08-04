@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import api from '../../../services/api';
-import { AuditLogItem } from '../../../types/audit.types';
+import api from '../../../shared/services';
+import { AuditLogItem } from '../types';
 
 export function useAudit() {
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
@@ -20,7 +20,7 @@ export function useAudit() {
       // Normaliza para garantir que exista `id` (usa `_id` quando presente)
       const normalized = items.map((item, idx) => ({
         ...item,
-        id: item.id ?? (item as any)._id ?? `audit-${idx}`
+        id: item.id ?? (item as AuditLogItem & { _id?: string })._id ?? `audit-${idx}`
       }));
       setLogs(normalized as AuditLogItem[]);
     } catch (error) {
@@ -52,3 +52,4 @@ export function useAudit() {
     }
   };
 }
+

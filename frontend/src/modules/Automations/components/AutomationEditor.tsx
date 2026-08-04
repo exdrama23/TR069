@@ -1,7 +1,7 @@
 ﻿import { ArrowLeft, Save, Code } from 'lucide-react';
-import { MessageType, TemplateLanguage } from '../../../types/messageTemplates.types';
+import { MessageType, TemplateLanguage } from '../../message-template';
 import { ViewState } from '../types';
-import ScriptEditor from '../../../components/ScriptEditor';
+import { ScriptEditor } from '../../service';
 
 interface AutomationEditorProps {
   currentView: ViewState;

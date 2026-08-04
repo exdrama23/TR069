@@ -20,4 +20,25 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    name: 'enforce-barrel-imports',
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          {
+            group: ['@/modules/*/components/*', '@/modules/*/hooks/*', '@/modules/*/services/*', '@/modules/*/types/*', '@/modules/*/schemas/*', '@/modules/*/queues/*', '@/modules/*/models/*'],
+            message: 'Import from the module barrel (@/modules/<name>) instead of deep-importing internals.',
+          },
+          {
+            group: ['**/modules/*/components/*', '**/modules/*/hooks/*', '**/modules/*/services/*', '**/modules/*/types/*', '**/modules/*/schemas/*', '**/modules/*/queues/*', '**/modules/*/models/*'],
+            message: 'Import from the module barrel (../modules/<name>) instead of deep-importing internals.',
+          },
+          {
+            group: ['**/shared/services/*', '**/shared/types/*', '**/shared/utils/*', '**/shared/components/*/*'],
+            message: 'Import from the shared/ barrel instead of deep-importing.',
+          },
+        ],
+      }],
+    },
+  },
 ])

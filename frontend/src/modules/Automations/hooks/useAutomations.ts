@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
-import api from '../../../services/api';
+import { useState, useMemo } from 'react';
+import api from '../../../shared/services';
 import { ViewState, AutomationTemplate } from '../types';
-import { MessageType, TemplateLanguage } from '../../../types/messageTemplates.types';
+import { MessageType, TemplateLanguage } from '../../message-template/types';
 
 export function useAutomations() {
   const [currentView, setCurrentView] = useState<ViewState>('list');
@@ -12,7 +12,7 @@ export function useAutomations() {
   const [type, setType] = useState<MessageType>('Set');
   const [payload, setPayload] = useState('');
   const [language, setLanguage] = useState<TemplateLanguage>('json');
-  const [originalData, setOriginalData] = useState<any>(null);
+  const [originalData, setOriginalData] = useState<Partial<AutomationTemplate> | null>(null);
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -27,9 +27,7 @@ export function useAutomations() {
     }
   };
 
-  useEffect(() => {
-    fetchTemplates();
-  }, []);
+  fetchTemplates();
 
   const isChanged = useMemo(() => {
     if (!originalData && (currentView === 'new' || currentView === 'edit-preset')) return name !== '' || payload !== '';
@@ -108,3 +106,4 @@ export function useAutomations() {
     }
   };
 }
+
