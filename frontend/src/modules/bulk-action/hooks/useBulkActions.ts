@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { api } from '../../../shared';
+import { api, getErrorMessage } from '../../../shared';
 import { useToast } from '../../../hooks/useToast';
 import { MessageType, MessageTemplate } from '../../message-template/types';
 import { messageTemplateService } from '../../message-template';
@@ -69,7 +69,7 @@ export function useBulkActions() {
       const { data } = await api.get('/bulk-actions');
       setActions(data as InternalBulkAction[]);
     } catch (error: unknown) {
-      const msg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Erro ao buscar ações em massa';
+      const msg = getErrorMessage(error, 'Erro ao buscar ações em massa');
       addToast('error', 'Erro', msg);
     } finally {
       setIsLoading(false);
@@ -82,7 +82,7 @@ export function useBulkActions() {
       const { data } = await api.get('/cpes');
       setDevices(data);
     } catch (error: unknown) {
-      const msg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Erro ao buscar dispositivos';
+      const msg = getErrorMessage(error, 'Erro ao buscar dispositivos');
       addToast('error', 'Erro', msg);
     } finally {
       setIsLoadingDevices(false);
@@ -185,7 +185,7 @@ export function useBulkActions() {
       setFilterFabricante('');
       setFilterStatus('');
     } catch (error: unknown) {
-      const msg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Erro ao salvar ação em massa';
+      const msg = getErrorMessage(error, 'Erro ao salvar ação em massa');
       addToast('error', 'Erro', msg);
     } finally {
       setIsSubmitting(false);
@@ -198,7 +198,7 @@ export function useBulkActions() {
       await fetchActions();
       addToast('success', 'Sucesso', 'Ação em massa excluída.');
     } catch (error: unknown) {
-      const msg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Erro ao excluir ação em massa';
+      const msg = getErrorMessage(error, 'Erro ao excluir ação em massa');
       addToast('error', 'Erro', msg);
     }
   };

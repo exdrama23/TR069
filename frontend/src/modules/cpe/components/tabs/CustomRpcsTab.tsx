@@ -12,7 +12,7 @@ import {
   History,
   Copy
 } from 'lucide-react';
-import { api, Modal } from '../../../../shared';
+import { api, getErrorMessage, Modal } from '../../../../shared';
 
 interface RpcParameter {
   path: string;
@@ -104,10 +104,9 @@ export default function CustomRpcsTab() {
       setResult({ success: true, message: response.data.message || 'Comando enviado com sucesso!' });
       fetchHistory();
     } catch (err: unknown) {
-      const apiErr = err as { response?: { data?: { error?: string; details?: { message?: string }[] } } };
       setResult({
         success: false,
-        message: apiErr.response?.data?.error || apiErr.response?.data?.details?.[0]?.message || 'Erro ao executar comando.'
+        message: getErrorMessage(err, 'Erro ao executar comando.')
       });
     } finally {
       setSending(false);

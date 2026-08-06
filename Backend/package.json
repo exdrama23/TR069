@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "test": "cross-env NODE_OPTIONS=--experimental-vm-modules NODE_ENV=test jest",
     "test:watch": "cross-env NODE_OPTIONS=--experimental-vm-modules NODE_ENV=test jest --watch",
-    "test:integration": "cross-env NODE_OPTIONS=--experimental-vm-modules NODE_ENV=test jest src/tests/integration.test.ts",
+    "test:integration": "cross-env NODE_OPTIONS=--experimental-vm-modules NODE_ENV=test jest src/tests/integration.test.ts --coverage=false",
     "test:env:up": "docker-compose -f ../tests/docker-compose.test.yml up -d",
     "test:env:down": "docker-compose -f ../tests/docker-compose.test.yml down -v",
     "test:ci": "cross-env NODE_OPTIONS=--experimental-vm-modules NODE_ENV=test jest src/tests/integration.test.ts --ci",

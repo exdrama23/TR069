@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { api } from '../../../shared';
+import { api, getErrorMessage } from '../../../shared';
 
 const POLL_MAX_RETRIES = 20;
 
@@ -78,7 +78,7 @@ export function useDiagnostics(deviceId: string) {
       pollResults('ping');
     } catch (err: unknown) {
       setLoading(prev => ({ ...prev, ping: false }));
-      setError((err as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Erro ao iniciar ping');
+      setError(getErrorMessage(err, 'Erro ao iniciar ping'));
     }
   };
 
@@ -90,7 +90,7 @@ export function useDiagnostics(deviceId: string) {
       pollResults('traceroute');
     } catch (err: unknown) {
       setLoading(prev => ({ ...prev, traceroute: false }));
-      setError((err as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Erro ao iniciar traceroute');
+      setError(getErrorMessage(err, 'Erro ao iniciar traceroute'));
     }
   };
 

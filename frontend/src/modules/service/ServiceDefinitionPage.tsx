@@ -13,7 +13,7 @@ import {
   Play as PlayIcon,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { api, DeleteModal, tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName, GlobalSubTitle, GlobalTitle, GlobalButton, SecondButton } from '../../shared';
+import { api, getErrorMessage, DeleteModal, tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName, GlobalSubTitle, GlobalTitle, GlobalButton, SecondButton } from '../../shared';
 import ScriptEditor from '../service/components/ScriptEditor';
 import { useToast } from '../../hooks/useToast';
 
@@ -113,9 +113,7 @@ function CriarDefinicaoModal({ isOpen, onClose, onSaved, editData }: ModalProps)
         addToast('error-dark', 'Erros no script', msg, 8000);
       }
     } catch (err: unknown) {
-      const apiErr = err as { response?: { data?: { error?: string | { message: string }[] } } };
-      const raw = apiErr.response?.data?.error;
-      const msg = Array.isArray(raw) ? raw.map((e: { message: string }) => e.message).join('; ') : (raw || 'Erro ao validar script');
+      const msg = getErrorMessage(err, 'Erro ao validar script');
       setValidationResult({
         valid: false,
         errors: [{ message: msg }],
@@ -166,9 +164,7 @@ function CriarDefinicaoModal({ isOpen, onClose, onSaved, editData }: ModalProps)
       onSaved();
       onClose();
     } catch (err: unknown) {
-      const apiErr = err as { response?: { data?: { error?: string | { message: string }[] } } };
-      const raw = apiErr.response?.data?.error;
-      const msg = Array.isArray(raw) ? raw.map((e: { message: string }) => e.message).join('; ') : (raw || 'Erro ao salvar definição');
+      const msg = getErrorMessage(err, 'Erro ao salvar definição');
       setError(msg);
       addToast('error-dark', 'Erro ao salvar', msg, 8000);
     } finally {
@@ -455,7 +451,7 @@ export default function DefinicoesServico() {
       const res = await api.get('/services/definitions');
       setDefinitions(res.data);
     } catch (err: unknown) {
-      setListError((err as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Erro ao carregar definições');
+      setListError(getErrorMessage(err, 'Erro ao carregar definições'));
     } finally {
       setLoading(false);
     }

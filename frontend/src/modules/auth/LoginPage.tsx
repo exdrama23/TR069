@@ -43,7 +43,8 @@ export default function LoginPage() {
       addToast('success', 'Bem-vindo de volta!', 'Autenticação realizada com sucesso.');
       navigate('/dashboard');
     } catch (error: unknown) {
-      const message = (error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Credenciais inválidas.';
+      const data = (error as { response?: { data?: { message?: string; error?: { code?: string; details?: unknown } } } })?.response?.data;
+      const message = data?.message || 'Credenciais inválidas.';
       addToast('error', 'Erro ao entrar', message);
     } finally {
       setIsLoading(false);

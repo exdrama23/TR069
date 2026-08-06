@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, Upload, CheckCircle, Loader2 } from 'lucide-react';
 import SparkMD5 from 'spark-md5';
-import { api } from '../../../shared';
+import { api, getErrorMessage } from '../../../shared';
 import { useToast } from '../../../hooks/useToast';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -88,8 +88,8 @@ const UploadFirmwareModal: React.FC<UploadModalProps> = ({ isOpen, onClose }) =>
       resetForm();
     },
     onError: (error: Error) => {
-      const msg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Falha no upload';
-      addToast('error', 'Erro', Array.isArray(msg) ? msg[0].message : msg);
+      const msg = getErrorMessage(error, 'Falha no upload');
+      addToast('error', 'Erro', msg);
       setUploadProgress(0);
     }
   });

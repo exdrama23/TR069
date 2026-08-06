@@ -16,13 +16,13 @@ export default {
   testPathIgnorePatterns: ['/node_modules/', 'dist'],
   collectCoverage: true,
   collectCoverageFrom: [
-    'src/schemas/**/*.ts',
-    'src/services/**/*.ts',
-    'src/controllers/**/*.ts',
-    'src/middleware/**/*.ts',
-    'src/utils/**/*.ts',
+    'src/modules/**/*.ts',
+    'src/shared/**/*.ts',
     'src/config/**/*.ts',
+    'src/core/**/*.ts',
+    'src/integrations/**/*.ts',
     '!src/**/*.d.ts',
+    '!src/**/__tests__/**',
     '!src/tests/**',
     '!src/seed.ts',
     '!src/index.ts',
@@ -36,7 +36,7 @@ export default {
       lines: 5,
       statements: 5,
     },
-    './src/schemas/': {
+    './src/shared/schemas/': {
       branches: 80,
       functions: 80,
       lines: 80,

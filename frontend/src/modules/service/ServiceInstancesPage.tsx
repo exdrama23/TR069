@@ -13,7 +13,7 @@ import {
   RefreshCw as RefreshCwIcon
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { api, tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName } from '../../shared';
+import { api, getErrorMessage, tableContainerClassName, tableWrapperClassName, tableClassName, tableHeaderRowClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName } from '../../shared';
 import { useToast } from '../../hooks/useToast';
 
 interface ServiceDefinition {
@@ -98,7 +98,7 @@ function CriarInstanciaModal({ isOpen, onClose, onSaved }: ModalProps) {
       onSaved();
       onClose();
     } catch (err: unknown) {
-      setError((err as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Erro ao criar instância');
+      setError(getErrorMessage(err, 'Erro ao criar instância'));
     } finally {
       setSaving(false);
     }
@@ -264,7 +264,7 @@ export default function InstanciasServico() {
       const res = await api.get('/services/instances');
       setInstances(res.data);
     } catch (err: unknown) {
-      setListError((err as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Erro ao carregar instâncias');
+      setListError(getErrorMessage(err, 'Erro ao carregar instâncias'));
     } finally {
       setLoading(false);
     }

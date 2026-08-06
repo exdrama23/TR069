@@ -11,7 +11,7 @@ import {
   Activity
 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api } from '../../shared';
+import { api, getErrorMessage } from '../../shared';
 import { Firmware } from '../firmware/types';
 import { ICpe } from '../cpe/types';
 import UploadFirmwareModal from './components/UploadFirmwareModal';
@@ -64,7 +64,7 @@ const FirmwarePage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
     },
     onError: (error: Error) => {
-      const msg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Erro ao disparar atualização.';
+      const msg = getErrorMessage(error, 'Erro ao disparar atualização.');
       if (msg) addToast('error', 'Falha Crítica', msg);
     }
   });
