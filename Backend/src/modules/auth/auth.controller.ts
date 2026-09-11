@@ -23,6 +23,8 @@ import {
   clearMfaTokenCookie,
   setConfirmTokenCookie,
   clearConfirmTokenCookie,
+  setXsrfTokenCookie,
+  clearXsrfTokenCookie,
 } from '../../core/utils/cookie.util';
 
 function userAgent(req: Request): string {
@@ -50,6 +52,7 @@ export class AuthController {
     if (result.accessToken && result.refreshToken) {
       setAccessTokenCookie(result.accessToken, res);
       setRefreshTokenCookie(result.refreshToken, res, lembreMe);
+      setXsrfTokenCookie(res);
     }
 
     return success(res, { user: result.user });
@@ -62,6 +65,7 @@ export class AuthController {
 
     setAccessTokenCookie(result.accessToken, res);
     setRefreshTokenCookie(result.refreshToken, res, result.rememberMe);
+    setXsrfTokenCookie(res);
 
     return success(res, { message: 'Token renovado com sucesso.' });
   }
@@ -73,6 +77,7 @@ export class AuthController {
 
     clearAccessTokenCookie(res);
     clearRefreshTokenCookie(res);
+    clearXsrfTokenCookie(res);
 
     return success(res, { message: 'Deslogado com sucesso.' });
   }
@@ -84,6 +89,7 @@ export class AuthController {
 
     clearAccessTokenCookie(res);
     clearRefreshTokenCookie(res);
+    clearXsrfTokenCookie(res);
 
     return success(res, { message: 'Logout global realizado.' });
   }
@@ -178,6 +184,7 @@ export class AuthController {
 
     clearAccessTokenCookie(res);
     clearRefreshTokenCookie(res);
+    clearXsrfTokenCookie(res);
 
     return success(res, { message: 'Conta removida com sucesso.' });
   }
@@ -193,6 +200,7 @@ export class AuthController {
 
   @Auth(false)
   @Validate(loginMfaSchema)
+  @RateLimit({ windowMs: 15 * 60 * 1000, max: 5, message: 'Muitas tentativas de código MFA. Tente novamente em 15 minutos.' })
   static async loginMfa(req: Request, res: Response) {
     const { codigo, lembreMe } = req.body;
     const mfaTokenCookie = req.cookies?.mfaToken;
@@ -201,6 +209,7 @@ export class AuthController {
     clearMfaTokenCookie(res);
     setAccessTokenCookie(result.accessToken, res);
     setRefreshTokenCookie(result.refreshToken, res, lembreMe);
+    setXsrfTokenCookie(res);
 
     return success(res, { message: 'Autenticado com MFA.' });
   }

@@ -1,3 +1,4 @@
+import { injectable } from 'tsyringe';
 import { RedisService } from '../../../infra/redis/redis.service';
 
 const redisService = new RedisService();
@@ -39,6 +40,7 @@ interface PreCreateData {
   codigoHash: string;
 }
 
+@injectable()
 export class PreCreateUsuarioProvider {
   async save(data: PreCreateData) {
     const lockAcquired = await redisService.set(

@@ -30,6 +30,7 @@ const UserSchema: Schema = new Schema({
 
 UserSchema.pre('save', async function() {
   if (!this.isModified('password') || !this.password) return;
+  if ((this.password as string).startsWith('$argon2')) return;
   this.password = await argon2.hash(this.password as string, {
     type: argon2.argon2id,
     memoryCost: 2 ** 16,

@@ -29,7 +29,7 @@ export const authMiddleware = async (
   }
 
   try {
-    const decoded = jwt.verify(accessToken, env.JWT_SECRET);
+    const decoded = jwt.verify(accessToken, env.JWT_SECRET, { algorithms: ['HS256'] });
 
     if (typeof decoded === 'string') {
       return next(new AuthError('Token inválido'));
@@ -37,8 +37,11 @@ export const authMiddleware = async (
 
     const payload = decoded as unknown as AuthUser;
 
-    const storedVersion = await sessionProvider.findTokenVersionByUserId(payload.sub);
-    if (storedVersion !== null && storedVersion !== payload.tokenVersion) {
+    // Revogação global: compara a tokenVersion do token com a corrente.
+    // getTokenVersion consulta o Redis (rápido) e cai no MongoDB (fonte da
+    // verdade) apenas em cache miss — sem hit no banco por request.
+    const storedVersion = await sessionProvider.getTokenVersion(payload.sub);
+    if (storedVersion === null || storedVersion !== payload.tokenVersion) {
       return next(new AuthError('Token inválido'));
     }
 

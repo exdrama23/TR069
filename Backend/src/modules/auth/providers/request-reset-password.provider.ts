@@ -1,3 +1,4 @@
+import { injectable } from 'tsyringe';
 import { RedisService } from '../../../infra/redis/redis.service';
 
 const redisService = new RedisService();
@@ -12,6 +13,7 @@ interface ResetRequest {
   tokenHash: string;
 }
 
+@injectable()
 export class RequestResetPasswordProvider {
   async create(email: string, data: ResetRequest) {
     const key = resetKey(email);
