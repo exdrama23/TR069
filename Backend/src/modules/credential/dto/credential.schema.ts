@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const credentialTypeSchema = z.enum(['IXC', 'ZABBIX', 'GENIEACS', 'SNMP', 'OTHER']);
+export const credentialTypeSchema = z.enum(['IXC', 'GENIEACS', 'SNMP', 'OTHER']);
 
 export const createCredentialSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),

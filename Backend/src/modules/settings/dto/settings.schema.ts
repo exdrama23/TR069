@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 export const integrationsSchema = z.object({
   ixcActive: z.boolean().optional(),
-  zabbixActive: z.boolean().optional(),
   genieAcsActive: z.boolean().optional(),
 });
 
