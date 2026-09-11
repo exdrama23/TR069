@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import dotenv from 'dotenv';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
-  CORS_ORIGIN: z.string().url().default('http://localhost:5173'),
+  // Lista de origens permitidas para CORS, separadas por vírgula.
+  // Em produção, defina explicitamente as origens reais (ex.: https://app.provedor.com.br).
+  CORS_ORIGIN: z.string().min(1).default('http://localhost:5173,http://127.0.0.1:5173'),
   MONGODB_URI: z.string().url(),
   REDIS_HOST: z.string().default('localhost'),
   REDIS_PORT: z.coerce.number().int().min(1).max(65535).default(6379),
@@ -20,11 +22,6 @@ const envSchema = z.object({
   IXC_URL: z.string().url(),
   IXC_TOKEN: z.string().min(1, "O Token do IXC é obrigatório"),
   IXC_WEBHOOK_SECRET: z.string().min(1, "O Webhook Secret do IXC é obrigatório"),
-  ZABBIX_URL: z.string().url().optional(),
-  ZABBIX_USER: z.string().optional(),
-  ZABBIX_PASS: z.string().optional(),
-  ZABBIX_SERVER: z.string().default('localhost'),
-  ZABBIX_PORT: z.coerce.number().int().min(1).max(65535).default(10051),
   JWT_SECRET: z.string().min(32, "O JWT_SECRET deve ter pelo menos 32 caracteres"),
   SHA256_KEY: z.string().min(32, "O SHA256_KEY deve ter pelo menos 32 caracteres"),
   COOKIES_KEY: z.string().min(32, "O COOKIES_KEY deve ter pelo menos 32 caracteres"),

@@ -19,16 +19,14 @@ export class MonitoringController {
       }
     };
 
-    const [genie, ixc, zabbix] = await Promise.all([
+    const [genie, ixc] = await Promise.all([
       checkStatus(env.GENIEACS_URL),
       checkStatus(env.IXC_URL),
-      env.ZABBIX_URL ? checkStatus(env.ZABBIX_URL) : Promise.resolve('N/A'),
     ]);
 
     return success(res, [
       { name: 'GenieACS', status: genie },
       { name: 'IXC Soft', status: ixc },
-      { name: 'Zabbix', status: zabbix },
     ]);
   }
 
@@ -51,25 +49,25 @@ export class MonitoringController {
     const pgInterval = `${intervalValue} ${intervalUnit}`;
 
     const querySimulated = `SELECT 
-        time_bucket($2, time) AS bucket,
+        time_bucket(CAST($2 AS interval), time) AS bucket,
         AVG(latency_ms) as latency,
         AVG(packet_loss_pct) as packet_loss,
         AVG(rx_signal_dbm) as rx_signal,
         BOOL_OR(simulated) as has_simulated
      FROM device_metrics
      WHERE serial_number = $1
-     AND time > NOW() - $3::interval
+     AND time > NOW() - CAST($3 AS interval)
      GROUP BY bucket
      ORDER BY bucket ASC`;
 
     const queryBase = `SELECT 
-        time_bucket($2, time) AS bucket,
+        time_bucket(CAST($2 AS interval), time) AS bucket,
         AVG(latency_ms) as latency,
         AVG(packet_loss_pct) as packet_loss,
         AVG(rx_signal_dbm) as rx_signal
      FROM device_metrics
      WHERE serial_number = $1
-     AND time > NOW() - $3::interval
+     AND time > NOW() - CAST($3 AS interval)
      GROUP BY bucket
      ORDER BY bucket ASC`;
 

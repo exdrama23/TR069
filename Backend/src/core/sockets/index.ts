@@ -55,7 +55,7 @@ function authenticateSocket(socket: Socket): boolean {
   }
 
   try {
-    const decoded = jwt.verify(token, env.JWT_SECRET);
+    const decoded = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] });
 
     if (typeof decoded === 'string') {
       logger.warn({ socketId: socket.id }, 'Socket connection rejected: invalid token');
@@ -77,7 +77,7 @@ function authenticateSocket(socket: Socket): boolean {
 export function createSocketServer(server: http.Server): SocketIOServer {
   io = new SocketIOServer(server, {
     cors: {
-      origin: env.CORS_ORIGIN?.split(',') || 'http://localhost:5173',
+      origin: env.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean),
       methods: ['GET', 'POST'],
       credentials: true,
     },

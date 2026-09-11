@@ -1,5 +1,7 @@
+import { injectable } from 'tsyringe';
 import { getCacheClient } from '../../shared/cache/index';
 
+@injectable()
 export class RedisService {
   private get client() {
     return getCacheClient();
@@ -93,6 +95,10 @@ export class RedisService {
 
   async incr(key: string): Promise<number> {
     return this.client.incr(key);
+  }
+
+  async keys(pattern: string): Promise<string[]> {
+    return this.client.keys(pattern);
   }
 
   multi() {

@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { getRouteConfig, RouteConfig, RateLimitConfig } from './routeConfig';
 import { asyncHandler } from './asyncHandler';
 import { authMiddleware } from './auth';
+import { csrfMiddleware } from './csrf';
 import { validate } from './validate';
 import { AppError } from '../utils/errorClasses';
 import { AuthRequest, Controller } from './types';
@@ -42,6 +43,7 @@ export function applyRoute(
 
   if (config.auth !== false) {
     middlewares.push(authMiddleware as RequestHandler);
+    middlewares.push(csrfMiddleware as RequestHandler);
   }
 
   if (config.roles && config.roles.length > 0) {

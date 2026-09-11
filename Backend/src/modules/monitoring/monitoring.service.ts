@@ -1,5 +1,4 @@
 import ping from 'ping';
-import ZabbixService from '../../integrations/zabbix/zabbix.service';
 import logger from '../../core/logger/logger';
 
 export interface IMonitoringMetric {
@@ -45,13 +44,11 @@ class MonitoringService {
   }
 
   
-  static async getDeviceMetrics(host: string, zabbixHostId?: string): Promise<IMonitoringMetric> {
+  static async getDeviceMetrics(host: string): Promise<IMonitoringMetric> {
     const { latency, packetLoss } = await this.checkConnectivity(host);
     
     
-    const traffic = zabbixHostId 
-      ? await ZabbixService.getTraffic(zabbixHostId)
-      : { rx: 0, tx: 0 };
+    const traffic = { rx: 0, tx: 0 };
 
     let status: 'Online' | 'Offline' | 'Warning' = 'Online';
     if (packetLoss === 100) status = 'Offline';

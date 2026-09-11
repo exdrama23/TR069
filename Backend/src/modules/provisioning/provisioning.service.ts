@@ -1,5 +1,6 @@
 import ProvisioningPreset from './provisioning.model';
-import GenieAcsService from '../../integrations/genieacs/genieacs.service';
+import { container } from 'tsyringe';
+import { GenieNbiAdapter } from '../../integrations/genieacs/genie-nbi.adapter';
 import IxcService from '../../integrations/ixc/ixc.service';
 import { TemplateService } from '../template/template.service';
 import AuditLog from '../audit/audit.model';
@@ -14,7 +15,7 @@ export class ProvisioningService {
     if (!preset) throw new Error('Preset não encontrado');
 
     if (!preset.enabled) {
-      await GenieAcsService.deletePreset(preset.name);
+      await container.resolve(GenieNbiAdapter).deletePreset(preset.name);
       return;
     }
 
@@ -33,7 +34,7 @@ export class ProvisioningService {
       });
     }
 
-    await GenieAcsService.syncPreset(
+    await container.resolve(GenieNbiAdapter).syncPreset(
       preset.name,
       preset.priority,
       preconditionParts.join(' AND '),
@@ -49,7 +50,7 @@ export class ProvisioningService {
     if (!preset) throw new Error('Preset não encontrado');
 
     // Remover do GenieACS
-    await GenieAcsService.deletePreset(preset.name);
+    await container.resolve(GenieNbiAdapter).deletePreset(preset.name);
 
     // Remover do MongoDB
     await ProvisioningPreset.findByIdAndDelete(presetId);
@@ -88,7 +89,7 @@ export class ProvisioningService {
       }
 
       // 3. Identificar o melhor Preset (maior prioridade)
-      const device = await GenieAcsService.getDeviceSummary(deviceId);
+      const device = await container.resolve(GenieNbiAdapter).getDeviceSummary(deviceId);
       const productClass = device?.DeviceID?.ProductClass;
 
       const preset = await ProvisioningPreset.findOne({
@@ -108,7 +109,7 @@ export class ProvisioningService {
       );
 
       // 5. Aplicar via GenieACS
-      const result = await GenieAcsService.applyTemplateToDevice(deviceId, parsedParameters);
+      const result = await container.resolve(GenieNbiAdapter).applyTemplateToDevice(deviceId, parsedParameters);
 
       // 6. Auditoria
       await AuditLog.create({

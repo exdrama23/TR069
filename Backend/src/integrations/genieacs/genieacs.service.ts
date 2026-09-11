@@ -54,9 +54,11 @@ class GenieAcsService {
     return devices[0] || null;
   }
 
-  static async getDevices(query: any = {}) {
+  static async getDevices(query: any = {}, projection?: string) {
     try {
-      const response = await nbi.get('/devices', { params: { query: JSON.stringify(query) } });
+      const params: Record<string, string> = { query: JSON.stringify(query) };
+      if (projection) params.projection = projection;
+      const response = await nbi.get('/devices', { params });
       return response.data;
     } catch (err) {
       logger.error({ error: err, query }, 'GenieACS Error [getDevices]');
@@ -407,7 +409,7 @@ class GenieAcsService {
     }
   }
 
-  private static readonly OPTICAL_PATHS = [
+  static readonly OPTICAL_PATHS = [
     'Device.X_ZTE-COM_PON.Power',
     'Device.X_HW_COM_PON.Power',
     'Device.X_FiberHome_PON.Power',
