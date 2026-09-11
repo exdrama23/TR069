@@ -7,7 +7,6 @@ export interface ISettings extends Document {
   refreshInterval: number;
   integrations: {
     ixcActive: boolean;
-    zabbixActive: boolean;
     genieAcsActive: boolean;
   };
 }
@@ -19,7 +18,6 @@ const SettingsSchema: Schema = new Schema({
   refreshInterval: { type: Number, default: 30 },
   integrations: {
     ixcActive: { type: Boolean, default: true },
-    zabbixActive: { type: Boolean, default: true },
     genieAcsActive: { type: Boolean, default: true }
   }
 }, { timestamps: true });
