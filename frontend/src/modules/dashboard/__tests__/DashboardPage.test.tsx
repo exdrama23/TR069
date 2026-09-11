@@ -80,7 +80,6 @@ describe('DashboardPage', () => {
 
     expect(screen.getByText('GenieACS')).toBeInTheDocument();
     expect(screen.getByText('IXC Soft')).toBeInTheDocument();
-    expect(screen.getByText('Zabbix')).toBeInTheDocument();
   });
 
   it('shows empty state when no critical signals exist', async () => {

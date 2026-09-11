@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import api from '../../../shared/services';
 import { ViewState, AutomationTemplate } from '../types';
 import { MessageType, TemplateLanguage } from '../../message-template/types';
@@ -27,7 +27,9 @@ export function useAutomations() {
     }
   };
 
-  fetchTemplates();
+  useEffect(() => {
+    fetchTemplates();
+  }, []);
 
   const isChanged = useMemo(() => {
     if (!originalData && (currentView === 'new' || currentView === 'edit-preset')) return name !== '' || payload !== '';

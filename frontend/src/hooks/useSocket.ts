@@ -19,7 +19,7 @@ export function useSocket(): Socket | null {
 
   useEffect(() => {
     const instance = io(
-      import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, '') || 'http://localhost:3001',
+      import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, '') || 'http://localhost:3005',
       {
         withCredentials: true,
         transports: ['websocket', 'polling'],

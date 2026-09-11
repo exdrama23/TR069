@@ -100,7 +100,6 @@ export default function Dashboard() {
           setIntegrations([
             { name: 'GenieACS', status: 'Conectado', Icon: ServerIcon, color: 'text-[#0f9d58]', bg: 'bg-green-50' },
             { name: 'IXC Soft', status: 'Conectado', Icon: DatabaseIcon, color: 'text-[#0f9d58]', bg: 'bg-green-50' },
-            { name: 'Zabbix', status: 'Desconectado', Icon: ActivityIcon, color: 'text-[#cc0000]', bg: 'bg-red-50' },
           ]);
         }
 

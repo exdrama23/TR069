@@ -70,32 +70,6 @@ export default function Settings() {
 
         {}
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-4">
-          <div className="flex items-center gap-3 text-rose-600 border-b border-slate-100 pb-3">
-            <Database size={24} />
-            <h3 className="font-bold text-lg text-slate-800">Integração Zabbix Trapper</h3>
-          </div>
-          <div className="space-y-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-slate-500 uppercase">Zabbix Server IP</label>
-              <input 
-                type="text" 
-                defaultValue="10.0.0.100"
-                className="w-full px-4 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500/20 text-sm font-mono"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-slate-500 uppercase">Porta</label>
-              <input 
-                type="text" 
-                defaultValue="10051"
-                className="w-full px-4 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500/20 text-sm font-mono"
-              />
-            </div>
-          </div>
-        </div>
-
-        {}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-4">
           <div className="flex items-center gap-3 text-amber-600 border-b border-slate-100 pb-3">
             <Database size={24} />
             <h3 className="font-bold text-lg text-slate-800">Configuração Redis / BullMQ</h3>

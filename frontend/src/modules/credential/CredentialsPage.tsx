@@ -8,7 +8,6 @@ import {
   Edit2, 
   X, 
   Shield, 
-  Server, 
   Database, 
   Activity
 } from 'lucide-react';
@@ -17,7 +16,7 @@ import { useToast } from '../../hooks/useToast';
 interface Credential {
   _id: string;
   name: string;
-  type: 'IXC' | 'ZABBIX' | 'GENIEACS' | 'SNMP' | 'OTHER';
+  type: 'IXC' | 'GENIEACS' | 'SNMP' | 'OTHER';
   url?: string;
   username?: string;
   password?: string;
@@ -111,7 +110,6 @@ const CredentialsPage: React.FC = () => {
   const systemServices = [
     { name: 'GenieACS NBI', status: 'Online', type: 'GENIEACS', url: 'http://genieacs:7557' },
     { name: 'IXC Soft API', status: 'Online', type: 'IXC', url: 'https://ixc.exemplo.com.br/webservice/v1' },
-    { name: 'Zabbix API', status: 'Warning', type: 'ZABBIX', url: 'http://zabbix.local/api_jsonrpc.php' },
     { name: 'Redis Queue', status: 'Online', type: 'SYSTEM', url: 'redis:6379' },
   ];
 
@@ -119,7 +117,6 @@ const CredentialsPage: React.FC = () => {
     switch (type) {
       case 'GENIEACS': return <Activity className="text-blue-500" />;
       case 'IXC': return <Database className="text-purple-500" />;
-      case 'ZABBIX': return <Server className="text-orange-500" />;
       default: return <Key className="text-slate-400" />;
     }
   };
@@ -272,7 +269,6 @@ const CredentialsPage: React.FC = () => {
                   >
                     <option value="GENIEACS">GenieACS</option>
                     <option value="IXC">IXC Soft</option>
-                    <option value="ZABBIX">Zabbix</option>
                     <option value="SNMP">SNMP Community</option>
                     <option value="OTHER">Outro</option>
                   </select>
