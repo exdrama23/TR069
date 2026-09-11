@@ -8,6 +8,7 @@
     "test:run": "pnpm --filter Backend test:full",
     "test:dev": "pnpm test:up && pnpm --parallel --filter Backend dev:test --filter frontend dev",
     "dev": "pnpm infrastructure:up && pnpm --parallel --filter Backend --filter frontend dev",
+    "dev:utf8": "node scripts/dev-utf8.cjs",
     "build": "pnpm -r build",
     "build:frontend": "cd frontend && pnpm install && pnpm run build",
     "lint": "pnpm -r lint"

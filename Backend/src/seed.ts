@@ -4,7 +4,7 @@ import User from './modules/user/user.model';
 import AccessLevel from './modules/auth/auth.model';
 import logger from './core/logger/logger';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const seed = async () => {
   try {

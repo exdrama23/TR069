@@ -113,7 +113,6 @@
 | `monitoring.worker.ts` | CPU/memoria random |
 | `notification.service.ts` | `sendRegionalAlert` e no-op |
 | `webhook.controller.ts` | Validiza mas nao processa |
-| `zabbix.service.ts` | `sendMetric` e simulacao |
 | `dashboard.tsx` | Latencia, firmware chart, integracoes hardcoded |
 
 ---
@@ -139,7 +138,6 @@
 | Monitoramento de Sinal Otico | ALTO |
 | TimescaleDB para Metricas | MEDIO |
 | Integracao IXC ERP | ALTO |
-| Integracao Zabbix | MEDIO |
 | Modulos Estruturados (22) | MEDIO |
 
 ### Oktopus Melhor Que TR069

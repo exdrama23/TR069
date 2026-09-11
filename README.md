@@ -1,101 +1,90 @@
-# TR-069 Management System
+# TR-069 Management System 🚀
 
-Sistema completo de gerenciamento de dispositivos de telecom via protocolo TR-069 com GenieACS.
+**Plataforma Completa para Gestão de Dispositivos de Telecomunicações via Protocolo TR-069**
 
-## Tech Stack
+Este repositório contém a aplicação de orquestração e gerenciamento massivo de roteadores/CPEs. Projetado para Provedores de Internet (ISPs), ele atua em conjunto com o motor do **GenieACS**, traduzindo sua complexidade em uma API RESTful modular, rápida e escalável, suportando topologias de TR-181 e TR-098 de forma transparente.
 
-| Layer | Technology |
-|-------|-----------|
-| Backend | Node.js + Express + TypeScript |
-| Frontend | React + TypeScript + Vite |
-| Database | MongoDB + TimescaleDB + Redis |
-| Queue | BullMQ (17+ workers) |
-| ACS | GenieACS (TR-069/TR-369) |
-| Real-time | Socket.io |
+---
 
-## Quick Start
+## 🛠️ Tecnologias Utilizadas
 
-### Prerequisites
-- Node.js 20+
-- pnpm 9+
-- Docker & Docker Compose
+**Backend:**
+- **Node.js** com **Express** e **TypeScript**
+- **Clean Architecture** (Inversão de Dependências via Tsyringe)
+- **MongoDB (Mongoose)** para dados primários, templates e perfis
+- **TimescaleDB (PostgreSQL)** para métricas de latência e sinal óptico (Telemetria)
+- **Redis + BullMQ** para mensageria assíncrona, Rate Limiting e Cache
+- **Zod** para validação robusta de entradas e Webhooks
 
-### Development
+**Integrações:**
+- Adaptadores nativos para **GenieACS NBI** (REST) e Webhooks IXC.
+- Padrões de Resiliência: Circuit Breaker, Exponential Backoff.
 
+**Frontend:**
+- **React.js** com **Vite** e TypeScript
+- UI limpa e veloz com suporte a mapas topológicos e Modelos 3D
+
+---
+
+## 📚 Documentação do Projeto
+
+Aprofunde-se no sistema explorando nossa documentação técnica:
+
+- 🏗️ **[Padrões de Projeto e Arquitetura](./docs/Padrao_do_projeto.md)** *(Leitura recomendada para Desenvolvedores)* - Explicação profunda sobre a Arquitetura Limpa, Padrão Fachada, Adapters, EventBus e Resiliência.
+- ⚙️ **[Especificações de API e Endpoints](./docs/)** (Swagger nativo rodando na rota `/api-docs`)
+
+---
+
+## ✨ Features Principais
+
+1. **Gestão Transparente:** Trabalhe com Wi-Fi, Reinicialização ou Troca de Senhas sem se preocupar se o roteador de destino é o padrão legado (TR-098) ou o padrão novo (TR-181). A plataforma decide as rotas sozinhas.
+2. **Monitoramento e NOC (Network Operations Center):** Coleta e histórico ininterrupto de saúde da rede. Armazena sinais ópticos, perda de pacotes e tráfego.
+3. **Mutações Massivas e Provisionamento:** Acesso a ações em lote (Bulk Actions) protegidas por um sistema de Filas (BullMQ) para não saturar o servidor CWMP.
+4. **Trilhas de Auditoria (Event Bus):** Cada ação tomada na plataforma ou via TR-069 aciona nosso *EventBus*, guardando os logs para auditoria de forma isolada, em tempo real.
+5. **Autenticação Segura (Argon2):** Hashing de ponta com suporte a Sessões Multi-dispositivos e Rate Limit dinâmico para combater *brute-force*.
+
+---
+
+## 🚀 Como Executar Localmente
+
+### 1. Requisitos
+- **Node.js** >= 18
+- **pnpm** (Gerenciador de pacotes)
+- **Docker e Docker Compose** (para levantar os Bancos de Dados locais)
+
+### 2. Levantando a Infraestrutura (Bancos e Redis)
+Acesse a raiz do projeto e inicie a infraestrutura de apoio:
 ```bash
-# Clone
-git clone https://github.com/exdrama23/TR069.git
-cd TR069
+pnpm infrastructure:up
+```
 
-# Install dependencies
+### 3. Instalando as Dependências
+Como este projeto funciona no modelo *Monorepo*, o comando a seguir instala para o Backend e Frontend:
+```bash
 pnpm install
+```
 
-# Setup environment
-cp Backend/.env.example Backend/.env
-# Edit Backend/.env with your settings
-
-# Start infrastructure
-docker compose -f tests/docker-compose.test.yml up -d
-
-# Start development
+### 4. Rodando o Projeto (Backend + Frontend juntos)
+```bash
 pnpm dev
 ```
+Isso levantará:
+- **Backend API:** `http://localhost:3005`
+- **Frontend App:** `http://localhost:5173`
 
-### Production (Docker)
+*(Nota: Certifique-se de configurar as variáveis nos arquivos `.env` presentes tanto na raiz do `Backend` quanto na raiz do `frontend`)*
 
+---
+
+## 🧪 Testes
+
+O projeto contém uma suíte de centenas de testes unitários desenvolvidos em **Jest**, cobrindo validações e regras de negócio complexas.
+
+Para executar o pipeline de testes:
 ```bash
-# Clone and configure
-cp .env.example .env
-# Edit .env with production values
-
-# Build and start all services
-docker compose -f docker-compose.prod.yml up -d --build
-
-# Check status
-docker compose -f docker-compose.prod.yml ps
+cd Backend
+pnpm run test
 ```
 
-## Project Structure
-
-```
-TR069/
-├── Backend/          # Express + TypeScript API
-│   ├── src/modules/  # 22 feature modules
-│   ├── src/tests/    # 133+ service tests
-│   └── Dockerfile
-├── frontend/         # React + TypeScript SPA
-│   ├── src/modules/  # Feature modules with pages
-│   └── Dockerfile
-├── tests/            # Integration test infrastructure
-├── docs/             # Documentation & planning
-└── .github/workflows/ci.yml  # CI/CD pipeline
-```
-
-## API Documentation
-
-Swagger UI available at: `http://localhost:3001/api-docs`
-
-## Testing
-
-```bash
-# Backend service tests
-cd Backend && pnpm exec jest --testPathPattern='src/tests/services'
-
-# Frontend tests
-cd frontend && pnpm test
-```
-
-## CI/CD
-
-Automated pipeline on GitHub Actions:
-1. **Lint & TypeCheck** — ESLint + TypeScript
-2. **Unit Tests** — Jest (133+ tests)
-3. **Build** — Backend tsc + Frontend Vite
-
-## Environment Variables
-
-See `.env.example` for all required configuration.
-
-## License
-
-ISC
+---
+*Este sistema é mantido pela equipe de engenharia para assegurar controle de rede robusto com alta disponibilidade.*

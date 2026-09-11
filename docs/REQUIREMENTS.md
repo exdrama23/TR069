@@ -50,7 +50,6 @@
 ### Integracoes Externas
 - **GenieACS**: Comunicacao com NBI (porta 7557) para gerenciamento TR-069
 - **IXC Soft**: Recebimento de webhooks do ERP (criacao de clientes, planos, status)
-- **Zabbix**: Correlacao de alertas de monitoramento
 
 ### Script Engine
 - Execucao de scripts em JavaScript, Python e Go
