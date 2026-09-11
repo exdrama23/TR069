@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import GenieAcsService from '../../integrations/genieacs/genieacs.service';
 import Cpe from './models/cpe.model';
 import { qs } from '../../core/utils/query';
+import mongoose from 'mongoose';
 
 export class LocationService {
   static async getDeviceLocation(req: Request, res: Response) {
@@ -16,9 +17,12 @@ export class LocationService {
     const serialNumber = device.DeviceID?.SerialNumber || id;
     const ipAddress = device['InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.ExternalIPAddress']?._value || '127.0.0.1';
 
-    let cpeRecord = await Cpe.findOne({
-      $or: [{ _id: id }, { serialNumber: serialNumber }, { genieAcsId: id }]
-    });
+    const query: any[] = [{ serialNumber }, { genieAcsId: id }];
+    if (mongoose.isValidObjectId(id)) {
+      query.push({ _id: id });
+    }
+
+    let cpeRecord = await Cpe.findOne({ $or: query });
 
     if (cpeRecord && cpeRecord.latitude && cpeRecord.longitude) {
       return res.json({

@@ -2,7 +2,8 @@ import type { Request, Response } from 'express';
 import logger from '../../core/logger/logger';
 import { ixcWebhookSchema } from './dto/webhook.schema';
 import { ValidationError } from '../../core/utils/errorClasses';
-import GenieAcsService from '../../integrations/genieacs/genieacs.service';
+import { container } from 'tsyringe';
+import { GenieNbiAdapter } from '../../integrations/genieacs/genie-nbi.adapter';
 import { ProvisioningService } from '../provisioning/provisioning.service';
 
 export class WebhookController {
@@ -62,7 +63,8 @@ export class WebhookController {
     try {
       // 1. Buscar dispositivo no GenieACS pelo serial (->_id)
       logger.info({ serial }, 'Webhook: buscando dispositivo no GenieACS');
-      const device = await GenieAcsService.getDeviceSummary(serial);
+      const genieAdapter = container.resolve(GenieNbiAdapter);
+      const device = await genieAdapter.getDeviceSummary(serial);
 
       if (!device) {
         logger.warn(

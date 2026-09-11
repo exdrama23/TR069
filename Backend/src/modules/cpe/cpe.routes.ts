@@ -5,7 +5,7 @@ import CpeController from './cpe.controller';
 import { DiagnosticService } from './diagnostic.service';
 import { DiscoveryService } from './discovery.service';
 import { LocationService } from './location.service';
-import { RpcService } from './rpc.service';
+import { RpcController } from './rpc.controller';
 
 const router: Router = Router();
 
@@ -38,9 +38,9 @@ applyRoute(router, 'post', '/:id/diagnostics/ping', asController(DiagnosticServi
 applyRoute(router, 'post', '/:id/diagnostics/traceroute', asController(DiagnosticService), 'runTraceroute');
 applyRoute(router, 'get', '/:id/diagnostics/:type', asController(DiagnosticService), 'getResults');
 
-// Custom RPC
-applyRoute(router, 'post', '/custom-rpc', asController(RpcService), 'execute');
-applyRoute(router, 'get', '/:id/rpc-parameters', asController(RpcService), 'getWritableParameters');
+// Custom RPC — Fase 3: Controller puro (Request/Response) → Service puro (regra)
+applyRoute(router, 'post', '/custom-rpc', asController(RpcController), 'execute');
+applyRoute(router, 'get', '/:id/rpc-parameters', asController(RpcController), 'getWritableParameters');
 
 export { router as cpeRoutes };
 export default router;
