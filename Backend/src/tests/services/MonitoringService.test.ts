@@ -3,20 +3,8 @@ import MonitoringService from '../../modules/monitoring/monitoring.service';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
 
-const mockGetTraffic = jest.fn();
-
-jest.mock('../../integrations/zabbix/zabbix.service', () => {
-  return {
-    __esModule: true,
-    default: {
-      getTraffic: (...args: any[]) => mockGetTraffic(...args),
-    },
-  };
-});
-
 beforeEach(() => {
   jest.clearAllMocks();
-  mockGetTraffic.mockResolvedValue({ rx: 0, tx: 0 });
 });
 
 // ── Tests ────────────────────────────────────────────────────────────────────
@@ -40,18 +28,6 @@ describe('MonitoringService', () => {
   });
 
   describe('getDeviceMetrics', () => {
-    it('should return Online status with traffic from Zabbix', async () => {
-      mockGetTraffic.mockResolvedValue({ rx: 500, tx: 250 });
-
-      const metrics = await MonitoringService.getDeviceMetrics('177.10.20.31', 'zabbix-host-1');
-      expect(metrics.status).toBe('Online');
-      expect(metrics.latency).toBe(15);
-      expect(metrics.packetLoss).toBe(0);
-      expect(metrics.trafficRx).toBe(500);
-      expect(metrics.trafficTx).toBe(250);
-      expect(metrics.lastCheck).toBeInstanceOf(Date);
-    });
-
     it('should return Warning status when packetLoss > 10', async () => {
       const metrics = await MonitoringService.getDeviceMetrics('177.10.20.30');
       expect(metrics.status).toBe('Warning');
@@ -64,11 +40,10 @@ describe('MonitoringService', () => {
       expect(metrics.latency).toBe(150);
     });
 
-    it('should default traffic to 0 when no zabbixHostId provided', async () => {
+    it('should return traffic 0', async () => {
       const metrics = await MonitoringService.getDeviceMetrics('177.10.20.31');
       expect(metrics.trafficRx).toBe(0);
       expect(metrics.trafficTx).toBe(0);
-      expect(mockGetTraffic).not.toHaveBeenCalled();
     });
   });
 

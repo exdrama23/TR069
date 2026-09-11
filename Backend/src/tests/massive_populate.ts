@@ -3,7 +3,7 @@ import { Pool } from 'pg';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 
 const AuditSchema = new mongoose.Schema({
