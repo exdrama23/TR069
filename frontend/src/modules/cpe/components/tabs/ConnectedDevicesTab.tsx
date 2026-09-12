@@ -99,23 +99,23 @@ export default function ConnectedDevicesTab() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-slate-200 shadow-sm">
-        <RefreshCw size={32} className="text-blue-500 animate-spin mb-4" />
-        <p className="text-slate-500 font-medium">Buscando dispositivos na rede...</p>
+      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+        <Loader2 size={40} className="text-[#c76236] animate-spin mb-4" />
+        <p className="text-gray-500 font-medium">Buscando dispositivos na rede...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-slate-200 shadow-sm px-6 text-center">
+      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] px-6 text-center">
         <div className="w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mb-4">
           <Info size={32} />
         </div>
-        <h3 className="text-lg font-bold text-slate-900 mb-2">{error}</h3>
+        <h3 className="text-lg font-bold text-gray-900 mb-2">{error}</h3>
         <button 
           onClick={fetchDevices}
-          className="mt-4 flex items-center gap-2 text-blue-600 font-bold hover:underline"
+          className="mt-4 flex items-center gap-2 text-[#c76236] font-bold hover:underline"
         >
           <RefreshCw size={16} /> Tentar novamente
         </button>
@@ -125,21 +125,21 @@ export default function ConnectedDevicesTab() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm">
+      <div className="bg-white p-4 md:p-6 rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-2 text-indigo-600">
+          <div className="flex items-center gap-2 text-gray-800">
             <Smartphone size={20} />
             <h3 className="font-bold text-base md:text-lg">Dispositivos na Rede Local</h3>
           </div>
           
           <div className="relative w-full md:w-80">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+            <Search className="absolute left-3 top-1/2 -trangray-y-1/2 text-gray-400" size={18} />
             <input 
               type="text" 
               placeholder="Buscar por nome, IP ou MAC..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#c76236]/20"
             />
           </div>
         </div>
@@ -152,7 +152,7 @@ export default function ConnectedDevicesTab() {
                   <th className={`${tableHeaderCellClassName} pr-4`}>
                     <button 
                       onClick={() => handleSort('name')}
-                      className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400 tracking-wider hover:text-slate-600 transition-colors"
+                      className="flex items-center gap-2 text-[10px] uppercase font-bold text-gray-400 tracking-wider hover:text-gray-600 transition-colors"
                     >
                       Dispositivo <ArrowUpDown size={12} />
                     </button>
@@ -160,7 +160,7 @@ export default function ConnectedDevicesTab() {
                   <th className={`${tableHeaderCellClassName} px-4`}>
                     <button 
                       onClick={() => handleSort('ipAddress')}
-                      className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400 tracking-wider hover:text-slate-600 transition-colors"
+                      className="flex items-center gap-2 text-[10px] uppercase font-bold text-gray-400 tracking-wider hover:text-gray-600 transition-colors"
                     >
                       Endereço IP <ArrowUpDown size={12} />
                     </button>
@@ -170,7 +170,7 @@ export default function ConnectedDevicesTab() {
                   <th className={`${tableHeaderCellClassName} px-4`}>
                     <button 
                       onClick={() => handleSort('lastSeen')}
-                      className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-400 tracking-wider hover:text-slate-600 transition-colors"
+                      className="flex items-center gap-2 text-[10px] uppercase font-bold text-gray-400 tracking-wider hover:text-gray-600 transition-colors"
                     >
                       Visto em <ArrowUpDown size={12} />
                     </button>
@@ -183,40 +183,40 @@ export default function ConnectedDevicesTab() {
                   <tr key={device.id} className={tableRowClassName}>
                     <td className="py-4 pr-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center text-slate-500 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
+                        <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center text-gray-500 group-hover:bg-blue-50 group-hover:text-[#c76236] transition-colors">
                           {getDeviceIcon(device.name)}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-bold text-slate-800 text-sm truncate">{device.name || 'Dispositivo Desconhecido'}</p>
-                          <p className="text-[10px] text-slate-400 truncate uppercase font-medium">{device.vendor || 'Fabricante N/D'}</p>
+                          <p className="font-bold text-gray-800 text-sm truncate">{device.name || 'Dispositivo Desconhecido'}</p>
+                          <p className="text-[10px] text-gray-400 truncate uppercase font-medium">{device.vendor || 'Fabricante N/D'}</p>
                         </div>
                       </div>
                     </td>
                     <td className="py-4 px-4">
-                      <code className="text-xs bg-slate-100 px-2 py-1 rounded text-slate-600 font-mono">{device.ipAddress || '---'}</code>
+                      <code className="text-xs bg-gray-100 px-2 py-1 rounded text-gray-600 font-mono">{device.ipAddress || '---'}</code>
                     </td>
                     <td className="py-4 px-4">
-                      <p className="text-xs text-slate-600 font-mono">{device.macAddress || '---'}</p>
+                      <p className="text-xs text-gray-600 font-mono">{device.macAddress || '---'}</p>
                     </td>
                     <td className="py-4 px-4">
                       <div className="flex items-center gap-2">
                         {device.connectionType === 'wifi' ? (
                           <>
                             <Wifi size={14} className="text-amber-500" />
-                            <span className="text-xs text-slate-600">Wi-Fi {device.band ? `(${device.band})` : ''}</span>
+                            <span className="text-xs text-gray-600">Wi-Fi {device.band ? `(${device.band})` : ''}</span>
                           </>
                         ) : device.connectionType === 'ethernet' ? (
                           <>
                             <Network size={14} className="text-blue-500" />
-                            <span className="text-xs text-slate-600">Cabo (LAN)</span>
+                            <span className="text-xs text-gray-600">Cabo (LAN)</span>
                           </>
                         ) : (
-                          <span className="text-xs text-slate-400 italic">Desconhecido</span>
+                          <span className="text-xs text-gray-400 italic">Desconhecido</span>
                         )}
                       </div>
                     </td>
                     <td className="py-4 px-4">
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-gray-500">
                         {device.lastSeen ? new Date(device.lastSeen).toLocaleString() : '---'}
                       </p>
                     </td>
@@ -226,11 +226,11 @@ export default function ConnectedDevicesTab() {
                         ${device.status === 'online' 
                           ? 'bg-emerald-50 text-emerald-600' 
                           : device.status === 'offline'
-                          ? 'bg-slate-100 text-slate-500'
+                          ? 'bg-gray-100 text-gray-500'
                           : 'bg-amber-50 text-amber-600'
                         }
                       `}>
-                        <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${device.status === 'online' ? 'bg-emerald-500' : device.status === 'offline' ? 'bg-slate-400' : 'bg-amber-400'}`}></span>
+                        <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${device.status === 'online' ? 'bg-emerald-500' : device.status === 'offline' ? 'bg-gray-400' : 'bg-amber-400'}`}></span>
                         {device.status}
                       </span>
                     </td>
@@ -241,13 +241,13 @@ export default function ConnectedDevicesTab() {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <div className="w-12 h-12 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-3">
+            <div className="w-12 h-12 bg-gray-50 text-gray-300 rounded-full flex items-center justify-center mb-3">
               <Search size={24} />
             </div>
-            <p className="text-slate-500 text-sm font-medium">Nenhum dispositivo encontrado para os critérios de busca.</p>
+            <p className="text-gray-500 text-sm font-medium">Nenhum dispositivo encontrado para os critérios de busca.</p>
             <button 
               onClick={() => setSearchTerm('')}
-              className="mt-2 text-blue-600 text-xs font-bold hover:underline"
+              className="mt-2 text-[#c76236] text-xs font-bold hover:underline"
             >
               Limpar Filtros
             </button>
@@ -256,7 +256,7 @@ export default function ConnectedDevicesTab() {
       </div>
 
       <div className="p-4 bg-blue-50 rounded-xl border border-blue-100 flex items-start gap-3">
-        <Info size={18} className="text-blue-600 shrink-0 mt-0.5" />
+        <Info size={18} className="text-[#c76236] shrink-0 mt-0.5" />
         <div className="flex flex-col gap-1">
           <p className="text-xs font-bold text-blue-900">Sobre os dados de dispositivos</p>
           <p className="text-[11px] text-blue-800 leading-relaxed">
