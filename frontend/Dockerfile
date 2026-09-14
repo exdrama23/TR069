@@ -5,6 +5,10 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY frontend/package.json ./frontend/package.json
 RUN pnpm install --frozen-lockfile
 COPY frontend/ ./frontend/
+# URL base da API embutida no bundle. "/api" usa o proxy do nginx
+# (same-origin — sem CORS e sem problema de domínio de cookie).
+ARG VITE_API_URL=/api
+ENV VITE_API_URL=$VITE_API_URL
 RUN pnpm --filter frontend build
 
 FROM nginx:alpine

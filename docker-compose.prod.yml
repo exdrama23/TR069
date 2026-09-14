@@ -2,6 +2,9 @@ name: tr069_prod
 
 services:
   # ── Backend (Node.js + Express) ──────────────────────────────────────
+  # Requer `.env` na raiz (copie de `.env.example` e preencha).
+  # O frontend em produção chama a API via proxy do nginx (same-origin),
+  # então a porta 3001 fica exposta só para healthcheck/admin local.
   backend:
     build:
       context: .
@@ -9,7 +12,7 @@ services:
     container_name: tr069_backend
     restart: unless-stopped
     ports:
-      - "3001:3001"
+      - "127.0.0.1:3001:3001"
     env_file:
       - .env
     environment:
@@ -32,10 +35,14 @@ services:
       retries: 3
 
   # ── Frontend (Nginx serving React build) ─────────────────────────────
+  # VITE_API_URL é embutido no build: "/api" usa o proxy do nginx
+  # (same-origin — sem CORS e sem problema de domínio de cookie).
   frontend:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
     container_name: tr069_frontend
     restart: unless-stopped
     ports:
@@ -45,39 +52,42 @@ services:
     networks:
       - tr069-network
 
-  # ── MongoDB 7 ────────────────────────────────────────────────────────
+  # ── MongoDB 7 (com autenticação; porta interna à rede, sem expor no host)
   mongo:
     image: mongo:7
     container_name: tr069_mongo
     restart: unless-stopped
-    ports:
-      - "27017:27017"
     environment:
-      - MONGO_INITDB_DATABASE=tr069_acs
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USER}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD}
+      - MONGO_INITDB_DATABASE=${MONGO_DB:-tr069_acs}
+      - MONGO_DB=${MONGO_DB:-tr069_acs}
+      - MONGO_APP_USER=${MONGO_APP_USER:-tr069app}
+      - MONGO_APP_PASSWORD=${MONGO_APP_PASSWORD}
     volumes:
       - mongo_data:/data/db
+      - ./docker/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
     networks:
       - tr069-network
     healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/tr069_acs --quiet
+      test: echo 'db.runCommand("ping").ok' | mongosh -u $${MONGO_INITDB_ROOT_USERNAME} -p $${MONGO_INITDB_ROOT_PASSWORD} --authenticationDatabase admin localhost:27017/${MONGO_DB:-tr069_acs} --quiet
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 10s
 
-  # ── Redis 7 ──────────────────────────────────────────────────────────
+  # ── Redis 7 (com senha + persistência AOF; porta interna à rede)
   redis:
     image: redis:7-alpine
     container_name: tr069_redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
     volumes:
       - redis_data:/data
     networks:
       - tr069-network
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -88,19 +98,18 @@ services:
     image: timescale/timescaledb:latest-pg15
     container_name: tr069_timescaledb
     restart: unless-stopped
-    ports:
-      - "5432:5432"
     environment:
-      - POSTGRES_DB=tr069_metrics
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=${PG_DATABASE:-tr069_metrics}
+      - POSTGRES_USER=${PG_USER:-postgres}
+      - POSTGRES_PASSWORD=${PG_PASSWORD}
+      - PGPASSWORD=${PG_PASSWORD}
     volumes:
       - timescale_data:/var/lib/postgresql/data
       - ./tests/test-data/timescale-init.sql:/docker-entrypoint-initdb.d/init.sql
     networks:
       - tr069-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d tr069_metrics"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-tr069_metrics}"]
       interval: 10s
       timeout: 5s
       retries: 5
