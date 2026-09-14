@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Power, 
+  Loader2,
   RefreshCw, 
   Wifi, 
   Smartphone,
-  Settings2, 
   Terminal, 
   Play, 
   Calendar, 
@@ -15,7 +15,6 @@ import {
   Activity,
   CheckCircle2,
   XCircle,
-  Zap as ZapIcon,
   Info,
   ShieldCheck
 } from 'lucide-react';
@@ -23,56 +22,9 @@ import { useParams } from 'react-router-dom';
 import { useCpeActions } from '../../../cpe/hooks/useCpeActions';
 import { useCpeDetail } from '../../../cpe/hooks/useCpeData';
 import { api, Modal } from '../../../../shared';
+import { ServiceCard } from '../../../../components/ui/service-card';
 
-interface ActionCardProps {
-  title: string;
-  description: string;
-  icon: React.ReactNode;
-  onClick: () => void;
-  isLoading?: boolean;
-  variant?: 'primary' | 'secondary' | 'danger';
-  disabled?: boolean;
-}
-
-const ActionCard: React.FC<ActionCardProps> = ({ 
-  title, 
-  description, 
-  icon, 
-  onClick, 
-  isLoading, 
-  variant = 'primary',
-  disabled = false
-}) => {
-  const variantStyles = {
-    primary: 'hover:border-blue-200 hover:bg-blue-50/30 text-blue-600',
-    secondary: 'hover:border-slate-300 hover:bg-slate-50 text-slate-600',
-    danger: 'hover:border-rose-200 hover:bg-rose-50/30 text-rose-600'
-  };
-
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled || isLoading}
-      className={`
-        flex flex-col text-left p-5 bg-white rounded-2xl border border-gray-100 
-        shadow-[0_4px_20px_rgba(0,0,0,0.02)] transition-all duration-200
-        disabled:opacity-50 disabled:cursor-not-allowed group
-        ${variantStyles[variant]}
-      `}
-    >
-      <div className="flex items-center justify-between w-full mb-3">
-        <div className="p-2.5 rounded-xl bg-gray-50 group-hover:bg-white transition-colors">
-          {isLoading ? <RefreshCw size={20} className="animate-spin text-blue-500" /> : icon}
-        </div>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Ação Operacional</div>
-      </div>
-      <h4 className="font-bold text-gray-800 text-[15px] mb-1">{title}</h4>
-      <p className="text-xs text-gray-500 leading-relaxed">{description}</p>
-    </button>
-  );
-};
-
-interface AuditLogEntry {
+export interface AuditLogEntry {
   id: string;
   action: string;
   user: string;
@@ -220,12 +172,11 @@ export default function ActionsTab() {
     <div className="flex flex-col gap-8">
       {/* Bloco 1: Ações Rápidas */}
       <div>
-        <div className="flex items-center gap-2 mb-4 text-slate-800">
-          <ZapIcon size={18} className="text-amber-500" />
+        <div className="flex items-center gap-2 mb-4 text-gray-800">
           <h3 className="font-bold text-base">Ações Rápidas de Diagnóstico</h3>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <ActionCard 
+          <ServiceCard 
             title="Sincronizar" 
             description="Força a leitura completa de todos os parâmetros via TR-069."
             icon={<RefreshCw size={20} />}
@@ -233,7 +184,7 @@ export default function ActionsTab() {
             isLoading={isSyncing}
             disabled={cpe?.status === 'Offline'}
           />
-          <ActionCard 
+          <ServiceCard 
             title="Diagnóstico Rápido" 
             description="Executa testes de ping, latência e sinal em sequência."
             icon={<Activity size={20} />}
@@ -241,7 +192,7 @@ export default function ActionsTab() {
             isLoading={isDiagLoading}
             disabled={cpe?.status === 'Offline'}
           />
-          <ActionCard 
+          <ServiceCard 
             title="Consultar Clientes" 
             description="Atualiza a tabela de dispositivos conectados no momento."
             icon={<Smartphone size={20} />}
@@ -249,13 +200,13 @@ export default function ActionsTab() {
             isLoading={isClientRefreshing}
             disabled={cpe?.status === 'Offline'}
           />
-          <ActionCard 
+          <ServiceCard 
             title="Reiniciar (Reboot)" 
             description="Envia comando de reinicialização remota para o equipamento."
             icon={<Power size={20} />}
             onClick={() => cpe && reboot(cpe.id)}
             isLoading={isRebooting}
-            variant="danger"
+            variant="red"
             disabled={cpe?.status === 'Offline'}
           />
         </div>
@@ -263,26 +214,25 @@ export default function ActionsTab() {
 
       {/* Bloco 2: Configuração de Rede */}
       <div>
-        <div className="flex items-center gap-2 mb-4 text-slate-800">
-          <Settings2 size={18} className="text-blue-500" />
+        <div className="flex items-center gap-2 mb-4 text-gray-800">
           <h3 className="font-bold text-base">Configuração de Rede & Wi-Fi</h3>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <ActionCard 
+          <ServiceCard 
             title="Alterar Wi-Fi" 
             description="Modificar SSID e visibilidade das redes sem fio."
             icon={<Wifi size={20} />}
             onClick={() => setIsWifiModalOpen(true)}
             disabled={cpe?.status === 'Offline'}
           />
-          <ActionCard 
+          <ServiceCard 
             title="Trocar Senha" 
             description="Alterar a chave de segurança WPA2 das redes Wi-Fi."
             icon={<Key size={20} />}
             onClick={() => setIsPasswordModalOpen(true)}
             disabled={cpe?.status === 'Offline'}
           />
-          <ActionCard 
+          <ServiceCard 
             title="Mudar Canal" 
             description="Selecionar manualmente o canal de operação (2.4G/5G)."
             icon={<Radio size={20} />}
@@ -294,27 +244,27 @@ export default function ActionsTab() {
 
       {/* Bloco 3: Ferramentas Avançadas */}
       <div>
-        <div className="flex items-center gap-2 mb-4 text-slate-800">
-          <Terminal size={18} className="text-purple-500" />
+        <div className="flex items-center gap-2 mb-4 text-gray-800">
+          <Terminal size={18} className="text-[#c76236]" />
           <h3 className="font-bold text-base">Ferramentas Avançadas</h3>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <ActionCard 
+          <ServiceCard 
             title="Comando TR-069" 
             description="Enviar setParameterValues manualmente para qualquer objeto."
             icon={<Play size={20} />}
             onClick={() => setIsTr069ModalOpen(true)}
-            variant="secondary"
+            variant="gray"
             disabled={cpe?.status === 'Offline'}
           />
-          <ActionCard 
+          <ServiceCard 
             title="Agendar Tarefa" 
             description="Programar ações (reboot, firmware) para horários específicos."
             icon={<Calendar size={20} />}
             onClick={() => setIsScheduleModalOpen(true)}
-            variant="secondary"
+            variant="gray"
           />
-          <ActionCard 
+          <ServiceCard 
             title="Consultar Logs" 
             description="Buscar logs internos do firmware para depuração profunda."
             icon={<Search size={20} />}
@@ -322,7 +272,7 @@ export default function ActionsTab() {
               await api.get(`/cpes/${id}/logs`);
               await new Promise(resolve => setTimeout(resolve, 1500));
             })} 
-            variant="secondary"
+            variant="gray"
             disabled={cpe?.status === 'Offline'}
           />
         </div>
@@ -330,14 +280,14 @@ export default function ActionsTab() {
 
       {/* Bloco 4: Histórico de Execuções */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.02)] overflow-hidden">
-        <div className="p-6 border-b border-gray-50 flex items-center justify-between bg-slate-50/50">
+        <div className="p-6 border-b border-gray-50 flex items-center justify-between bg-gray-50/50">
           <div className="flex items-center gap-2">
-            <History size={18} className="text-slate-400" />
+            <History size={18} className="text-gray-400" />
             <h3 className="font-bold text-gray-800 text-base">Histórico Recente de Ações</h3>
           </div>
           <button 
             onClick={fetchHistory}
-            className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1"
+            className="text-xs font-bold text-[#c76236] hover:underline flex items-center gap-1"
           >
             <RefreshCw size={12} /> Atualizar
           </button>
@@ -345,13 +295,13 @@ export default function ActionsTab() {
         
         <div className="divide-y divide-gray-50">
           {loadingHistory ? (
-            <div className="p-12 flex flex-col items-center justify-center text-slate-400 gap-3">
-              <RefreshCw size={24} className="animate-spin" />
+            <div className="p-12 flex flex-col items-center justify-center text-gray-400 gap-3">
+              <Loader2 size={24} className="animate-spin text-[#c76236]" />
               <p className="text-xs font-medium italic">Carregando histórico de operações...</p>
             </div>
           ) : history.length > 0 ? (
             history.map((log) => (
-              <div key={log.id} className="p-4 hover:bg-slate-50 transition-colors flex items-center justify-between gap-4">
+              <div key={log.id} className="p-4 hover:bg-gray-50 transition-colors flex items-center justify-between gap-4">
                 <div className="flex items-start gap-3 min-w-0">
                   <div className={`mt-1 p-1.5 rounded-lg ${log.status === 'Sucesso' ? 'bg-emerald-50 text-emerald-500' : 'bg-rose-50 text-rose-500'}`}>
                     {log.status === 'Sucesso' ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
@@ -369,7 +319,7 @@ export default function ActionsTab() {
                   </span>
                   <button 
                     onClick={() => { setSelectedLog(log); setIsLogModalOpen(true); }}
-                    className="text-[10px] text-blue-600 font-bold hover:underline mt-1"
+                    className="text-[10px] text-[#c76236] font-bold hover:underline mt-1"
                   >
                     Ver Detalhes
                   </button>
@@ -377,7 +327,7 @@ export default function ActionsTab() {
               </div>
             ))
           ) : (
-            <div className="p-12 flex flex-col items-center justify-center text-slate-400 gap-2">
+            <div className="p-12 flex flex-col items-center justify-center text-gray-400 gap-2">
               <Info size={32} strokeWidth={1.5} />
               <p className="text-xs font-medium italic">Nenhuma ação registrada para este dispositivo.</p>
             </div>
@@ -388,12 +338,12 @@ export default function ActionsTab() {
       {/* Modais de Ação */}
       <Modal isOpen={isWifiModalOpen} onClose={() => setIsWifiModalOpen(false)} title="Configurar SSID Wi-Fi">
         <div className="flex flex-col gap-5">
-          <div className="flex gap-2 p-1 bg-slate-100 rounded-xl">
+          <div className="flex gap-2 p-1 bg-gray-100 rounded-xl">
             {(['2.4GHz', '5GHz'] as const).map(radio => (
               <button
                 key={radio}
                 onClick={() => setWifiRadio(radio)}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${wifiRadio === radio ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-50'}`}
+                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${wifiRadio === radio ? 'bg-white text-[#c76236] shadow-sm' : 'text-gray-50'}`}
               >
                 {radio}
               </button>
@@ -405,10 +355,10 @@ export default function ActionsTab() {
               type="text" 
               value={wifiSsid}
               onChange={(e) => setWifiSsid(e.target.value)}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-sm"
+              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm"
             />
           </div>
-          <button onClick={handleWifiUpdate} disabled={isSendingTr069} className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold text-sm">
+          <button onClick={handleWifiUpdate} disabled={isSendingTr069} className="w-full bg-[#c76236] text-white py-3 rounded-xl font-bold text-sm">
             {isSendingTr069 ? 'Salvando...' : 'Salvar Alteração'}
           </button>
         </div>
@@ -416,12 +366,12 @@ export default function ActionsTab() {
 
       <Modal isOpen={isPasswordModalOpen} onClose={() => setIsPasswordModalOpen(false)} title="Alterar Senha Wi-Fi">
         <div className="flex flex-col gap-5">
-          <div className="flex gap-2 p-1 bg-slate-100 rounded-xl">
+          <div className="flex gap-2 p-1 bg-gray-100 rounded-xl">
             {(['2.4GHz', '5GHz'] as const).map(radio => (
               <button
                 key={radio}
                 onClick={() => setWifiRadio(radio)}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${wifiRadio === radio ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-50'}`}
+                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${wifiRadio === radio ? 'bg-white text-[#c76236] shadow-sm' : 'text-gray-50'}`}
               >
                 {radio}
               </button>
@@ -433,10 +383,10 @@ export default function ActionsTab() {
               type="password" 
               value={wifiPassword}
               onChange={(e) => setWifiPassword(e.target.value)}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-sm"
+              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm"
             />
           </div>
-          <button onClick={handlePasswordUpdate} disabled={isSendingTr069} className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold text-sm">
+          <button onClick={handlePasswordUpdate} disabled={isSendingTr069} className="w-full bg-[#c76236] text-white py-3 rounded-xl font-bold text-sm">
             {isSendingTr069 ? 'Salvando...' : 'Atualizar Senha'}
           </button>
         </div>
@@ -444,12 +394,12 @@ export default function ActionsTab() {
 
       <Modal isOpen={isChannelModalOpen} onClose={() => setIsChannelModalOpen(false)} title="Configurar Canal Wi-Fi">
         <div className="flex flex-col gap-5">
-          <div className="flex gap-2 p-1 bg-slate-100 rounded-xl">
+          <div className="flex gap-2 p-1 bg-gray-100 rounded-xl">
             {(['2.4GHz', '5GHz'] as const).map(radio => (
               <button
                 key={radio}
                 onClick={() => setWifiRadio(radio)}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${wifiRadio === radio ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-50'}`}
+                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${wifiRadio === radio ? 'bg-white text-[#c76236] shadow-sm' : 'text-gray-50'}`}
               >
                 {radio}
               </button>
@@ -460,7 +410,7 @@ export default function ActionsTab() {
             <select 
               value={wifiChannel}
               onChange={(e) => setWifiChannel(e.target.value)}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-sm outline-none"
+              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm outline-none"
             >
               <option value="auto">Automático (Recomendado)</option>
               {wifiRadio === '2.4GHz' 
@@ -469,7 +419,7 @@ export default function ActionsTab() {
               }
             </select>
           </div>
-          <button onClick={handleChannelUpdate} disabled={isSendingTr069} className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold text-sm">
+          <button onClick={handleChannelUpdate} disabled={isSendingTr069} className="w-full bg-[#c76236] text-white py-3 rounded-xl font-bold text-sm">
             {isSendingTr069 ? 'Aplicando...' : 'Aplicar Canal'}
           </button>
         </div>
@@ -482,7 +432,7 @@ export default function ActionsTab() {
             <select 
               value={scheduleAction}
               onChange={(e) => setScheduleAction(e.target.value)}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-sm"
+              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm"
             >
               <option value="reboot">Reiniciar Equipamento</option>
               <option value="firmware_update">Atualizar Firmware</option>
@@ -495,10 +445,10 @@ export default function ActionsTab() {
               type="datetime-local" 
               value={scheduleTime}
               onChange={(e) => setScheduleTime(e.target.value)}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-sm"
+              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm"
             />
           </div>
-          <button onClick={handleScheduleAction} disabled={isSendingTr069} className="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold text-sm">
+          <button onClick={handleScheduleAction} disabled={isSendingTr069} className="w-full bg-[#c76236] text-white py-3 rounded-xl font-bold text-sm">
             {isSendingTr069 ? 'Agendando...' : 'Confirmar Agendamento'}
           </button>
         </div>
@@ -507,9 +457,9 @@ export default function ActionsTab() {
       {/* Modal TR-069 Customizado */}
       <Modal isOpen={isTr069ModalOpen} onClose={() => setIsTr069ModalOpen(false)} title="Executar Comando TR-069">
         <div className="flex flex-col gap-5">
-          <div className="p-4 bg-purple-50 rounded-xl border border-purple-100 flex items-start gap-3">
-            <Terminal size={20} className="text-purple-600 shrink-0" />
-            <p className="text-[11px] text-purple-800 leading-relaxed">
+          <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 flex items-start gap-3">
+            <Terminal size={20} className="text-[#c76236] shrink-0" />
+            <p className="text-[11px] text-gray-600 leading-relaxed">
               Utilize esta ferramenta para enviar comandos <b>setParameterValues</b> específicos. 
               Certifique-se de que o caminho do objeto está correto de acordo com o modelo do CPE.
             </p>
@@ -523,7 +473,7 @@ export default function ActionsTab() {
                 placeholder="Ex: Device.WiFi.Radio.1.Enable"
                 value={tr069Param}
                 onChange={(e) => setTr069Param(e.target.value)}
-                className="w-full px-4 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#c76236]/20"
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -533,7 +483,7 @@ export default function ActionsTab() {
                 placeholder="Ex: true, 123, string_value"
                 value={tr069Value}
                 onChange={(e) => setTr069Value(e.target.value)}
-                className="w-full px-4 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#c76236]/20"
               />
             </div>
           </div>
@@ -548,9 +498,9 @@ export default function ActionsTab() {
             <button 
               onClick={handleSendTr069}
               disabled={isSendingTr069 || !tr069Param}
-              className="flex-1 flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-300 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm"
+              className="flex-1 flex items-center justify-center gap-2 bg-[#c76236] hover:bg-[#c76236]/90 disabled:bg-[#c76236]/30 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm"
             >
-              {isSendingTr069 ? <RefreshCw size={18} className="animate-spin" /> : <Play size={18} />}
+              {isSendingTr069 ? <Loader2 size={18} className="animate-spin" /> : <Play size={18} />}
               {isSendingTr069 ? 'Enviando...' : 'Executar Comando'}
             </button>
           </div>
@@ -561,28 +511,28 @@ export default function ActionsTab() {
       <Modal isOpen={isLogModalOpen} onClose={() => setIsLogModalOpen(false)} title="Detalhes da Operação">
         {selectedLog && (
           <div className="flex flex-col gap-6">
-            <div className="flex items-center gap-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
-              <div className="p-3 bg-blue-100 text-blue-600 rounded-lg shrink-0">
+            <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-xl border border-gray-100">
+              <div className="p-3 bg-[#c76236]/10 text-[#c76236] rounded-lg shrink-0">
                 <ShieldCheck size={24} />
               </div>
               <div>
-                <h4 className="font-bold text-slate-900">{selectedLog.action}</h4>
-                <p className="text-xs text-slate-500">Operação via Dashboard NOC</p>
+                <h4 className="font-bold text-gray-900">{selectedLog.action}</h4>
+                <p className="text-xs text-gray-500">Operação via Dashboard NOC</p>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Horário</span>
-                <span className="text-sm font-semibold text-slate-700">{new Date(selectedLog.timestamp).toLocaleString()}</span>
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Horário</span>
+                <span className="text-sm font-semibold text-gray-700">{new Date(selectedLog.timestamp).toLocaleString()}</span>
               </div>
               <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Operador</span>
-                <span className="text-sm font-semibold text-slate-700">{selectedLog.user}</span>
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Operador</span>
+                <span className="text-sm font-semibold text-gray-700">{selectedLog.user}</span>
               </div>
             </div>
             <div className="flex flex-col gap-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Logs Técnicos</span>
-              <div className="p-4 bg-slate-900 rounded-lg">
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Logs Técnicos</span>
+              <div className="p-4 bg-gray-900 rounded-lg">
                 <code className={`text-xs font-mono leading-relaxed ${selectedLog.status === 'Sucesso' ? 'text-emerald-400' : 'text-rose-400'}`}>
                   [{selectedLog.status.toUpperCase()}] {selectedLog.details}
                 </code>

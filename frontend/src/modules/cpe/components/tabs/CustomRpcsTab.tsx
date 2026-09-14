@@ -4,6 +4,7 @@ import {
   Terminal,
   Send,
   RefreshCw,
+  Loader2,
   Info,
   AlertTriangle,
   CheckCircle2,
@@ -121,23 +122,23 @@ export default function CustomRpcsTab() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-slate-200 shadow-sm">
-        <Terminal size={32} className="text-purple-500 animate-pulse mb-4" />
-        <p className="text-slate-500 font-medium">Carregando parâmetros TR-069...</p>
+      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100">
+        <Loader2 size={40} className="text-[#c76236] animate-spin mb-4" />
+        <p className="text-gray-500 font-medium">Carregando parâmetros TR-069...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-slate-200 shadow-sm px-6 text-center">
+      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100 px-6 text-center">
         <div className="w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mb-4">
           <AlertTriangle size={32} />
         </div>
-        <h3 className="text-lg font-bold text-slate-900 mb-2">{error}</h3>
+        <h3 className="text-lg font-bold text-gray-900 mb-2">{error}</h3>
         <button
           onClick={fetchData}
-          className="mt-4 flex items-center gap-2 text-blue-600 font-bold hover:underline"
+          className="mt-4 flex items-center gap-2 text-[#c76236] font-bold hover:underline"
         >
           <RefreshCw size={16} /> Tentar novamente
         </button>
@@ -148,20 +149,20 @@ export default function CustomRpcsTab() {
   return (
     <div className="flex flex-col gap-6">
       {/* Executor de Comando */}
-      <div className="bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm">
-        <div className="flex items-center gap-2 mb-6 text-purple-600">
-          <Terminal size={20} />
+      <div className="bg-white p-4 md:p-6 rounded-2xl border border-gray-100">
+        <div className="flex items-center gap-2 mb-6 text-gray-800">
+          <Terminal size={20} className="text-[#c76236]" />
           <h3 className="font-bold text-base">Executor de Comandos TR-069</h3>
           {rpcData && (
-            <span className="text-[10px] font-bold px-2 py-0.5 bg-purple-100 text-purple-700 rounded-full ml-2">
+            <span className="text-[10px] font-bold px-2 py-0.5 bg-[#c76236]/10 text-[#c76236] rounded-full ml-2">
               {rpcData.dataModel}
             </span>
           )}
         </div>
 
-        <div className="p-4 bg-purple-50 rounded-xl border border-purple-100 flex items-start gap-3 mb-6">
-          <Info size={18} className="text-purple-600 shrink-0 mt-0.5" />
-          <p className="text-xs text-purple-800 leading-relaxed">
+        <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 flex items-start gap-3 mb-6">
+          <Info size={18} className="text-[#c76236] shrink-0 mt-0.5" />
+          <p className="text-xs text-gray-600 leading-relaxed">
             Envie comandos <b>setParameterValues</b> para o dispositivo via TR-069.
             Selecione um parâmetro da lista abaixo ou digite o caminho completo manualmente.
           </p>
@@ -169,7 +170,7 @@ export default function CustomRpcsTab() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <div className="flex flex-col gap-1.5">
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
               Caminho do Parâmetro
             </label>
             <input
@@ -177,11 +178,11 @@ export default function CustomRpcsTab() {
               value={parameterPath}
               onChange={(e) => setParameterPath(e.target.value)}
               placeholder="Ex: Device.WiFi.Radio.1.Enable"
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#c76236]/20"
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
               Valor
             </label>
             <input
@@ -189,7 +190,7 @@ export default function CustomRpcsTab() {
               value={parameterValue}
               onChange={(e) => setParameterValue(e.target.value)}
               placeholder="Ex: true, false, 1, texto"
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#c76236]/20"
             />
           </div>
         </div>
@@ -198,10 +199,10 @@ export default function CustomRpcsTab() {
           <button
             onClick={handleSend}
             disabled={sending || !parameterPath}
-            className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-300 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm"
+            className="flex items-center gap-2 bg-[#c76236] hover:bg-[#c76236]/90 disabled:bg-[#c76236]/30 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-colors"
           >
             {sending ? (
-              <RefreshCw size={18} className="animate-spin" />
+              <Loader2 size={18} className="animate-spin" />
             ) : (
               <Send size={18} />
             )}
@@ -209,13 +210,13 @@ export default function CustomRpcsTab() {
           </button>
           <button
             onClick={() => { setParameterPath(''); setParameterValue(''); setResult(null); }}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition-colors"
+            className="px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 font-bold text-sm hover:bg-gray-50 transition-colors"
           >
             Limpar
           </button>
           <button
             onClick={() => setShowHistory(!showHistory)}
-            className="flex items-center gap-1 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 transition-colors"
+            className="flex items-center gap-1 px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 font-bold text-sm hover:bg-gray-50 transition-colors"
           >
             <History size={16} />
             Histórico
@@ -245,43 +246,43 @@ export default function CustomRpcsTab() {
 
       {/* Parâmetros Disponíveis */}
       {rpcData && rpcData.parameters.length > 0 && (
-        <div className="bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center gap-2 mb-6 text-slate-700">
+        <div className="bg-white p-4 md:p-6 rounded-2xl border border-gray-100">
+          <div className="flex items-center gap-2 mb-6 text-gray-800">
             <BookOpen size={20} />
             <h3 className="font-bold text-base">Parâmetros Disponíveis</h3>
-            <span className="text-xs text-slate-400 font-medium">({rpcData.parameters.length})</span>
+            <span className="text-xs text-gray-400 font-medium">({rpcData.parameters.length})</span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
-              <thead className="border-b border-slate-100">
+              <thead className="border-b border-gray-100">
                 <tr>
-                  <th className="pb-3 pr-4 text-[10px] uppercase font-bold text-slate-400 tracking-wider">Caminho</th>
-                  <th className="pb-3 px-4 text-[10px] uppercase font-bold text-slate-400 tracking-wider">Tipo</th>
-                  <th className="pb-3 pl-4 text-[10px] uppercase font-bold text-slate-400 tracking-wider">Descrição</th>
-                  <th className="pb-3 pl-4 text-right text-[10px] uppercase font-bold text-slate-400 tracking-wider">Ação</th>
+                  <th className="pb-3 pr-4 text-[10px] uppercase font-bold text-gray-400 tracking-wider">Caminho</th>
+                  <th className="pb-3 px-4 text-[10px] uppercase font-bold text-gray-400 tracking-wider">Tipo</th>
+                  <th className="pb-3 pl-4 text-[10px] uppercase font-bold text-gray-400 tracking-wider">Descrição</th>
+                  <th className="pb-3 pl-4 text-right text-[10px] uppercase font-bold text-gray-400 tracking-wider">Ação</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="divide-y divide-gray-50">
                 {rpcData.parameters.map((param, index) => (
-                  <tr key={index} className="hover:bg-slate-50 transition-colors">
+                  <tr key={index} className="hover:bg-gray-50 transition-colors">
                     <td className="py-3 pr-4">
-                      <code className="text-xs bg-slate-100 px-2 py-1 rounded text-slate-700 font-mono break-all">
+                      <code className="text-xs bg-gray-100 px-2 py-1 rounded text-gray-700 font-mono break-all">
                         {param.path}
                       </code>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded uppercase">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded uppercase">
                         {param.type}
                       </span>
                     </td>
                     <td className="py-3 pl-4">
-                      <p className="text-xs text-slate-600">{param.description}</p>
+                      <p className="text-xs text-gray-600">{param.description}</p>
                     </td>
                     <td className="py-3 pl-4 text-right">
                       <button
                         onClick={() => selectParameter(param.path)}
-                        className="p-1.5 text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
+                        className="p-1.5 text-[#c76236] hover:bg-[#c76236]/5 rounded-lg transition-colors"
                         title="Usar este parâmetro"
                       >
                         <Copy size={14} />
@@ -297,21 +298,21 @@ export default function CustomRpcsTab() {
 
       {/* Histórico de Comandos */}
       {showHistory && (
-        <div className="bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center gap-2 mb-4 text-slate-700">
+        <div className="bg-white p-4 md:p-6 rounded-2xl border border-gray-100">
+          <div className="flex items-center gap-2 mb-4 text-gray-800">
             <History size={18} />
             <h3 className="font-bold text-sm">Histórico de Comandos TR-069</h3>
           </div>
           {loadingHistory ? (
             <div className="flex justify-center py-8">
-              <RefreshCw size={20} className="animate-spin text-slate-400" />
+              <Loader2 size={20} className="animate-spin text-[#c76236]" />
             </div>
           ) : history.length > 0 ? (
             <div className="space-y-2">
               {history.map((log) => (
                 <div
                   key={log._id}
-                  className="flex items-center justify-between p-3 hover:bg-slate-50 rounded-lg border border-transparent hover:border-slate-100 transition-all cursor-pointer"
+                  className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg border border-transparent hover:border-gray-100 transition-all cursor-pointer"
                   onClick={() => { setSelectedLog(log); setIsLogModalOpen(true); }}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -319,8 +320,8 @@ export default function CustomRpcsTab() {
                       {log.status === 'Sucesso' ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-bold text-slate-800 text-xs truncate">{log.action}</p>
-                      <p className="text-[10px] text-slate-400 truncate">{log.user} • {new Date(log.timestamp).toLocaleString()}</p>
+                      <p className="font-bold text-gray-800 text-xs truncate">{log.action}</p>
+                      <p className="text-[10px] text-gray-400 truncate">{log.user} • {new Date(log.timestamp).toLocaleString()}</p>
                     </div>
                   </div>
                   <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${
@@ -332,16 +333,16 @@ export default function CustomRpcsTab() {
               ))}
             </div>
           ) : (
-            <p className="text-center text-xs text-slate-400 py-6 italic">Nenhum comando TR-069 executado ainda.</p>
+            <p className="text-center text-xs text-gray-400 py-6 italic">Nenhum comando TR-069 executado ainda.</p>
           )}
         </div>
       )}
 
-      <div className="p-4 bg-blue-50 rounded-xl border border-blue-100 flex items-start gap-3">
-        <Info size={18} className="text-blue-600 shrink-0 mt-0.5" />
+      <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 flex items-start gap-3">
+        <Info size={18} className="text-[#c76236] shrink-0 mt-0.5" />
         <div className="flex flex-col gap-1">
-          <p className="text-xs font-bold text-blue-900">Segurança</p>
-          <p className="text-[11px] text-blue-800 leading-relaxed">
+          <p className="text-xs font-bold text-gray-800">Segurança</p>
+          <p className="text-[11px] text-gray-600 leading-relaxed">
             Apenas parâmetros de diagnóstico e configuração básica são permitidos por segurança.
             Comandos que alteram parâmetros críticos do sistema ou firmware são bloqueados automaticamente.
           </p>
@@ -351,17 +352,17 @@ export default function CustomRpcsTab() {
       <Modal isOpen={isLogModalOpen} onClose={() => setIsLogModalOpen(false)} title="Detalhes do Comando">
         {selectedLog && (
           <div className="flex flex-col gap-4">
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-              <h4 className="font-bold text-slate-900 text-sm">{selectedLog.action}</h4>
-              <p className="text-xs text-slate-500 mt-1">por {selectedLog.user}</p>
+            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100">
+              <h4 className="font-bold text-gray-900 text-sm">{selectedLog.action}</h4>
+              <p className="text-xs text-gray-500 mt-1">por {selectedLog.user}</p>
             </div>
             <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Timestamp</span>
-              <p className="text-sm font-semibold text-slate-700 mt-1">{new Date(selectedLog.timestamp).toLocaleString()}</p>
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Timestamp</span>
+              <p className="text-sm font-semibold text-gray-700 mt-1">{new Date(selectedLog.timestamp).toLocaleString()}</p>
             </div>
             <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Detalhes Técnicos</span>
-              <div className="p-4 bg-slate-900 rounded-lg mt-1">
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Detalhes Técnicos</span>
+              <div className="p-4 bg-gray-900 rounded-lg mt-1">
                 <code className={`text-xs font-mono leading-relaxed ${selectedLog.status === 'Sucesso' ? 'text-emerald-400' : 'text-rose-400'}`}>
                   [{selectedLog.status.toUpperCase()}] {selectedLog.details}
                 </code>

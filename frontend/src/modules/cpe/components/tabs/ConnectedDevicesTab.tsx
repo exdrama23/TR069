@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { 
   Smartphone, 
+  Loader2,
   Wifi, 
   Network, 
   Search, 

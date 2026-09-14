@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import {
+  Loader2,
   MapPin,
   Globe,
   RefreshCw,
@@ -49,23 +50,23 @@ export default function LocationTab() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-slate-200 shadow-sm">
-        <MapPin size={32} className="text-blue-500 animate-bounce mb-4" />
-        <p className="text-slate-500 font-medium">Obtendo localização do dispositivo...</p>
+      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+        <Loader2 size={40} className="text-[#c76236] animate-spin mb-4" />
+        <p className="text-gray-500 font-medium">Obtendo localização do dispositivo...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-slate-200 shadow-sm px-6 text-center">
+      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] px-6 text-center">
         <div className="w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mb-4">
           <AlertTriangle size={32} />
         </div>
-        <h3 className="text-lg font-bold text-slate-900 mb-2">{error}</h3>
+        <h3 className="text-lg font-bold text-gray-900 mb-2">{error}</h3>
         <button
           onClick={fetchLocation}
-          className="mt-4 flex items-center gap-2 text-blue-600 font-bold hover:underline"
+          className="mt-4 flex items-center gap-2 text-[#c76236] font-bold hover:underline"
         >
           <RefreshCw size={16} /> Tentar novamente
         </button>
@@ -79,9 +80,9 @@ export default function LocationTab() {
         <>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Mapa */}
-            <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-4 md:p-6 border-b border-slate-100">
-                <div className="flex items-center gap-2 text-emerald-600">
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden">
+              <div className="p-4 md:p-6 border-b border-gray-100">
+                <div className="flex items-center gap-2 text-gray-800">
                   <Globe size={20} />
                   <h3 className="font-bold text-base">Mapa de Localização</h3>
                 </div>
@@ -96,7 +97,7 @@ export default function LocationTab() {
                   allowFullScreen
                 />
               </div>
-              <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
+              <div className="p-4 bg-gray-50 border-t border-gray-100 flex items-center gap-2 text-xs text-gray-500">
                 <Info size={12} />
                 <span>
                   Fonte: {location.source === 'database' ? 'Cadastro no banco de dados' : 'Estimativa baseada no serial number'}
@@ -106,31 +107,31 @@ export default function LocationTab() {
 
             {/* Informações de Localização */}
             <div className="flex flex-col gap-4">
-              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                <div className="flex items-center gap-2 mb-4 text-slate-700">
+              <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+                <div className="flex items-center gap-2 mb-4 text-gray-700">
                   <MapPin size={18} />
                   <h3 className="font-bold text-sm">Coordenadas</h3>
                 </div>
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
-                    <span className="text-xs text-slate-500 flex items-center gap-1">
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <span className="text-xs text-gray-500 flex items-center gap-1">
                       <Navigation size={12} /> Latitude
                     </span>
-                    <span className="text-sm font-bold text-slate-800 font-mono">{location.latitude}</span>
+                    <span className="text-sm font-bold text-gray-800 font-mono">{location.latitude}</span>
                   </div>
-                  <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
-                    <span className="text-xs text-slate-500 flex items-center gap-1">
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <span className="text-xs text-gray-500 flex items-center gap-1">
                       <Target size={12} /> Longitude
                     </span>
-                    <span className="text-sm font-bold text-slate-800 font-mono">{location.longitude}</span>
+                    <span className="text-sm font-bold text-gray-800 font-mono">{location.longitude}</span>
                   </div>
-                  <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
-                    <span className="text-xs text-slate-500">Google Maps</span>
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <span className="text-xs text-gray-500">Google Maps</span>
                     <a
                       href={`https://www.google.com/maps?q=${location.latitude},${location.longitude}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs font-bold text-blue-600 hover:underline"
+                      className="text-xs font-bold text-[#c76236] hover:underline"
                     >
                       Abrir no Maps
                     </a>
@@ -138,34 +139,34 @@ export default function LocationTab() {
                 </div>
               </div>
 
-              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                <div className="flex items-center gap-2 mb-4 text-indigo-600">
+              <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+                <div className="flex items-center gap-2 mb-4 text-gray-800">
                   <MapPin size={18} />
                   <h3 className="font-bold text-sm">Endereço</h3>
                 </div>
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-slate-800">{location.address || 'Endereço não cadastrado'}</p>
+                  <p className="text-sm font-semibold text-gray-800">{location.address || 'Endereço não cadastrado'}</p>
                   {location.city && (
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-gray-500">
                       {location.city}{location.state ? `, ${location.state}` : ''}
                     </p>
                   )}
                 </div>
               </div>
 
-              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                <div className="flex items-center gap-2 mb-4 text-blue-600">
+              <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+                <div className="flex items-center gap-2 mb-4 text-[#c76236]">
                   <Globe size={18} />
                   <h3 className="font-bold text-sm">Rede</h3>
                 </div>
                 <div className="space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-xs text-slate-500">IP Público</span>
-                    <span className="text-xs font-mono font-bold text-slate-800">{location.ipAddress}</span>
+                    <span className="text-xs text-gray-500">IP Público</span>
+                    <span className="text-xs font-mono font-bold text-gray-800">{location.ipAddress}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-xs text-slate-500">Serial</span>
-                    <span className="text-xs font-bold text-slate-800">{location.serialNumber}</span>
+                    <span className="text-xs text-gray-500">Serial</span>
+                    <span className="text-xs font-bold text-gray-800">{location.serialNumber}</span>
                   </div>
                 </div>
               </div>
@@ -173,7 +174,7 @@ export default function LocationTab() {
           </div>
 
           <div className="p-4 bg-blue-50 rounded-xl border border-blue-100 flex items-start gap-3">
-            <Info size={18} className="text-blue-600 shrink-0 mt-0.5" />
+            <Info size={18} className="text-[#c76236] shrink-0 mt-0.5" />
             <div className="flex flex-col gap-1">
               <p className="text-xs font-bold text-blue-900">Sobre a localização</p>
               <p className="text-[11px] text-blue-800 leading-relaxed">
@@ -184,12 +185,12 @@ export default function LocationTab() {
           </div>
         </>
       ) : (
-        <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-slate-200 shadow-sm text-center">
-          <div className="w-16 h-16 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-4">
+        <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] text-center">
+          <div className="w-16 h-16 bg-gray-50 text-gray-300 rounded-full flex items-center justify-center mb-4">
             <MapPin size={32} />
           </div>
-          <h3 className="text-lg font-bold text-slate-900 mb-2">Localização não disponível</h3>
-          <p className="text-slate-500 text-sm">Não foi possível determinar a localização deste dispositivo.</p>
+          <h3 className="text-lg font-bold text-gray-900 mb-2">Localização não disponível</h3>
+          <p className="text-gray-500 text-sm">Não foi possível determinar a localização deste dispositivo.</p>
         </div>
       )}
     </div>

@@ -9,6 +9,7 @@ import {
   Tv,
   Tablet,
   RefreshCw,
+  Loader2,
   AlertTriangle,
   Info,
   User,
@@ -83,23 +84,23 @@ export default function DiscoveryTab() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-slate-200 shadow-sm">
-        <Search size={32} className="text-indigo-500 animate-pulse mb-4" />
-        <p className="text-slate-500 font-medium">Escaneando rede local...</p>
+      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100">
+        <Loader2 size={40} className="text-[#c76236] animate-spin mb-4" />
+        <p className="text-gray-500 font-medium">Escaneando rede local...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-slate-200 shadow-sm px-6 text-center">
+      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100 px-6 text-center">
         <div className="w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mb-4">
           <AlertTriangle size={32} />
         </div>
-        <h3 className="text-lg font-bold text-slate-900 mb-2">{error}</h3>
+        <h3 className="text-lg font-bold text-gray-900 mb-2">{error}</h3>
         <button
           onClick={fetchDiscovery}
-          className="mt-4 flex items-center gap-2 text-blue-600 font-bold hover:underline"
+          className="mt-4 flex items-center gap-2 text-[#c76236] font-bold hover:underline"
         >
           <RefreshCw size={16} /> Tentar novamente
         </button>
@@ -109,12 +110,12 @@ export default function DiscoveryTab() {
 
   if (!data) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-slate-200 shadow-sm text-center">
-        <div className="w-16 h-16 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-4">
+      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100 text-center">
+        <div className="w-16 h-16 bg-gray-50 text-gray-300 rounded-full flex items-center justify-center mb-4">
           <Network size={32} />
         </div>
-        <h3 className="text-lg font-bold text-slate-900 mb-2">Dados não disponíveis</h3>
-        <p className="text-slate-500 text-sm">Não foi possível obter informações de descoberta de rede.</p>
+        <h3 className="text-lg font-bold text-gray-900 mb-2">Dados não disponíveis</h3>
+        <p className="text-gray-500 text-sm">Não foi possível obter informações de descoberta de rede.</p>
       </div>
     );
   }
@@ -127,88 +128,88 @@ export default function DiscoveryTab() {
     <div className="flex flex-col gap-6">
       {/* Informações do Dispositivo */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center gap-2 text-slate-500 mb-2">
+        <div className="bg-white p-4 rounded-2xl border border-gray-100">
+          <div className="flex items-center gap-2 text-gray-500 mb-2">
             <Monitor size={16} />
             <span className="text-[10px] font-bold uppercase tracking-wider">Modelo</span>
           </div>
-          <p className="font-bold text-slate-800 text-sm">{data.modelName}</p>
+          <p className="font-bold text-gray-800 text-sm">{data.modelName}</p>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center gap-2 text-slate-500 mb-2">
+        <div className="bg-white p-4 rounded-2xl border border-gray-100">
+          <div className="flex items-center gap-2 text-gray-500 mb-2">
             <Globe size={16} />
             <span className="text-[10px] font-bold uppercase tracking-wider">Firmware</span>
           </div>
-          <p className="font-bold text-slate-800 text-sm">{data.softwareVersion}</p>
+          <p className="font-bold text-gray-800 text-sm">{data.softwareVersion}</p>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center gap-2 text-slate-500 mb-2">
+        <div className="bg-white p-4 rounded-2xl border border-gray-100">
+          <div className="flex items-center gap-2 text-gray-500 mb-2">
             <Activity size={16} />
             <span className="text-[10px] font-bold uppercase tracking-wider">IP Local</span>
           </div>
-          <p className="font-bold text-slate-800 text-sm font-mono">{data.localIp}</p>
+          <p className="font-bold text-gray-800 text-sm font-mono">{data.localIp}</p>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center gap-2 text-slate-500 mb-2">
+        <div className="bg-white p-4 rounded-2xl border border-gray-100">
+          <div className="flex items-center gap-2 text-gray-500 mb-2">
             <Clock size={16} />
             <span className="text-[10px] font-bold uppercase tracking-wider">Uptime</span>
           </div>
-          <p className="font-bold text-slate-800 text-sm">{Math.floor(data.uptime / 86400)}d {Math.floor((data.uptime % 86400) / 3600)}h</p>
+          <p className="font-bold text-gray-800 text-sm">{Math.floor(data.uptime / 86400)}d {Math.floor((data.uptime % 86400) / 3600)}h</p>
         </div>
       </div>
 
       {/* Pool DHCP */}
-      <div className="bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm">
-        <div className="flex items-center gap-2 mb-4 text-emerald-600">
-          <Wifi size={20} />
+      <div className="bg-white p-4 md:p-6 rounded-2xl border border-gray-100">
+        <div className="flex items-center gap-2 mb-4 text-gray-800">
+          <Wifi size={20} className="text-[#c76236]" />
           <h3 className="font-bold text-base">Pool DHCP</h3>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
           <div>
-            <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Endereços Totais</p>
-            <p className="text-lg font-bold text-slate-800">{data.dhcpPool.totalAddresses}</p>
+            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Endereços Totais</p>
+            <p className="text-lg font-bold text-gray-800">{data.dhcpPool.totalAddresses}</p>
           </div>
           <div>
-            <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Em Uso</p>
-            <p className="text-lg font-bold text-blue-600">{data.dhcpPool.usedAddresses}</p>
+            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Em Uso</p>
+            <p className="text-lg font-bold text-[#c76236]">{data.dhcpPool.usedAddresses}</p>
           </div>
           <div>
-            <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Disponíveis</p>
+            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Disponíveis</p>
             <p className={`text-lg font-bold ${data.dhcpPool.freeAddresses < 20 ? 'text-amber-500' : 'text-emerald-600'}`}>
               {data.dhcpPool.freeAddresses}
             </p>
           </div>
           <div>
-            <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Utilização</p>
+            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Utilização</p>
             <div className="flex items-center gap-2">
-              <div className="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden">
+              <div className="flex-1 bg-gray-100 h-2 rounded-full overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all ${dhcpUsage > 80 ? 'bg-amber-500' : dhcpUsage > 50 ? 'bg-blue-500' : 'bg-emerald-500'}`}
+                  className={`h-full rounded-full transition-all ${dhcpUsage > 80 ? 'bg-amber-500' : dhcpUsage > 50 ? 'bg-[#c76236]' : 'bg-emerald-500'}`}
                   style={{ width: `${Math.min(dhcpUsage, 100)}%` }}
                 />
               </div>
-              <span className="text-sm font-bold text-slate-700">{dhcpUsage}%</span>
+              <span className="text-sm font-bold text-gray-700">{dhcpUsage}%</span>
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap gap-4 text-xs text-slate-500">
-          <span>Gateway: <strong className="text-slate-700 font-mono">{data.dhcpPool.gateway}</strong></span>
-          <span>Máscara: <strong className="text-slate-700 font-mono">{data.dhcpPool.subnetMask}</strong></span>
-          <span>DNS: <strong className="text-slate-700 font-mono">{data.dhcpPool.dnsServers.join(', ')}</strong></span>
+        <div className="flex flex-wrap gap-4 text-xs text-gray-500">
+          <span>Gateway: <strong className="text-gray-700 font-mono">{data.dhcpPool.gateway}</strong></span>
+          <span>Máscara: <strong className="text-gray-700 font-mono">{data.dhcpPool.subnetMask}</strong></span>
+          <span>DNS: <strong className="text-gray-700 font-mono">{data.dhcpPool.dnsServers.join(', ')}</strong></span>
         </div>
       </div>
 
       {/* Hosts Conectados */}
-      <div className="bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm">
+      <div className="bg-white p-4 md:p-6 rounded-2xl border border-gray-100">
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2 text-indigo-600">
-            <Network size={20} />
+          <div className="flex items-center gap-2 text-gray-800">
+            <Network size={20} className="text-[#c76236]" />
             <h3 className="font-bold text-base">Dispositivos Descobertos na Rede</h3>
-            <span className="text-xs text-slate-400 font-medium">({data.totalHosts} dispositivos)</span>
+            <span className="text-xs text-gray-400 font-medium">({data.totalHosts} dispositivos)</span>
           </div>
           <button
             onClick={fetchDiscovery}
-            className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline"
+            className="flex items-center gap-1 text-xs font-bold text-[#c76236] hover:underline"
           >
             <RefreshCw size={12} /> Atualizar
           </button>
@@ -232,33 +233,33 @@ export default function DiscoveryTab() {
                   <tr key={index} className={tableRowClassName}>
                     <td className="py-3 pr-4">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 bg-slate-100 rounded-lg flex items-center justify-center text-slate-500">
+                        <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center text-gray-500">
                           {getDeviceIcon(host.name)}
                         </div>
-                        <p className="font-bold text-slate-800 text-sm truncate max-w-[150px]">{host.name}</p>
+                        <p className="font-bold text-gray-800 text-sm truncate max-w-[150px]">{host.name}</p>
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <code className="text-xs bg-slate-100 px-2 py-1 rounded text-slate-600 font-mono">{host.ipAddress}</code>
+                      <code className="text-xs bg-gray-100 px-2 py-1 rounded text-gray-600 font-mono">{host.ipAddress}</code>
                     </td>
                     <td className="py-3 px-4">
-                      <p className="text-xs text-slate-600 font-mono">{host.macAddress || '---'}</p>
+                      <p className="text-xs text-gray-600 font-mono">{host.macAddress || '---'}</p>
                     </td>
                     <td className="py-3 px-4">
-                      <span className={`text-xs font-medium ${host.interfaceType?.toLowerCase().includes('wifi') ? 'text-amber-600' : 'text-blue-600'}`}>
+                      <span className={`text-xs font-medium ${host.interfaceType?.toLowerCase().includes('wifi') ? 'text-[#c76236]' : 'text-gray-600'}`}>
                         {host.interfaceType || 'desconhecido'}
                       </span>
                     </td>
                     <td className="py-3 px-4">
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-gray-500">
                         {host.leaseTime ? `${Math.round(host.leaseTime / 60)}min` : '---'}
                       </p>
                     </td>
                     <td className="py-3 pl-4 text-right">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                        host.active ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'
+                      <span className={`inline-flex items-center text-[10px] font-bold uppercase tracking-wider ${
+                        host.active ? 'text-emerald-600' : 'text-gray-500'
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${host.active ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                        <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${host.active ? 'bg-emerald-500' : 'bg-gray-400'}`} />
                         {host.active ? 'online' : 'offline'}
                       </span>
                     </td>
@@ -269,19 +270,19 @@ export default function DiscoveryTab() {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <div className="w-12 h-12 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-3">
+            <div className="w-12 h-12 bg-gray-50 text-gray-300 rounded-full flex items-center justify-center mb-3">
               <Search size={24} />
             </div>
-            <p className="text-slate-500 text-sm font-medium">Nenhum dispositivo conectado encontrado.</p>
+            <p className="text-gray-500 text-sm font-medium">Nenhum dispositivo conectado encontrado.</p>
           </div>
         )}
       </div>
 
-      <div className="p-4 bg-blue-50 rounded-xl border border-blue-100 flex items-start gap-3">
-        <Info size={18} className="text-blue-600 shrink-0 mt-0.5" />
+      <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 flex items-start gap-3">
+        <Info size={18} className="text-[#c76236] shrink-0 mt-0.5" />
         <div className="flex flex-col gap-1">
-          <p className="text-xs font-bold text-blue-900">Sobre a descoberta de rede</p>
-          <p className="text-[11px] text-blue-800 leading-relaxed">
+          <p className="text-xs font-bold text-gray-800">Sobre a descoberta de rede</p>
+          <p className="text-[11px] text-gray-600 leading-relaxed">
             A descoberta é realizada através da tabela de hosts do CPE via TR-069. 
             Dispositivos podem levar alguns minutos para aparecer ou desaparecer da lista após desconexão.
           </p>

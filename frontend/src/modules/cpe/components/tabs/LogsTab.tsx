@@ -89,7 +89,7 @@ export default function LogsTab() {
     <div className="flex flex-col gap-6">
       <div className="bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-2 text-blue-600">
+          <div className="flex items-center gap-2 text-black">
             <FileText size={20} />
             <h3 className="font-bold text-base md:text-lg">Registros do Dispositivo</h3>
             <span className="text-xs text-slate-400 font-medium ml-2">({logs.length} eventos)</span>
