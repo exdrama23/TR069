@@ -1,10 +1,6 @@
 import { Queue } from 'bullmq';
-import { env } from '../../../config/env.config';
-
-const redisConfig = {
-  host: env.REDIS_HOST,
-  port: env.REDIS_PORT,
-};
+import redisConfig from '../../../infra/redis/config';
+import { registerQueue } from '../../../infra/queues/registry';
 
 export const wifiConfigQueue = new Queue('wifi-config-queue', {
   connection: redisConfig,
@@ -18,3 +14,5 @@ export const wifiConfigQueue = new Queue('wifi-config-queue', {
     removeOnFail: false,
   },
 });
+
+registerQueue(wifiConfigQueue);

@@ -1,15 +1,13 @@
 import { Queue } from 'bullmq';
-import { env } from '../config/env.config';
+import redisConfig from '../infra/redis/config';
+import { registerQueue } from '../infra/queues/registry';
 import GenieAcsService from '../integrations/genieacs/genieacs.service';
 import logger from '../core/logger/logger';
 
 const MONITORING_INTERVAL_MS = 5 * 60 * 1000;
 
 const monitoringQueue = new Queue('monitoring-tasks', {
-  connection: {
-    host: env.REDIS_HOST,
-    port: env.REDIS_PORT,
-  },
+  connection: redisConfig,
 });
 
 let intervalHandle: ReturnType<typeof setInterval> | null = null;
@@ -65,3 +63,5 @@ export function stopMonitoringSchedule(): void {
     intervalHandle = null;
   }
 }
+
+registerQueue(monitoringQueue);

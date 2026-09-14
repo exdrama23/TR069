@@ -12,6 +12,8 @@ const envSchema = z.object({
   MONGODB_URI: z.string().url(),
   REDIS_HOST: z.string().default('localhost'),
   REDIS_PORT: z.coerce.number().int().min(1).max(65535).default(6379),
+  // Senha do Redis (exigida em produção via --requirepass). Opcional em dev/test.
+  REDIS_PASSWORD: z.string().optional(),
   PG_HOST: z.string().default('localhost'),
   PG_DATABASE: z.string().default('tr069_metrics'),
   PG_USER: z.string().default('postgres'),

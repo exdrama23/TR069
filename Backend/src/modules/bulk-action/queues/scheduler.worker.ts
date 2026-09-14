@@ -1,14 +1,10 @@
 import { Worker, Job } from 'bullmq';
-import { env } from '../../../config/env.config';
+import redisConfig from '../../../infra/redis/config';
+import { registerWorker } from '../../../infra/queues/registry';
 import logger from '../../../core/logger/logger';
 import { emitDeviceEvent } from '../../../core/sockets';
 import GenieAcsService from '../../../integrations/genieacs/genieacs.service';
 import AuditLog from '../../audit/audit.model';
-
-const redisConfig = {
-  host: env.REDIS_HOST,
-  port: env.REDIS_PORT,
-};
 
 export const schedulerWorker = new Worker('scheduled-tasks', async (job: Job) => {
   const { deviceId, action } = job.data;
@@ -100,3 +96,5 @@ schedulerWorker.on('completed', (job) => {
 });
 
 logger.info('Scheduler Worker started');
+
+registerWorker(schedulerWorker);

@@ -1,6 +1,8 @@
 import { Worker } from 'bullmq';
 import ping from 'ping';
 import { env } from '../../../config/env.config';
+import redisConfig from '../../../infra/redis/config';
+import { registerWorker } from '../../../infra/queues/registry';
 import logger from '../../../core/logger/logger';
 import { emitDeviceEvent } from '../../../core/sockets';
 import NotificationService from '../../notification/notification.service';
@@ -8,11 +10,6 @@ import EventCorrelation from '../event-correlation.service';
 import GenieAcsService from '../../../integrations/genieacs/genieacs.service';
 import Cpe from '../../cpe/models/cpe.model';
 import { metricsPool as pool } from '../../../infra/database/pg';
-
-const redisConfig = {
-  host: env.REDIS_HOST,
-  port: env.REDIS_PORT,
-};
 
 logger.info({ env: env.NODE_ENV }, 'NOC Engine Worker Started...');
 
@@ -104,3 +101,4 @@ worker.on('failed', (job, err) => {
   logger.error({ jobId: job?.id, err }, 'Monitoring Job Failed');
 });
 
+registerWorker(worker);

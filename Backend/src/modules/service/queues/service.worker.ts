@@ -1,16 +1,12 @@
 import { Worker, Job } from 'bullmq';
-import { env } from '../../../config/env.config';
+import redisConfig from '../../../infra/redis/config';
+import { registerWorker } from '../../../infra/queues/registry';
 import logger from '../../../core/logger/logger';
 import { emitDeviceEvent } from '../../../core/sockets';
 import GenieAcsService from '../../../integrations/genieacs/genieacs.service';
 import ServiceInstance from '../models/service-instance.model';
 import ServiceDefinition from '../models/service-definition.model';
 import { prepareExecution } from '../script-engine/execution.service';
-
-const redisConfig = {
-  host: env.REDIS_HOST,
-  port: env.REDIS_PORT,
-};
 
 export const serviceWorker = new Worker('service-tasks', async (job: Job) => {
   const { instanceId } = job.data;
@@ -110,3 +106,5 @@ serviceWorker.on('completed', (job) => {
 });
 
 logger.info('Service Worker started');
+
+registerWorker(serviceWorker);

@@ -1,16 +1,12 @@
 import 'reflect-metadata';
 import { Worker, Job } from 'bullmq';
 import { container } from '../../../core/di/container';
-import { env } from '../../../config/env.config';
+import redisConfig from '../../../infra/redis/config';
+import { registerWorker } from '../../../infra/queues/registry';
 import logger from '../../../core/logger/logger';
 import { emitDeviceEvent } from '../../../core/sockets';
 import { WifiGenieAdapter } from '../adapters/wifi-genie.adapter';
 import { buildWifiParameters, isTr181Device } from '../builders/wifi-parameter.builder';
-
-const redisConfig = {
-  host: env.REDIS_HOST,
-  port: env.REDIS_PORT,
-};
 
 export const wifiWorker = new Worker(
   'wifi-config-queue',
@@ -82,3 +78,5 @@ wifiWorker.on('completed', (job) => {
     taskId: job.data.taskId,
   });
 });
+
+registerWorker(wifiWorker);

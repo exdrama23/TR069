@@ -1,15 +1,11 @@
 import { Worker, Job } from 'bullmq';
-import { env } from '../../../config/env.config';
+import redisConfig from '../../../infra/redis/config';
+import { registerWorker } from '../../../infra/queues/registry';
 import logger from '../../../core/logger/logger';
 import { emitDeviceEvent } from '../../../core/sockets';
 import { FirmwareService } from '../firmware.service';
 import GenieAcsService from '../../../integrations/genieacs/genieacs.service';
 import AuditLog from '../../audit/audit.model';
-
-const redisConfig = {
-  host: env.REDIS_HOST,
-  port: env.REDIS_PORT,
-};
 
 // Verifica se está dentro da Janela de Manutenção (02h às 05h)
 const isMaintenanceWindow = () => {
@@ -106,3 +102,5 @@ firmwareWorker.on('failed', (job, err) => {
     });
   }
 });
+
+registerWorker(firmwareWorker);

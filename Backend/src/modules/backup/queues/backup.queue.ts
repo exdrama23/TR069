@@ -1,10 +1,6 @@
 import { Queue } from 'bullmq';
-import { env } from '../../../config/env.config';
-
-const redisConfig = {
-  host: env.REDIS_HOST,
-  port: env.REDIS_PORT,
-};
+import redisConfig from '../../../infra/redis/config';
+import { registerQueue } from '../../../infra/queues/registry';
 
 export const massBackupQueue = new Queue('mass-backup-queue', {
   connection: redisConfig,
@@ -17,3 +13,5 @@ export const massBackupQueue = new Queue('mass-backup-queue', {
     removeOnComplete: true,
   },
 });
+
+registerQueue(massBackupQueue);

@@ -1,12 +1,17 @@
 import { RedisOptions } from 'ioredis';
-import dotenv from 'dotenv';
+import { env } from '../../config/env.config';
 
-dotenv.config({ quiet: true });
-
+/**
+ * Configuração única do Redis (ioredis + BullMQ).
+ * Todos os queues/workers e o cache devem importar daqui —
+ * nada de blocos `redisConfig` locais espalhados pelos módulos.
+ */
 const redisConfig: RedisOptions = {
-  host: process.env.REDIS_HOST || 'localhost',
-  port: parseInt(process.env.REDIS_PORT || '6379'),
-  maxRetriesPerRequest: null, 
+  host: env.REDIS_HOST,
+  port: env.REDIS_PORT,
+  // undefined quando ausente: ioredis/BullMQ ignoram e conectam sem auth (dev/test).
+  password: env.REDIS_PASSWORD || undefined,
+  maxRetriesPerRequest: null,
 };
 
 export default redisConfig;

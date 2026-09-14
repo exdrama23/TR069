@@ -1,14 +1,10 @@
 import { Worker, Job } from 'bullmq';
-import { env } from '../../../config/env.config';
+import redisConfig from '../../../infra/redis/config';
+import { registerWorker } from '../../../infra/queues/registry';
 import logger from '../../../core/logger/logger';
 import { emitDeviceEvent } from '../../../core/sockets';
 import AuditLog from '../../audit/audit.model';
 import GenieAcsService from '../../../integrations/genieacs/genieacs.service';
-
-const redisConfig = {
-  host: env.REDIS_HOST,
-  port: env.REDIS_PORT,
-};
 
 export const bulkActionWorker = new Worker('bulk-action-queue', async (job: Job) => {
   const { bulkActionId, deviceId, payload } = job.data;
@@ -62,3 +58,5 @@ bulkActionWorker.on('failed', async (job: Job<Record<string, unknown>> | undefin
     });
   }
 });
+
+registerWorker(bulkActionWorker);

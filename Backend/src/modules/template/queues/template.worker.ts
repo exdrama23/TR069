@@ -1,15 +1,11 @@
 import { Worker, Job } from 'bullmq';
-import { env } from '../../../config/env.config';
+import redisConfig from '../../../infra/redis/config';
+import { registerWorker } from '../../../infra/queues/registry';
 import logger from '../../../core/logger/logger';
 import { emitDeviceEvent } from '../../../core/sockets';
 import { TemplateService } from '../template.service';
 import GenieAcsService from '../../../integrations/genieacs/genieacs.service';
 import AuditLog from '../../audit/audit.model';
-
-const redisConfig = {
-  host: env.REDIS_HOST,
-  port: env.REDIS_PORT,
-};
 
 export const templateWorker = new Worker('template-config-queue', async (job: Job) => {
   const { deviceId, templateId, dynamicVariables } = job.data;
@@ -62,3 +58,5 @@ templateWorker.on('failed', (job, err) => {
     });
   }
 });
+
+registerWorker(templateWorker);

@@ -14,6 +14,18 @@ export function getCacheClient(): Redis {
   return client;
 }
 
+export async function closeCacheClient(): Promise<void> {
+  if (client) {
+    const closing = client;
+    client = null;
+    try {
+      await closing.quit();
+    } catch (error) {
+      logger.warn({ error }, '[Cache] Falha ao encerrar cliente Redis');
+    }
+  }
+}
+
 export async function setCache(key: string, value: unknown, ttlSeconds = 300): Promise<void> {
   const redis = getCacheClient();
   const serialized = JSON.stringify(value);

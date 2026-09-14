@@ -1,13 +1,9 @@
 import { Worker, Job } from 'bullmq';
-import { env } from '../../../config/env.config';
+import redisConfig from '../../../infra/redis/config';
+import { registerWorker } from '../../../infra/queues/registry';
 import logger from '../../../core/logger/logger';
 import { emitDeviceEvent } from '../../../core/sockets';
 import { BackupService } from '../backup.service';
-
-const redisConfig = {
-  host: env.REDIS_HOST,
-  port: env.REDIS_PORT,
-};
 
 export const massBackupWorker = new Worker('mass-backup-queue', async (job: Job) => {
   const { deviceId, requestedBy } = job.data;
@@ -52,3 +48,5 @@ massBackupWorker.on('failed', (job, err) => {
     });
   }
 });
+
+registerWorker(massBackupWorker);
