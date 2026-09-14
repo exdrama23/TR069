@@ -18,8 +18,15 @@ export function useSocket(): Socket | null {
   const [socket, setSocket] = useState<Socket | null>(null);
 
   useEffect(() => {
+    // VITE_API_URL="/api" (produção via proxy nginx, same-origin) → usa a
+    // origem atual. URL absoluta → deriva o host da API.
+    // Ausente → padrão de desenvolvimento (http://localhost:3005).
+    const rawApiUrl: string | undefined = import.meta.env.VITE_API_URL;
+    const socketUrl = rawApiUrl?.startsWith('/')
+      ? window.location.origin
+      : rawApiUrl?.replace(/\/api\/?$/, '') || 'http://localhost:3005';
     const instance = io(
-      import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, '') || 'http://localhost:3005',
+      socketUrl,
       {
         withCredentials: true,
         transports: ['websocket', 'polling'],
