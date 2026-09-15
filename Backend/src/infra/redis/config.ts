@@ -11,6 +11,8 @@ const redisConfig: RedisOptions = {
   port: env.REDIS_PORT,
   // undefined quando ausente: ioredis/BullMQ ignoram e conectam sem auth (dev/test).
   password: env.REDIS_PASSWORD || undefined,
+  // Redis Cloud / endpoints gerenciados com TLS: habilita handshake TLS.
+  ...(env.REDIS_TLS === 'true' ? { tls: {} } : {}),
   maxRetriesPerRequest: null,
 };
 

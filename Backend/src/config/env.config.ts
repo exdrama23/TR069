@@ -6,6 +6,10 @@ dotenv.config({ quiet: true });
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  // Servidores DNS explícitos para o Node (ex.: "8.8.8.8,1.1.1.1").
+  // Útil quando o resolver do SO é um stub local morto (ex.: DNS embutido
+  // do Docker com o Docker fechado). Ausente = usa o padrão do sistema.
+  DNS_SERVERS: z.string().optional(),
   // Lista de origens permitidas para CORS, separadas por vírgula.
   // Em produção, defina explicitamente as origens reais (ex.: https://app.provedor.com.br).
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173,http://127.0.0.1:5173'),
@@ -14,6 +18,8 @@ const envSchema = z.object({
   REDIS_PORT: z.coerce.number().int().min(1).max(65535).default(6379),
   // Senha do Redis (exigida em produção via --requirepass). Opcional em dev/test.
   REDIS_PASSWORD: z.string().optional(),
+  // "true" para Redis Cloud / endpoints gerenciados que exigem TLS (rediss://).
+  REDIS_TLS: z.enum(['true', 'false']).default('false'),
   PG_HOST: z.string().default('localhost'),
   PG_DATABASE: z.string().default('tr069_metrics'),
   PG_USER: z.string().default('postgres'),
