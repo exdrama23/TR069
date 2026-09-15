@@ -10,8 +10,36 @@ import EventCorrelation from '../event-correlation.service';
 import GenieAcsService from '../../../integrations/genieacs/genieacs.service';
 import Cpe from '../../cpe/models/cpe.model';
 import { metricsPool as pool } from '../../../infra/database/pg';
+import { getCache, setCache, buildDeviceKey } from '../../../shared/cache/index';
 
 logger.info({ env: env.NODE_ENV }, 'NOC Engine Worker Started...');
+
+// Cidade do dispositivo com cache Redis (TTL 24h): a cidade só é usada para
+// correlação de queda regional e quase nunca muda. Sem cache, cada evento
+// offline gerava um round-trip ao Mongo — em queda regional massiva, são
+// centenas de leituras idênticas em segundos.
+const CITY_CACHE_TTL_SECONDS = 24 * 60 * 60;
+
+async function getDeviceRegion(serialNumber: string): Promise<string> {
+  const cacheKey = buildDeviceKey(serialNumber, 'city');
+  try {
+    const cached = await getCache<string>(cacheKey);
+    if (cached) return cached;
+  } catch {
+    // Redis indisponível: segue para o banco sem quebrar o job.
+  }
+
+  const device = await Cpe.findOne({ serialNumber }).select('city').lean();
+  const region = device?.city || 'GERAL';
+
+  try {
+    await setCache(cacheKey, region, CITY_CACHE_TTL_SECONDS);
+  } catch {
+    // Cache é opcional: falha silenciosa.
+  }
+
+  return region;
+}
 
 const worker = new Worker('monitoring-tasks', async (job) => {
   const { serialNumber, ipAddress, deviceId } = job.data;
@@ -69,8 +97,7 @@ const worker = new Worker('monitoring-tasks', async (job) => {
       );
 
       await NotificationService.sendAlert(serialNumber, 'CRITICAL', 'Dispositivo Offline!');
-      const device = await Cpe.findOne({ serialNumber }).select('city').lean();
-      const region = device?.city || 'GERAL';
+      const region = await getDeviceRegion(serialNumber);
       await EventCorrelation.checkRegionalOutage(region);
     }
 

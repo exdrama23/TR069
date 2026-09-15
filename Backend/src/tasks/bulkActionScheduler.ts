@@ -50,8 +50,12 @@ async function checkCompletedActions(): Promise<void> {
   try {
     const runningActions = await BulkAction.find({ status: 'Em Execução' });
 
+    if (runningActions.length === 0) return;
+
+    // Busca única fora do loop: antes era um fetch completo por ação em execução.
+    const jobs = await bulkActionQueue.getJobs(['completed', 'failed']);
+
     for (const action of runningActions) {
-      const jobs = await bulkActionQueue.getJobs(['completed', 'failed']);
       const relatedJobs = jobs.filter(j => j.data.bulkActionId === String(action._id));
       const completedCount = relatedJobs.filter(j => j.finishedOn !== undefined && j.failedReason === undefined).length;
       const failedCount = relatedJobs.filter(j => j.failedReason !== undefined).length;

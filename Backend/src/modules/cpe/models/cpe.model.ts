@@ -41,10 +41,11 @@ const cpeSchema = new Schema<ICpeModel>(
       enum: ['Pending', 'Online', 'Offline', 'Warning'],
       default: 'Pending',
     },
-    genieAcsId: {
-      type: String,
-      default: null,
-    },
+      genieAcsId: {
+        type: String,
+        default: null,
+        index: true,
+      },
     latitude: {
       type: Number,
       default: null,
@@ -70,5 +71,8 @@ const cpeSchema = new Schema<ICpeModel>(
     timestamps: true,
   }
 );
+
+// findPending() filtra por status em todo list() — sem índice seria COLLSCAN.
+cpeSchema.index({ status: 1 });
 
 export default mongoose.model<ICpeModel>('Cpe', cpeSchema);

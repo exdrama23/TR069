@@ -30,4 +30,7 @@ const BulkActionSchema: Schema = new Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+// Scheduler consulta por status a cada 30s — sem índice seria COLLSCAN.
+BulkActionSchema.index({ status: 1 });
+
 export default mongoose.model<IBulkAction>('BulkAction', BulkActionSchema);
