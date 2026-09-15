@@ -1,6 +1,5 @@
 {
   "buildCommand": "pnpm run build:frontend",
   "outputDirectory": "frontend/dist",
-  "framework": "vite",
-  "nodejs": "20"
+  "framework": "vite"
 }

@@ -14,6 +14,7 @@ export default {
     ],
   },
   testPathIgnorePatterns: ['/node_modules/', 'dist'],
+  setupFiles: ['<rootDir>/src/tests/setup-env.ts'],
   collectCoverage: true,
   collectCoverageFrom: [
     'src/modules/**/*.ts',
