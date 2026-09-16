@@ -3,7 +3,6 @@ tests
 *.test.ts
 *.test.tsx
 *.spec.ts
-pnpm-lock.yaml
 .env.local
 .git
 node_modules
