@@ -1,4 +1,4 @@
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 RUN corepack enable
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
@@ -7,7 +7,7 @@ RUN pnpm install --frozen-lockfile
 COPY Backend/ ./Backend/
 RUN pnpm --filter Backend build
 
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 RUN corepack enable
 COPY --from=builder /app/Backend/dist ./dist
