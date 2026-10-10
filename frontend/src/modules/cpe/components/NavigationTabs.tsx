@@ -2,6 +2,7 @@ import { ElementType, useRef, useState, useCallback } from 'react';
 import {
   Wifi,
   Smartphone,
+  Network,
   Radio,
   Wrench,
   TerminalSquare,
@@ -21,6 +22,7 @@ interface TabItem {
 const tabs: TabItem[] = [
   { id: 'wifi', label: 'Wi-Fi', icon: Wifi },
   { id: 'devices', label: 'Dispositivos Conectados', icon: Smartphone },
+  { id: 'topology', label: 'Topologia', icon: Network },
   { id: 'survey', label: 'Análise de Local', icon: Radio },
   { id: 'diagnostic', label: 'Diagnóstico', icon: Wrench },
   { id: 'actions', label: 'Ações', icon: TerminalSquare },

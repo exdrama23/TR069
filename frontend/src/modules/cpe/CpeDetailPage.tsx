@@ -17,6 +17,7 @@ import WifiTab from './components/tabs/WifiTab';
 import DiagnosticTab from './components/tabs/DiagnosticTab';
 import HistoryTab from './components/tabs/HistoryTab';
 import ConnectedDevicesTab from './components/tabs/ConnectedDevicesTab';
+import TopologyTab from './components/tabs/TopologyTab';
 import SurveyTab from './components/tabs/SurveyTab';
 import ActionsTab from './components/tabs/ActionsTab';
 import PortsTab from './components/tabs/PortsTab';
@@ -126,6 +127,10 @@ export default function DeviceDetail() {
 
     if (activeTab === 'devices') {
       return <ConnectedDevicesTab />;
+    }
+
+    if (activeTab === 'topology') {
+      return <TopologyTab />;
     }
 
     if (activeTab === 'diagnostic') {

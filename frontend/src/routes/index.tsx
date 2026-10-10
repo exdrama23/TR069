@@ -5,6 +5,7 @@ import { Layout } from '../shared/components/layout';
 
 const DashboardPage = React.lazy(() => import('../modules/dashboard').then(m => ({ default: m.DashboardPage })));
 const LoginPage = React.lazy(() => import('../modules/auth').then(m => ({ default: m.LoginPage })));
+const StatusPage = React.lazy(() => import('../modules/status').then(m => ({ default: m.StatusPage })));
 const AccessLevelsPage = React.lazy(() => import('../modules/auth').then(m => ({ default: m.AccessLevelsPage })));
 const DevicesPage = React.lazy(() => import('../modules/cpe').then(m => ({ default: m.CpeListPage })));
 const DeviceDetailPage = React.lazy(() => import('../modules/cpe').then(m => ({ default: m.CpeDetailPage })));
@@ -36,6 +37,7 @@ export const AppRoutes = () => {
     <Routes>
       {/* Public Routes */}
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/status" element={<StatusPage />} />
 
       {/* Protected Routes with Shared Layout (mounts ONCE) */}
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
