@@ -1,126 +1,116 @@
-import CpeBackup from './backup.model';
-import GenieAcsService from '../../integrations/genieacs/genieacs.service';
-import AuditLog from '../audit/audit.model';
-import logger from '../../core/logger/logger';
-import { NotFoundError, ValidationError } from '../../core/utils/errorClasses';
-import path from 'path';
-import fs from 'fs/promises';
+import CpeBackup from "./backup.model";
+import GenieAcsService from "../../integrations/genieacs/genieacs.service";
+import AuditLog from "../audit/audit.model";
+import logger from "../../core/logger/logger";
+import { NotFoundError, ValidationError } from "../../core/utils/errorClasses";
+import path from "path";
+import fs from "fs/promises";
 
-const BACKUP_STORAGE_DIR = path.join(process.cwd(), 'storage', 'backups');
+const BACKUP_STORAGE_DIR = path.join(process.cwd(), "storage", "backups");
 
 export class BackupService {
-  /**
-   * Dispara um novo backup para uma CPE
-   */
-  static async requestBackup(deviceId: string, userId: string, triggerType: 'MANUAL' | 'SCHEDULED' = 'MANUAL') {
-    const device = await GenieAcsService.getDeviceSummary(deviceId);
-    if (!device) throw new NotFoundError('CPE');
+    /**
+     * Dispara um novo backup para uma CPE
+     */
+    static async requestBackup(deviceId: string, userId: string, triggerType: "MANUAL" | "SCHEDULED" = "MANUAL") {
+        const device = await GenieAcsService.getDeviceSummary(deviceId);
+        if (!device) throw new NotFoundError("CPE");
 
-    const serialNumber = device.DeviceID?.SerialNumber || 'UNKNOWN';
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const fileName = `BACKUP_${serialNumber}_${timestamp}.cfg`;
+        const serialNumber = device.DeviceID?.SerialNumber || "UNKNOWN";
+        const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+        const fileName = `BACKUP_${serialNumber}_${timestamp}.cfg`;
 
-    // 1. Criar registro pendente
-    const backup = new CpeBackup({
-      deviceId,
-      serialNumber,
-      fileName,
-      fileUrl: `PENDING_SYNC`,
-      triggerType,
-      status: 'PENDING',
-      requestedBy: userId,
-    });
-    await backup.save();
+        const backup = new CpeBackup({
+            deviceId,
+            serialNumber,
+            fileName,
+            fileUrl: `PENDING_SYNC`,
+            triggerType,
+            status: "PENDING",
+            requestedBy: userId,
+        });
+        await backup.save();
 
-    // 2. Disparar comando no GenieACS
-    logger.info({ deviceId, fileName }, 'Disparando tarefa de upload de configuração');
-    const result = await GenieAcsService.requestBackup(deviceId, fileName);
+        logger.info({ deviceId, fileName }, "Disparando tarefa de upload de configuração");
+        const result = await GenieAcsService.requestBackup(deviceId, fileName);
 
-    await AuditLog.create({
-      deviceId,
-      serialNumber,
-      action: 'Backup Requested',
-      details: `Solicitado upload de configuração (${triggerType}). Task ID: ${result.data?._id || 'N/A'}`,
-      user: userId,
-      timestamp: new Date(),
-    });
+        await AuditLog.create({
+            deviceId,
+            serialNumber,
+            action: "Backup Requested",
+            details: `Solicitado upload de configuração (${triggerType}). Task ID: ${result.data?._id || "N/A"}`,
+            user: userId,
+            timestamp: new Date(),
+        });
 
-    return backup;
-  }
-
-  /**
-   * Sincroniza o backup do GenieACS FS para o armazenamento local permanente
-   */
-  static async syncFileToS3(backupId: string) {
-    const backup = await CpeBackup.findById(backupId);
-    if (!backup) return;
-
-    try {
-      logger.info({ backupId, fileName: backup.fileName }, 'Iniciando sincronização GenieACS -> local storage');
-
-      // 1. Download do GenieACS FS
-      const fileBuffer = await GenieAcsService.downloadFile(backup.fileName);
-
-      // 2. Salvar em armazenamento local permanente
-      await fs.mkdir(BACKUP_STORAGE_DIR, { recursive: true });
-      const localPath = path.join(BACKUP_STORAGE_DIR, backup.fileName);
-      await fs.writeFile(localPath, fileBuffer);
-
-      // 3. Atualizar base de dados
-      backup.status = 'COMPLETED';
-      backup.fileUrl = localPath;
-      backup.fileSize = fileBuffer.length;
-      backup.completedAt = new Date();
-      await backup.save();
-
-      // 4. Remover do GenieACS para poupar disco
-      await GenieAcsService.deleteFileFromACS(backup.fileName);
-
-      logger.info({ backupId, size: fileBuffer.length }, 'Sincronização concluída e ficheiro removido do ACS');
-    } catch (error) {
-      backup.status = 'FAILED';
-      await backup.save();
-      logger.error({ error, backupId }, 'Falha na sincronização do backup');
+        return backup;
     }
-  }
 
-  /**
-   * Gera caminho local para download do arquivo de backup
-   */
-  static async getSecureDownloadUrl(backupId: string) {
-    const backup = await CpeBackup.findById(backupId);
-    if (!backup || backup.status !== 'COMPLETED') throw new NotFoundError('Backup');
+    /**
+     * Sincroniza o backup do GenieACS FS para o armazenamento local permanente
+     */
+    static async syncFileToS3(backupId: string) {
+        const backup = await CpeBackup.findById(backupId);
+        if (!backup) return;
 
-    return backup.fileUrl;
-  }
+        try {
+            logger.info({ backupId, fileName: backup.fileName }, "Iniciando sincronização GenieACS -> local storage");
 
-  /**
-   * Restaura um backup específico para a CPE
-   */
-  static async restoreBackup(backupId: string, userId: string) {
-    const backup = await CpeBackup.findById(backupId);
-    if (!backup || backup.status !== 'COMPLETED') throw new NotFoundError('Backup');
+            const fileBuffer = await GenieAcsService.downloadFile(backup.fileName);
+            await fs.mkdir(BACKUP_STORAGE_DIR, { recursive: true });
+            const localPath = path.join(BACKUP_STORAGE_DIR, backup.fileName);
+            await fs.writeFile(localPath, fileBuffer);
 
-    logger.info({ deviceId: backup.deviceId, backupId }, 'Iniciando restauração de backup');
-    const result = await GenieAcsService.restoreBackup(
-      backup.deviceId,
-      backup.fileUrl,
-      backup.fileName
-    );
+            backup.status = "COMPLETED";
+            backup.fileUrl = localPath;
+            backup.fileSize = fileBuffer.length;
+            backup.completedAt = new Date();
+            await backup.save();
 
-    await AuditLog.create({
-      deviceId: backup.deviceId,
-      serialNumber: backup.serialNumber,
-      action: 'Backup Restore Started',
-      details: `Restauração do arquivo ${backup.fileName} iniciada.`,
-      user: userId,
-      timestamp: new Date(),
-    });
+            // Remove do GenieACS para poupar disco
+            await GenieAcsService.deleteFileFromACS(backup.fileName);
 
-    return result;
-  }
+            logger.info({ backupId, size: fileBuffer.length }, "Sincronização concluída e ficheiro removido do ACS");
+        } catch (error) {
+            backup.status = "FAILED";
+            await backup.save();
+            logger.error({ error, backupId }, "Falha na sincronização do backup");
+        }
+    }
 
-  static async listBackupsByDevice(deviceId: string) {
-    return CpeBackup.find({ deviceId }).sort({ createdAt: -1 });
-  }
+    /**
+     * Gera caminho local para download do arquivo de backup
+     */
+    static async getSecureDownloadUrl(backupId: string) {
+        const backup = await CpeBackup.findById(backupId);
+        if (!backup || backup.status !== "COMPLETED") throw new NotFoundError("Backup");
+
+        return backup.fileUrl;
+    }
+
+    /**
+     * Restaura um backup específico para a CPE
+     */
+    static async restoreBackup(backupId: string, userId: string) {
+        const backup = await CpeBackup.findById(backupId);
+        if (!backup || backup.status !== "COMPLETED") throw new NotFoundError("Backup");
+
+        logger.info({ deviceId: backup.deviceId, backupId }, "Iniciando restauração de backup");
+        const result = await GenieAcsService.restoreBackup(backup.deviceId, backup.fileUrl, backup.fileName);
+
+        await AuditLog.create({
+            deviceId: backup.deviceId,
+            serialNumber: backup.serialNumber,
+            action: "Backup Restore Started",
+            details: `Restauração do arquivo ${backup.fileName} iniciada.`,
+            user: userId,
+            timestamp: new Date(),
+        });
+
+        return result;
+    }
+
+    static async listBackupsByDevice(deviceId: string) {
+        return CpeBackup.find({ deviceId }).sort({ createdAt: -1 });
+    }
 }
