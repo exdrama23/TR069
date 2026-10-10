@@ -63,4 +63,7 @@ skills/
 .github/gsd-file-manifest.json
 
 gsd-file-manifest.json
-PROJETO_COMPLETO.md 
+docs/PRODUCAO_CHECKLIST.md
+
+# Backups locais (nunca commitar)
+*.bak
