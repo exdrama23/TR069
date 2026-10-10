@@ -6,6 +6,8 @@ dotenv.config({ quiet: true });
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  // Bearer token opcional para proteger GET /metrics (scrape Prometheus).
+  METRICS_TOKEN: z.string().optional(),
   // Servidores DNS explícitos para o Node (ex.: "8.8.8.8,1.1.1.1").
   // Útil quando o resolver do SO é um stub local morto (ex.: DNS embutido
   // do Docker com o Docker fechado). Ausente = usa o padrão do sistema.

@@ -1,24 +1,25 @@
-import type { Request, Response } from 'express';
+import type { Request, Response } from "express";
 
 export interface AuthUser {
-  sub: string;
-  email: string;
-  emailHash: string;
-  tokenVersion: number;
-  role: string;
-  roleId: string;
-  sessionId: string;
+    sub: string;
+    email: string;
+    emailHash: string;
+    tokenVersion: number;
+    role: string;
+    roleId: string;
+    sessionId: string;
 }
 
 export interface AuthRequest extends Request {
-  user?: AuthUser;
+    user?: AuthUser;
 }
 
 export type AsyncHandler = (req: Request, res: Response) => Promise<void>;
 
 export type Controller = Record<string, AsyncHandler>;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function asController(ctrl: any): Controller {
-  return ctrl;
+export function asController<T extends object>(ctrl: T): Controller {
+    // Controllers estáticos carregam props de construtor (prototype/name);
+    // o roteador usa só handlers string → cast contido aqui.
+    return ctrl as unknown as Controller;
 }
