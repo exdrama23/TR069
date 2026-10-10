@@ -4,10 +4,33 @@ const app = express();
 app.use(express.json());
 
 
+const FAKE_ROUTERS = Array.from({ length: 8 }, (_, i) => ({
+  id: String(1000 + i),
+  numero: `CONTRATO-${1000 + i}`,
+  status: i % 4 === 3 ? 'Bloqueado' : 'Ativo',
+  cliente_id: String(2000 + i),
+  login: `cliente${1000 + i}@provedor`,
+  serial_onu: `ONU${String(1000 + i).padStart(8, '0')}`,
+  onu_mac: `AA:BB:CC:${String(i).padStart(2, '0')}:11:22`,
+  data_vigencia: new Date().toISOString(),
+  valor: 150.00,
+}));
+
 app.post('/cliente_contrato', (req: Request, res: Response) => {
-  const { query, qtype } = req.body;
-  
-  
+  const { query, qtype, page, rp } = req.body;
+
+  // Listagem paginada (query vazia): devolve fatias de FAKE_ROUTERS.
+  if (qtype === 'cliente_contrato.id' && !query) {
+    const pageNum = Math.max(1, parseInt(page) || 1);
+    const perPage = Math.max(1, parseInt(rp) || FAKE_ROUTERS.length);
+    const start = (pageNum - 1) * perPage;
+    return res.json({
+      records: FAKE_ROUTERS.slice(start, start + perPage),
+      page: pageNum,
+      total: FAKE_ROUTERS.length,
+    });
+  }
+
   if (qtype === 'cliente_contrato.id') {
     return res.json({
       records: [
