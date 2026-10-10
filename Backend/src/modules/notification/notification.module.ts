@@ -1,7 +1,7 @@
-import NotificationService from './notification.service';
+import NotificationService from "./notification.service";
 
 export { NotificationService };
 
 export function registerNotificationModule(): void {
-  // sem dependencias DI proprias
+    // sem dependencias DI proprias
 }

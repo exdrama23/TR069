@@ -1,16 +1,16 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 export const integrationsSchema = z.object({
-  ixcActive: z.boolean().optional(),
-  genieAcsActive: z.boolean().optional(),
+    ixcActive: z.boolean().optional(),
+    genieAcsActive: z.boolean().optional(),
 });
 
 export const createSettingsSchema = z.object({
-  systemName: z.string().min(1).optional(),
-  supportEmail: z.string().email('Email inválido').optional(),
-  theme: z.enum(['light', 'dark']).optional(),
-  refreshInterval: z.number().int().min(5).optional(),
-  integrations: integrationsSchema.optional(),
+    systemName: z.string().min(1).optional(),
+    supportEmail: z.string().email("Email inválido").optional(),
+    theme: z.enum(["light", "dark"]).optional(),
+    refreshInterval: z.number().int().min(5).optional(),
+    integrations: integrationsSchema.optional(),
 });
 
 export const updateSettingsSchema = createSettingsSchema;
