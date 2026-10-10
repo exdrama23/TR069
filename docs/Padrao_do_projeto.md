@@ -1,38 +1,87 @@
 # PadrÃµes de Projeto e Arquitetura do Sistema TR-069
 
-Este documento descreve detalhadamente as decisÃµes arquiteturais e os PadrÃµes de Projeto (Design Patterns) adotados no **Backend do Sistema de GestÃ£o TR-069**. O sistema foi desenhado para suportar alto volume de trÃ¡fego, escalabilidade (16.000+ CPEs simultÃ¢neos) e integraÃ§Ã£o resiliente com o servidor ACS (GenieACS).
+> Atualizado em 2026-10-08 â€” reflete o cÃ³digo real em `Backend/src/` (Express 5 + TypeScript + tsyringe) e `frontend/src/`.
+
+Este documento descreve as decisÃµes arquiteturais e os padrÃµes de projeto adotados no **Backend do Sistema de GestÃ£o TR-069**. O sistema foi desenhado para suportar alto volume (meta 16.000+ CPEs), escalabilidade via filas e integraÃ§Ã£o resiliente com o ACS (GenieACS NBI) e ERP (IXC).
 
 ---
 
 ## 1. Arquitetura Base: Modular Clean Architecture
 
-A estrutura do projeto baseia-se na **Arquitetura Limpa Modular** (tambÃ©m conhecida como Screaming Architecture). Em vez de dividir o projeto por categorias tÃ©cnicas (uma pasta enorme com todos os controllers, outra com services), o sistema Ã© fatiado por **DomÃ­nios de NegÃ³cio**.
+Screaming Architecture: fatiado por **domÃ­nio de negÃ³cio**, nÃ£o por camada tÃ©cnica.
 
-### Estrutura de Pastas
 ```text
-src/
-â”œâ”€â”€ core/               # Infraestrutura transversal, middlewares, erros e utils
-â”œâ”€â”€ infra/              # ConexÃµes de DB, Redis, Circuit Breakers (Mundo Externo)
-âœœâœ€â”€ integrations/       # Adaptadores de sistemas externos (GenieACS, IXC)
-âœ”â”€â”€ modules/            # DomÃ­nios de NegÃ³cio
-    â”œâ”€â”€ auth/           # AutenticaÃ§Ã£o, MFA, SessÃµes
-    âœœâœ€â”€ cpe/            # Dispositivos, RPCs, LocalizaÃ§Ã£o, Descoberta
-    âœœâœ€â”€ wifi/           # GestÃ£o de RÃ¡dio, SSIDs, Senhas TR-181/TR-098
-    â”œâ”€â”€ monitoring/     # Telemetria, TimescaleDB, Pings
-    â””â”€â”€ webhook/        # Escuta de eventos do IXC e GenieACS
+Backend/src/
+â”œâ”€â”€ app.ts                  # createApp() â€” Express sem side-effect (testÃ¡vel)
+â”œâ”€â”€ server.ts               # bootstrap HTTP + graceful shutdown
+â”œâ”€â”€ index.ts                # entry: conecta DBs â†’ app â†’ workers â†’ listen
+â”œâ”€â”€ workers.ts              # registerWorkers() â€” importa workers BullMQ
+â”œâ”€â”€ seed.ts
+â”œâ”€â”€ config/
+â”‚   â””â”€â”€ env.config.ts       # Zod: validaÃ§Ã£o rÃ­gida, process.exit(1) se invÃ¡lido
+â”œâ”€â”€ core/                   # transversal
+â”‚   â”œâ”€â”€ di/                 # container tsyringe, base.repository, register.ts
+â”‚   â”œâ”€â”€ middleware/         # applyRoute, auth, csrf, validate, errorHandler, routeConfig
+â”‚   â”œâ”€â”€ events/             # EventBus in-memory + domain-events + subscribers
+â”‚   â”œâ”€â”€ logger/             # pino
+â”‚   â”œâ”€â”€ sockets/            # socket.io
+â”‚   â”œâ”€â”€ utils/              # errorClasses, response, query, crypto, cookie
+â”‚   â””â”€â”€ config/openapi/     # zod-to-openapi + registry + /api-docs
+â”œâ”€â”€ infra/                  # mundo externo
+â”‚   â”œâ”€â”€ database/           # mongoose connection + migrations
+â”‚   â”œâ”€â”€ redis/              # ioredis config + service (senha + TLS opcional)
+â”‚   â”œâ”€â”€ cache/              # cpe-cache (Redis)
+â”‚   â”œâ”€â”€ queues/             # registry de filas BullMQ
+â”‚   â”œâ”€â”€ resilience/         # CircuitBreaker + retry exponencial + jitter
+â”‚   â””â”€â”€ metrics/            # prom-client registry + metricsMiddleware
+â”œâ”€â”€ integrations/
+â”‚   â”œâ”€â”€ genieacs/           # genieacs.service + genie-nbi.adapter + genie-task.factory
+â”‚   â””â”€â”€ ixc/                # ixc.service (paginaÃ§Ã£o automÃ¡tica + webhook)
+â”œâ”€â”€ modules/                # 22 domÃ­nios (cada um: controller, service, repository,
+â”‚   â”‚                        # model, routes, module, openapi, dto/schema)
+â”‚   â”œâ”€â”€ auth/               # login, refresh, sessions, register com cÃ³digo, MFA, Argon2
+â”‚   â”œâ”€â”€ cpe/                # query/command split, rpc, diagnostic, discovery, location, mapper
+â”‚   â”œâ”€â”€ wifi/               # strategies TR-181/TR-098 + builder + adapter + queue
+â”‚   â”œâ”€â”€ monitoring/         # TimescaleDB, summary/history/alerts, worker
+â”‚   â”œâ”€â”€ provisioning/       # presets/automations + hook ACS (X-Webhook-Secret)
+â”‚   â”œâ”€â”€ bulk-action/        # lote + scheduler (cron) + worker
+â”‚   â”œâ”€â”€ firmware/           # upload multer + bulk-update + worker
+â”‚   â”œâ”€â”€ backup/             # request/mass/restore/download-url + worker
+â”‚   â”œâ”€â”€ template/           # templates + applyBulk + worker
+â”‚   â”œâ”€â”€ service/            # definitions/instances + script-engine (js/py/go) + worker
+â”‚   â”œâ”€â”€ webhook/            # POST /ixc com secret + rate-limit 30/min
+â”‚   â”œâ”€â”€ audit/              # EventBus subscriber â†’ Mongo
+â”‚   â”œâ”€â”€ user/ credential/ profile/ settings/ file/ map/ message-template/
+â”‚   â”œâ”€â”€ csv-import/         # preview (multer memory 5MB) / confirm / status/:jobId
+â”‚   â””â”€â”€ status/             # GET / â€” status pÃºblico p/ frontend
+â”œâ”€â”€ shared/
+â””â”€â”€ tasks/                  # bulkActionScheduler, monitoringSchedule
 ```
-**Vantagem:** O acoplamento ocorre apenas dentro de um mÃ³dulo. Se o domÃ­nio de wifi precisar ser refatorado, os outros mÃ³dulos permanecem intocados.
+
+**Montagem real (`app.ts`):**
+
+```ts
+/api/cpes        â†’ cpeRoutes + wifiRoutes
+/api/csv-import  â†’ csvImportRoutes
+/api/status      â†’ statusRoutes
+/api/webhooks    â†’ webhookRoutes      // POST /ixc
+/api/audit, /api/monitoring, /api/bulk-actions, /api/templates,
+/api/map, /api/automations (=provisioningRoutes), /api/credentials,
+/api/profiles, /api/files, /api/users, /api/services, /api/settings,
+/api/auth, /api/message-templates, /api/firmwares, /api/backups
+/health, /metrics (Bearer METRICS_TOKEN opcional), /api-docs, /api-docs.json
+```
+
+**Vantagem:** acoplamento sÃ³ dentro do mÃ³dulo. Refatorar `wifi` nÃ£o quebra `cpe` ou `auth`.
 
 ---
 
 ## 2. Design Patterns Implementados
 
-Abaixo listamos os padrÃµes clÃ¡ssicos (GoF) e nativos de Cloud utilizados no sistema, com seus respectivos papÃ©is.
-
 ### 2.1. InjeÃ§Ã£o de DependÃªncias (DI) e InversÃ£o de Controle (IoC)
-**Onde ocorre:** Em todo o sistema, gerenciado pela biblioteca tsyringe.
-**Como funciona:** As classes nao criam suas dependÃªncias usando new diretamente. Elas declaram o que precisam no construtor, e o ContÃªner de InjeÃ§Ã£o injeta as instÃ¢ncias.
-```typescript
+**Onde:** tudo, via `tsyringe` (`core/di/container.ts`, `register.ts`).
+**Como:** construtor declara dependÃªncia, container injeta singleton. `AuthService` Ã© fachada estÃ¡tica que resolve `AuthSessionService`, `AuthRegistrationService`, `AuthPasswordService`, `AuthMfaService`.
+```ts
 @injectable()
 export class WifiConfigService {
   constructor(
@@ -41,39 +90,75 @@ export class WifiConfigService {
   ) {}
 }
 ```
-**BenefÃ­cio:** Promove altÃ­ssima testabilidade (facilita o Mock no Jest) e garante ciclo de vida (Singleton) sem gastar memÃ³ria desnecessÃ¡ria.
+**BenefÃ­cio:** testabilidade (mock no Jest) e ciclo de vida Ãºnico sem `new` espalhado.
 
-### 2.2. Strategy Pattern (PadrÃ£o EstratÃ©gia)
-**Onde ocorre:** modules/wifi/strategies/
-**Como funciona:** Provedores de internet lidam com roteadores modernos (TR-181) e antigos (TRLN
-KˆHØ[XYHš[˜Ú\[ÈÚKQšH˜[ÈÜÜİZHÙ[[˜\ÈH›ØÛÜÈY‹Ù[ÙKˆ[H™^ˆ\ÜÛË[H]XİHÈ›İXYÜˆHÙ[XÚ[Û˜HH\İ˜]0êYÚXHÛÜœ™\ÜÛ™[H[H[\È™X[‚˜\\ØÜš\˜ÛÛœİİ˜]YŞHH\Ëœİ˜]YŞQ˜XİÜK™]Xİ
-]šXÙJNÈ‹ËÈ™]Ü›˜HHÛ\ÜÙHŒNTİ˜]YŞHİHŒNİ˜]YŞBœ™]\›ˆİ˜]YŞKœ\œÙQ]šXÙJ]šXÙJNÂ˜ŠŠ™[™Y°ëXÚ[ÎŠŠˆÙH[X[š0èÈİ\™Ú\ˆ[H›İ›È›İØÛÛÈ
-^ˆ‹LÍHTÔ
-K˜\İHYXÚ[Û˜\ˆ[XH›İ˜HÛ\ÜÙHİ˜]YŞKİ[\š[™ÈÈš[˜ğë\[ÈX™\ËQ™XÚYÈ
-ĞÔ
-HÈÓÓQ‚‚‚ˆÈÈÈ‹ŒËˆ˜XØYH]\›ˆ
-Y°èÛÈ˜XÚYJBŠŠ“Û™HØÛÜœ™NŠŠˆÚYšKœÙ\šXÙKËÜKœÙ\šXÙKË]]œÙ\šXÙKÂŠŠÛÛ[È[˜Ú[Û˜NŠŠˆ[YØ[Y[K\ÜØ\È\˜[HÛÙÛ\ÜÙ\È
-Û\ÜÙ\È]\ÊHÚYØ[\ÈÛÛHXZ\ÈHÌ[š\Ëˆ\˜[HH™Y˜]Ü˜péğèÛË[\È›Ü˜[Hœ˜YÛY[Y\È[HZXÜ›Ë\Ù\špéÛÜÈ\ÜXğëYšXÛÜÈ
-]]\Ù\ÜÚ[Û‹]]\™YÚ\İ˜][Û‹]ÊKˆÛÛYËHÛ\ÜÙHÜšYÚ[˜[›ÚHX[YHÛÛ[È[XH˜XÚYK™\\ÜØ[™ÈHÚ[XYHÚ[[˜Ú[ÜØ[Y[K‚ŠŠ™[™YšXÚ[ÎŠŠˆÈÛÛ›ÛYÜˆH\È›İ\È˜[È™XÚ\Ø\˜[HÙ\ˆ™Y\ØÜš]ÜËˆÈœ›Û[™X[]™HH\İXš[YYH\˜[H[XH™Y˜]Ü˜péğèÛÈXÛX\‹‚‚ˆÈÈÈ‹ˆY\\ˆÈÜ˜\\ˆ]\›ˆ
-Y\YÜŠBŠŠ“Û™HØÛÜœ™NŠŠˆÜQÙ[šYPY\\‹ÚYšQÙ[šYPY\\‹Ù[šYS˜šPY\\‚ŠŠÛÛ[È[˜Ú[Û˜NŠŠˆ[™[ÜHHØ[XYHHÛÛ][šXØpéğèÛÈÜXH
-^[ÜËÒ
-HÛÛHÜÈÚ\İ[X\ÈYØYÜÈİHH\˜ÙZ\›ÜÈ
-Ù[šYPPÔÊKˆ[\È˜Y^™[HH[™İXYÙ[HÈÙ[šYPPÔÈ\˜HH[™İXYÙ[HÈ›ÜÜÛÈÛpë[š[Ë‚ŠŠ™[™YšXÚ[ÎŠŠˆ\ÛÛ[Y[ËˆÙH[X[š0èÈ›ØØ\›[ÜÈÈÙ[šYPPÔÈÜˆİ]˜HÛÛpéğèÛÈHPÔË\[˜\ÈÈY\YÜˆ]YKHL	HH0ìÙÚXØHH™YğìØÚ[ÈÈÚ\İ[XH0êH™X\›İ™Z]YK‚‚‚ˆÈÈÈ‹Kˆ]™[\È	ˆX‹TİXˆ
-ØœÙ\™\ŠBŠŠ“Û™HØÛÜœ™NŠŠˆÛÜ™KÙ]™[ËÙ]™[X\ËË]Y]œİXœØÜšX™\‹ËÛØÚÙ]œİXœØÜšX™\‹ÂŠŠÛÛ[È[˜Ú[Û˜NŠŠˆÈğìÙYÛÈH™YğìØÚ[È˜[ÈÜÜİZHÛÛX[™ÜÈ\˜HØ[˜\ˆÙÜÈH]Y]ÜšXH›È[Û™ÛÑˆ™[H\Ü\˜\ˆÙX”ÛØÚÙ]Ëˆ[HÙH[Z]HH^Xİ]\ˆHpéğèÛÈHÜš]\ˆ]YH[HXÛÛXÙ]N‚˜\\ØÜš\˜]ØZ]]™[\ËœX›\Ú
-Ü™X]QÛXZ[‘]™[
-ÛXZ[‘]™[\\Ë”œÑ^Xİ]YÜRY]Z[ÊJNÂ˜ŠŠ™[™YšXÚ[ÎŠŠˆ\ØXÛÜ[Y[È™\XØ[ˆÈ]Y]œİXœØÜšX™\ˆ\Øİ]HÈÜš]ÈHØ[˜H›È˜[˜ÛÈH›Ü›XH\ğë[˜Ü›Û˜KÙ[H[˜[^˜\ˆÈ[\ÈH™\ÜÜİHHTHš[˜Ú\[‚‚ˆÈÈÈ‹‹ˆÛİYS˜]]™H™\Ú[Y[˜ÙH]\›œÈ
-Ú\˜İZ]œ™XZÙ\ˆ	ˆ™]JBŠŠ“Û™HØÛÜœ™NŠŠˆ[YÜ˜][ÛœËÙÙ[šYXXÜËÙÙ[šYK[˜šK˜Y\\‹ÂŠŠÛÛ[È[˜Ú[Û˜NŠŠˆÚ\İ[X\ÈPÔÈÛÜİ[X[H[™Ø\ÙØ\‹‚‹H
-ŠÚ\˜İZ]œ™XZÙ\ŠŠˆÙHÈÙ[šYPPÔÈ˜[\ˆH™^™\ÈÙYİZY\Ë›ÜÜÛÈÚ\İ[XHXœ™HÈ\Ú[ÜˆÛÜ[™ÈH[™\™ÚXHH™YØ[™È\È™\]Z\ÚpéğíY\È]]˜[Y[H
-˜\İQ˜Z[
-Kˆ\ÜÛÈ]š]H]YHÈ›ÙKšœÈÜšYHš[\È[™š[š]\ÈH™\]Z\ÚpéğíY\È˜]˜Y\Ë\İİ\˜[™ÈHSHH\œX˜[™ÈÈ˜XÚÙ[™[Z\›ËˆH[\ÜÈ[H[\ÜÈ[H\İHÙHÈPÔÈ›ÛİH
-[‹SÜ[ŠK‚‹H
-Š”™]HÛÛHš]\ŠŠˆ\˜H˜[\ÈH™YH°è\Y\ËÈÚ\İ[XH[H›İ˜[Y[H
-™]JKÜ°ê[HÛÛH]˜\ÛÈH[\È[X]0ìÜš[È
-š]\ŠK[\Y[™È[HY™Z]ÈX[˜YHH™\]Z\ÚpéğíY\ÈH[XHğìÈ™^ˆÛÛ˜HÈPÔË‚‚ˆÈÈÈ‹Ëˆ™\ÜÚ]ÜH]\›ˆ
-™\Üğë]Üš[ÊBŠŠ“Û™HØÛÜœ™NŠŠˆÛÜ™KÙKØ˜\ÙKœ™\ÜÚ]ÜKÈH\œ]Z]›ÜÈ
-‹œ™\ÜÚ]ÜKÂŠŠÛÛ[È[˜Ú[Û˜NŠŠˆÈÚ\İ[XH\™H[XHÛ\ÜÙHXœİ˜]HH˜[˜ÛÈHYÜËˆ™[š[HÙ\špéÛÈÛÛšXÙHÈ›Ü›X]È\È]Y\šY\ÈÈ[Û™ÛÛÜÙKÓ[Û™ÛÑ‹ˆ[\È\[˜\ÈY[H[È™\Üğë]Üš[Îˆ™\ÜÚ]ÜK™š[™QÙ[šYPXÜÒY
-Y
-K‚ŠŠ™[™YšXÚ[ÎŠŠˆÙ[˜[^˜H\È˜]]]˜\ÈH\œ›ÈÈ˜[˜ÛÈH˜XÚ[]H[XH]\˜H›ØØHHÔ“HİH˜[˜ÛÈHYÜÈ
-^ˆØZ\ˆÈ[Û™ÛÑˆ\˜HÜİÜ™\ÊK‚‚ˆÈÈÈ‹ˆZ[\ˆ]\›ˆ
-ÛÛœİ]ÜŠBŠŠ“Û™HØÛÜœ™NŠŠˆ[Ù[\ËİÚYšKØZ[\œËİÚYšK\\˜[Y]\‹˜Z[\‹ÂŠŠÛÛ[È[˜Ú[Û˜NŠŠˆÛÛ™šYİ\˜\ˆ[HÚKQšH‹LNH[X[™H[H\œ˜^HÛÛ\^ÈÛÛHpî›\ÜÈ]Ë\ÜÈH˜[Ü™\Ëˆ[H™^ˆHÙ\˜\ˆ\ÜÙH[Ûœİ›È[›ÈÈ›^ËÈÛÛœİ]ÜˆÛÛ\0íYH\ÜÙHØš™]È\ÜÛÈH\ÜÛÈH›Ü›XH\İš][Y[H\İ0è]™[HÙ[HÚ[XY\È^\›˜\Ë‚‚‚ˆÈÈÈ‹Kˆİ]›Ş]\›‚ŠŠ“Û™HØÛÜœ™NŠŠˆ[Ù[\ËÛİ]›ŞÂŠŠÛÛ[È[˜Ú[Û˜NŠŠˆ™\Ú[pê›˜ÚXH[HZXÜ›ÜÜÙ\špéÛÜËˆÜÈÙXšÛÚÜÈ™XÙXšYÜÈ˜[ÈğèÛÈ\Ü\˜YÜÈÙYØ[Y[Kˆ[\ÈğèÛÈØ[›ÜÈ[H[XHØZ^HHØpëYH]0íZXØHÈ˜[˜ÛËˆ[HÛÜšÙ\ˆ0êˆ\ÜØHØZ^HH[™YØKˆÙHİ]™\ˆ]YYHH[™\™ÚXKH˜[œØpéğèÛÈ˜[È0êH\™YHHÈÚ\İ[XH™Z[šXÚXHH[™YØHHÛ™H\›İK‚‚‹KKB‚ˆÈÈËˆÛÛ˜Û\ğèÛÂ‚‘\ÜØH\œ]Z]]\˜H›ÚH\Ù[šYHš[Üš^˜[™ÈHÛÛ™šXXš[YYKˆ[HÚ\İ[XH[H[XÛÛ][šXØpéğíY\È
-TÔÊH˜[ÈÙHØZ\ˆÜœ]YH[H\ÜÜÚ]]›È™\ÜÛ™]H\œ˜YÈİHÜœ]YH[XHÙ[šH›ÚH\Ü]YXÚYKˆÜÈY°íY\È[HÛÛš[ÈØ\˜[[H[HğìÙYÛÈ™]š\ğë]™[\İ0è]™[H^™[X[Y[HÛ\˜[HH˜[\Ë
+### 2.2. Strategy Pattern
+**Onde:** `modules/wifi/strategies/` â€” `wifi.strategy.ts` + `wifi-strategy.factory.ts`.
+**Como:** `factory.detect(device)` escolhe `TR181Strategy` ou `TR098Strategy`. `parseDevice()` e construÃ§Ã£o de paths divergem por padrÃ£o. `isTr181Device()` decide.
+**BenefÃ­cio:** operador chama `configureRadio()` sem saber se o CPE Ã© legado ou novo.
+
+### 2.3. Builder Pattern
+**Onde:** `modules/wifi/builders/wifi-parameter.builder.ts` â€” `buildWifiParameters({radioSettings?, accessPointSettings?, isTr181})`.
+**Como:** monta lista de `{name, value, type}` GenieACS a partir de DTOs validados por Zod, filtrando `KeyPassphrase/Security` no `changePassword()`.
+**BenefÃ­cio:** regra TR-181/TR-098 centralizada, testÃ¡vel sem rede.
+
+### 2.4. Adapter Pattern
+**Onde:** `WifiGenieAdapter`, `CpeGenieAdapter`, `genie-nbi.adapter.ts`, `ixc.service.ts`.
+**Como:** traduzem `fetchRawDevice/setParameters/fetchTask` para REST NBI do GenieACS. Todo axios passa por CircuitBreaker + retry.
+**BenefÃ­cio:** trocar mock (`tests/test-stubs/genieacs-mock.ts`) por produÃ§Ã£o sem tocar em service.
+
+### 2.5. Factory Pattern
+**Onde:** `genie-task.factory.ts`, `WifiStrategyFactory`, `tests/factories/genieacs.factory.ts`.
+**Como:** cria tasks GenieACS (`reboot`, `setParameterValues`, `refreshObject`) e estratÃ©gias Wi-Fi a partir do raw device.
+**BenefÃ­cio:** criaÃ§Ã£o consistente de payloads CWMP.
+
+### 2.6. Repository Pattern
+**Onde:** `*.repository.ts` + `core/di/base.repository.ts` (Mongoose).
+**Como:** controllers/services nunca chamam `Model` direto fora do repository. Ex.: `audit.repository`, `cpe.repository`, `service-definition.repository`.
+**BenefÃ­cio:** troca de persistÃªncia e mock isolado.
+
+### 2.7. Facade + CQRS leve (leitura/escrita separadas)
+**Onde:** `modules/cpe/services/` â€” `cpe-query.service.ts` (leituras, cache Redis) vs `cpe-command.service.ts` (escritas, filas) + `rpc.service.ts`. `modules/auth/auth.service.ts` como fachada estÃ¡tica.
+**Como:** refactor dedicou `DeviceService` antigo em query/command. `diagnostic.service`, `discovery.service`, `location.service`, `cpe-device.service` com responsabilidade Ãºnica.
+**BenefÃ­cio:** evita `CpeController` god-class (problema antigo de 1248 linhas, hoje decomposto).
+
+### 2.8. EventBus / Observer (auditoria desacoplada)
+**Onde:** `core/events/event-bus.ts` + `subscribers/audit.subscriber.ts`, `socket.subscriber.ts`.
+**Como:** `eventBus.publish(createDomainEvent(type, aggregateId, payload))`. Handlers executam sequencialmente, erro isolado com `logger.error` sem interromper os demais. Pronto para migrar para Outbox/BullMQ (evento Ã© serializÃ¡vel).
+**BenefÃ­cio:** aÃ§Ã£o de negÃ³cio nÃ£o espera auditoria nem socket.
+
+### 2.9. Circuit Breaker + Retry (resiliÃªncia)
+**Onde:** `infra/resilience/circuit-breaker.ts` (CLOSED/OPEN/HALF_OPEN, `GenieCircuitBreaker` 5 falhas/30s/3 half-open) + `retry.ts` (exponencial + jitter).
+**Como:** `genie-nbi.adapter.ts` encapsula **todo** axios. Falha consecutiva abre o circuito, rejeita rÃ¡pido (`CircuitBreakerOpenError`) e protege GenieACS de thundering herd.
+**BenefÃ­cio:** 16k CPEs nÃ£o derrubam o ACS em pico de bulk-action.
+
+### 2.10. Queue / Worker (BullMQ + Redis)
+**Onde:** `workers.ts` registra 8 workers: `wifi, firmware, template, bulk-action, backup, scheduler, service, monitoring`. Filas em `*/queues/*.queue.ts`.
+**Como:** rota responde `202 accepted {jobId}` e worker processa com retry. `GET /:id/wifi/job/:jobId` consulta `job.getState()`.
+**BenefÃ­cio:** CWMP lento nÃ£o bloqueia HTTP; agendamento (`scheduledFor`, cron em `tasks/`) Ã© durÃ¡vel no Redis AOF.
+
+### 2.11. Middleware Pipeline declarativo (`applyRoute`)
+**Onde:** `core/middleware/applyRoute.ts` + `routeConfig.ts` (decorators `@Validate`, `@Auth`, `@RateLimit`).
+**Como:** por padrÃ£o toda rota `applyRoute` exige `authMiddleware + csrfMiddleware`; adiciona `enforceRoles`, `validate(schema)`, `rateLimit` conforme config. Rotas multipart (`csv-import/preview`, `firmware/upload`) usam `authMiddleware` manual + multer.
+**BenefÃ­cio:** seguranÃ§a nÃ£o depende de lembrar de colocar middleware â€” Ã© default.
+
+---
+
+## 3. SeguranÃ§a e Observabilidade (transversais)
+
+- **Auth:** Argon2 (hash), JWT HS256 curto + refresh rotativo em cookie assinado (`COOKIES_KEY`), `tokenVersion` Redisâ†’Mongo para logout global, MFA TOTP (`auth-mfa.service`), `pre-create-usuario`, `request-reset-password`, sessÃµes multi-device listÃ¡veis/revogÃ¡veis.
+- **HTTP:** `helmet`, CORS whitelist por `CORS_ORIGIN`, `express.json({limit:"1mb"})`, rate-limit global 300/15min + especÃ­ficos (login 5/15min, reboot 10/min, diag 20/5min, firmware upload 3/5min, webhook 30/min), CSRF `X-XSRF-TOKEN`.
+- **Logs/mÃ©tricas:** `pino`, `metricsMiddleware` + `prom-client` em `GET /metrics` (opcional `Bearer METRICS_TOKEN`), `GET /health`, Swagger em `/api-docs` via `zod-to-openapi`, Socket.io para NOC real-time.
+- **ValidaÃ§Ã£o:** Zod em `env.config.ts` (fail-fast), DTOs por mÃ³dulo (`dto/` + `schemas/`), `validate.ts` retorna 400 com `issues`.
+
+## 4. PersistÃªncia
+
+| Uso | Tecnologia |
+|---|---|
+| UsuÃ¡rios, sessÃµes, audit, templates, firmwares-meta, backups-meta, services, credentials, profiles | MongoDB 7 + Mongoose |
+| LatÃªncia, packet loss, sinal Ã³ptico, trÃ¡fego, history | TimescaleDB (PostgreSQL 15) via `pg` |
+| Cache CPE, `tokenVersion`, BullMQ, rate-limit | Redis 7 (senha + TLS opcional `REDIS_TLS`) |
+
+---
+
+*Se adicionar um mÃ³dulo novo, siga o contrato: `*.module.ts` (registro DI) + `*.routes.ts` (sÃ³ `applyRoute`) + `*.controller.ts` (fino) + `services/` + `*.repository.ts` + `dto/*.schema.ts` (Zod) + `*.openapi.ts`.*

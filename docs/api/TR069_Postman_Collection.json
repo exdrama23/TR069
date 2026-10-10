@@ -1,332 +1,2237 @@
 {
   "info": {
-    "_postman_id": "tr069-collection",
-    "name": "TR069 API - Todas as Rotas",
-    "description": "Collection com todas as rotas da API TR069",
+    "_postman_id": "tr069-collection-v2",
+    "name": "TR069 API - Completa",
+    "description": "Atualizada em 2026-10-08 a partir de Backend/src/app.ts + modules/*.routes.ts. Auth: Bearer accessToken + X-XSRF-TOKEN em mutacoes. Publicos: /health, /metrics, /api/auth/*, /api/webhooks/ixc (X-IXC-Webhook-Secret), /api/automations/hook (X-Webhook-Secret). Swagger: GET baseUrl/api-docs.json",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Health & Status",
+      "name": "00-Health-Status-Docs",
       "item": [
         {
-          "name": "Health Check",
+          "name": "Health",
           "request": {
-            "method": "GET",
             "header": [],
+            "method": "GET",
             "url": {
-              "raw": "http://localhost:3001/health",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["health"]
+              "raw": "{{baseUrl}}/health",
+              "path": [
+                "health"
+              ]
             },
-            "description": "Verificar se o servidor está rodando"
-          },
-          "response": []
+            "description": "Sem auth"
+          }
+        },
+        {
+          "name": "Metrics",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{metricsToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/metrics",
+              "path": [
+                "metrics"
+              ]
+            },
+            "description": "Bearer so se METRICS_TOKEN definido"
+          }
+        },
+        {
+          "name": "OpenAPI JSON",
+          "request": {
+            "header": [],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api-docs.json",
+              "path": [
+                "api-docs.json"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Status",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/status",
+              "path": [
+                "api",
+                "status"
+              ]
+            }
+          }
         }
       ]
     },
     {
-      "name": "CPE (Roteadores/Modems)",
+      "name": "01-Auth",
       "item": [
         {
-          "name": "GET - Listar Todos os CPEs",
+          "name": "POST login",
           "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:3001/api/cpes",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "cpes"]
-            },
-            "description": "Retorna lista de todos os CPEs conectados ao GenieACS"
-          },
-          "response": []
-        },
-        {
-          "name": "GET - Obter CPE por ID",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:3001/api/cpes/device-001",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "cpes", "device-001"]
-            },
-            "description": "Retorna detalhes de um CPE específico. Mude 'device-001' pelo ID real"
-          },
-          "response": []
-        },
-        {
-          "name": "POST - Reboot CPE",
-          "request": {
-            "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
+                "value": "application/json"
               }
             ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"deviceId\": \"device-001\",\n  \"serialNumber\": \"ABC123DEF456\"\n}"
-            },
+              "raw": "{\"email\":\"alec@acesso.net\",\"password\":\"Mudar123\"}"
+            }
+          }
+        },
+        {
+          "name": "POST refresh",
+          "request": {
+            "header": [],
+            "method": "POST",
             "url": {
-              "raw": "http://localhost:3001/api/cpes/reboot",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "cpes", "reboot"]
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST logout",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST logout-global",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout/global",
+              "path": [
+                "api",
+                "auth",
+                "logout",
+                "global"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET me",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET sessions",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sessions",
+              "path": [
+                "api",
+                "auth",
+                "sessions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE session",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sessions/{{sessionId}}",
+              "path": [
+                "api",
+                "auth",
+                "sessions",
+                "{{sessionId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST register",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
             },
-            "description": "Envia comando de reboot para um CPE via TR069"
-          },
-          "response": []
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Joao Silva\",\"email\":\"joao@provedor.com\",\"password\":\"Senha123456\"}"
+            }
+          }
+        },
+        {
+          "name": "POST register-confirm",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register/confirm",
+              "path": [
+                "api",
+                "auth",
+                "register",
+                "confirm"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"joao@provedor.com\",\"codigo\":\"123456\"}"
+            }
+          }
+        },
+        {
+          "name": "POST password-forget",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/password/forget",
+              "path": [
+                "api",
+                "auth",
+                "password",
+                "forget"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"joao@provedor.com\"}"
+            }
+          }
+        },
+        {
+          "name": "POST password-reset",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/password/reset",
+              "path": [
+                "api",
+                "auth",
+                "password",
+                "reset"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"joao@provedor.com\",\"token\":\"TOKEN_EMAIL\",\"novaSenha\":\"NovaSenha123\"}"
+            }
+          }
+        },
+        {
+          "name": "PUT mfa",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/mfa",
+              "path": [
+                "api",
+                "auth",
+                "mfa"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ativo\":true}"
+            }
+          }
+        },
+        {
+          "name": "POST mfa-verify",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/mfa/verify",
+              "path": [
+                "api",
+                "auth",
+                "mfa",
+                "verify"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"codigo\":\"123456\",\"lembreMe\":false}"
+            }
+          }
         }
       ]
     },
     {
-      "name": "Monitoramento & Métricas",
+      "name": "02-CPE",
       "item": [
         {
-          "name": "GET - Dashboard Summary",
+          "name": "GET listar",
           "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "method": "GET",
-            "header": [],
             "url": {
-              "raw": "http://localhost:3001/api/monitoring/summary",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "monitoring", "summary"]
-            },
-            "description": "Retorna resumo: total online/offline/warning"
-          },
-          "response": []
+              "raw": "{{baseUrl}}/api/cpes?page=1&limit=20",
+              "path": [
+                "api",
+                "cpes"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
         },
         {
-          "name": "GET - Histórico de Métricas",
+          "name": "POST criar",
           "request": {
-            "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
             "url": {
-              "raw": "http://localhost:3001/api/monitoring/history/ABC123DEF456?interval=1%20hour",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "monitoring", "history", "ABC123DEF456"],
+              "raw": "{{baseUrl}}/api/cpes",
+              "path": [
+                "api",
+                "cpes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"serialNumber\":\"ABC123DEF456\",\"modelName\":\"F670L\",\"ipAddress\":\"192.168.1.100\",\"pppoeUser\":\"cliente@teste\"}"
+            }
+          }
+        },
+        {
+          "name": "GET por id",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT atualizar",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"pppoeUser\":\"novo@cliente.com\"}"
+            }
+          }
+        },
+        {
+          "name": "DELETE remover",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST reboot",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/reboot",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "reboot"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST sync",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/sync",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "sync"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST schedule",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/schedule",
+              "path": [
+                "api",
+                "cpes",
+                "schedule"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"deviceId\":\"{{deviceId}}\",\"action\":\"reboot\",\"scheduledFor\":\"2026-10-09T06:00:00Z\"}"
+            }
+          }
+        },
+        {
+          "name": "GET health",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/health",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET logs",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/logs",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "logs"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET connected-devices",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/connected-devices",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "connected-devices"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET ports",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/ports",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "ports"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET discovery",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/discovery",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "discovery"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET location",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/location",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "location"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST ping",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/diagnostics/ping",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "diagnostics",
+                "ping"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"target\":\"8.8.8.8\",\"count\":4}"
+            }
+          }
+        },
+        {
+          "name": "POST traceroute",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/diagnostics/traceroute",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "diagnostics",
+                "traceroute"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"target\":\"8.8.8.8\"}"
+            }
+          }
+        },
+        {
+          "name": "POST custom-rpc",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/custom-rpc",
+              "path": [
+                "api",
+                "cpes",
+                "custom-rpc"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"deviceId\":\"{{deviceId}}\",\"command\":\"Device.Reboot()\"}"
+            }
+          }
+        },
+        {
+          "name": "GET rpc-parameters",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/rpc-parameters",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "rpc-parameters"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03-WiFi",
+      "item": [
+        {
+          "name": "GET wifi",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/wifi",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "wifi"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST wifi-2.4ghz",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/wifi/2.4ghz",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "wifi",
+                "2.4ghz"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"radioSettings\":{\"channel\":6,\"enabled\":true},\"accessPointSettings\":{\"ssid\":\"MinhaRede_2G\",\"password\":\"senhaNova123\",\"visibility\":true}}"
+            }
+          }
+        },
+        {
+          "name": "POST wifi-5ghz",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/wifi/5ghz",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "wifi",
+                "5ghz"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"radioSettings\":{\"channel\":36,\"enabled\":true},\"accessPointSettings\":{\"ssid\":\"MinhaRede_5G\",\"password\":\"senhaNova123\",\"visibility\":true}}"
+            }
+          }
+        },
+        {
+          "name": "GET wifi-job",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/cpes/{{deviceId}}/wifi/job/{{jobId}}",
+              "path": [
+                "api",
+                "cpes",
+                "{{deviceId}}",
+                "wifi",
+                "job",
+                "{{jobId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04-Monitoring-Audit-Map",
+      "item": [
+        {
+          "name": "GET summary",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/monitoring/summary",
+              "path": [
+                "api",
+                "monitoring",
+                "summary"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET history",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/monitoring/history/{{serialNumber}}?interval=1 hour",
+              "path": [
+                "api",
+                "monitoring",
+                "history",
+                "{{serialNumber}}"
+              ],
               "query": [
                 {
                   "key": "interval",
-                  "value": "1 hour",
-                  "description": "Intervalo de agregação (1 hour, 1 day, etc)"
+                  "value": "1 hour"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET alerts",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/monitoring/alerts/active",
+              "path": [
+                "api",
+                "monitoring",
+                "alerts",
+                "active"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET integrations",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/monitoring/integrations",
+              "path": [
+                "api",
+                "monitoring",
+                "integrations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET audit",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/audit",
+              "path": [
+                "api",
+                "audit"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET audit-device",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/audit/device/{{deviceId}}",
+              "path": [
+                "api",
+                "audit",
+                "device",
+                "{{deviceId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET map-cpes",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/map/cpes",
+              "path": [
+                "api",
+                "map",
+                "cpes"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05-Bulk-CSV-Automations",
+      "item": [
+        {
+          "name": "POST bulk",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/bulk-actions",
+              "path": [
+                "api",
+                "bulk-actions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Reboot noturno\",\"action\":\"reboot\",\"deviceIds\":[\"device-001\",\"device-002\"],\"scheduledFor\":\"2026-10-09T06:00:00Z\"}"
+            }
+          }
+        },
+        {
+          "name": "GET bulks",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/bulk-actions",
+              "path": [
+                "api",
+                "bulk-actions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE bulk",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/bulk-actions/{{bulkId}}",
+              "path": [
+                "api",
+                "bulk-actions",
+                "{{bulkId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST csv-preview",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/csv-import/preview",
+              "path": [
+                "api",
+                "csv-import",
+                "preview"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "/C:/temp/import.csv"
                 }
               ]
             },
-            "description": "Retorna histórico de latência, packet loss e sinal óptico das últimas 24h. Mude 'ABC123DEF456' pelo serial number real"
-          },
-          "response": []
+            "description": "multipart 5MB, auth+CSRF"
+          }
         },
         {
-          "name": "GET - Alertas Ativos",
+          "name": "POST csv-confirm",
           "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:3001/api/monitoring/alerts/active",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "monitoring", "alerts", "active"]
-            },
-            "description": "Retorna alertas não resolvidos (CPE offline, erro crítico, etc)"
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Auditoria",
-      "item": [
-        {
-          "name": "GET - Listar Últimos Logs",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:3001/api/audit",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "audit"]
-            },
-            "description": "Retorna últimos 50 logs de auditoria (reboot, configuração, etc)"
-          },
-          "response": []
-        },
-        {
-          "name": "GET - Logs de um Device",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:3001/api/audit/device/device-001",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "audit", "device", "device-001"]
-            },
-            "description": "Retorna logs específicos de um CPE. Mude 'device-001' pelo ID real"
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Templates de Mensagem",
-      "item": [
-        {
-          "name": "POST - Criar Template",
-          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/csv-import/confirm",
+              "path": [
+                "api",
+                "csv-import",
+                "confirm"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"jobId\":\"JOB_ID_DO_PREVIEW\"}"
+            }
+          }
+        },
+        {
+          "name": "GET csv-status",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/csv-import/status/{{jobId}}",
+              "path": [
+                "api",
+                "csv-import",
+                "status",
+                "{{jobId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET automations",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/automations",
+              "path": [
+                "api",
+                "automations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST automation",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/automations",
+              "path": [
+                "api",
+                "automations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Auto Reboot Offline\",\"trigger\":\"device_offline\",\"action\":\"reboot\",\"enabled\":true}"
+            }
+          }
+        },
+        {
+          "name": "PATCH automation-toggle",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/automations/{{automationId}}/toggle",
+              "path": [
+                "api",
+                "automations",
+                "{{automationId}}",
+                "toggle"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST automations-hook",
+          "request": {
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
+                "value": "application/json"
+              },
+              {
+                "key": "X-Webhook-Secret",
+                "value": "{{ixcSecret}}"
               }
             ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/automations/hook",
+              "path": [
+                "api",
+                "automations",
+                "hook"
+              ]
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"CPE Offline Alert\",\n  \"subject\": \"Alerta: CPE desconectado\",\n  \"body\": \"O CPE {{serialNumber}} desconectou da rede às {{timestamp}}\",\n  \"type\": \"SMS\"\n}"
+              "raw": "{\"event\":\"device_offline\",\"deviceId\":\"device-001\"}"
             },
-            "url": {
-              "raw": "http://localhost:3001/api/templates",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "templates"]
-            },
-            "description": "Cria novo template de notificação (SMS, EMAIL, WEBHOOK). Use {{serialNumber}} e {{timestamp}} como placeholders"
-          },
-          "response": []
-        },
-        {
-          "name": "GET - Listar Templates",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:3001/api/templates",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "templates"]
-            },
-            "description": "Retorna todos os templates criados"
-          },
-          "response": []
-        },
-        {
-          "name": "DELETE - Deletar Template",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:3001/api/templates/507f1f77bcf86cd799439013",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "templates", "507f1f77bcf86cd799439013"]
-            },
-            "description": "Deleta um template. Mude o ID pelo template_id real obtido em GET /api/templates"
-          },
-          "response": []
+            "description": "Sem JWT, com secret"
+          }
         }
       ]
     },
     {
-      "name": "Ações em Lote (Bulk)",
+      "name": "06-Services-Scripts",
       "item": [
         {
-          "name": "POST - Criar Ação em Lote",
+          "name": "GET definitions",
           "request": {
-            "method": "POST",
             "header": [
               {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
               }
             ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Reboot morning maintenance\",\n  \"action\": \"reboot\",\n  \"deviceIds\": [\"device-001\", \"device-002\", \"device-003\"],\n  \"scheduledFor\": \"2026-04-30T06:00:00Z\",\n  \"status\": \"pending\"\n}"
-            },
+            "method": "GET",
             "url": {
-              "raw": "http://localhost:3001/api/bulk-actions",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "bulk-actions"]
-            },
-            "description": "Cria uma ação que será aplicada em múltiplos CPEs (reboot, restart, etc). Mude deviceIds pelos IDs reais"
-          },
-          "response": []
+              "raw": "{{baseUrl}}/api/services/definitions",
+              "path": [
+                "api",
+                "services",
+                "definitions"
+              ]
+            }
+          }
         },
         {
-          "name": "GET - Listar Ações em Lote",
+          "name": "POST definition",
           "request": {
-            "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
             "url": {
-              "raw": "http://localhost:3001/api/bulk-actions",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "bulk-actions"]
+              "raw": "{{baseUrl}}/api/services/definitions",
+              "path": [
+                "api",
+                "services",
+                "definitions"
+              ]
             },
-            "description": "Retorna todas as ações em lote criadas (pending, completed, failed)"
-          },
-          "response": []
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Internet 300MB\",\"type\":\"internet\",\"parameters\":{\"speed\":300}}"
+            }
+          }
+        },
+        {
+          "name": "GET instances",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/instances",
+              "path": [
+                "api",
+                "services",
+                "instances"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST instance",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/instances",
+              "path": [
+                "api",
+                "services",
+                "instances"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"definitionId\":\"DEF_ID\",\"deviceId\":\"device-001\",\"status\":\"active\"}"
+            }
+          }
+        },
+        {
+          "name": "POST instance-retry",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/instances/{{instanceId}}/retry",
+              "path": [
+                "api",
+                "services",
+                "instances",
+                "{{instanceId}}",
+                "retry"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST validate-script",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/validate-script",
+              "path": [
+                "api",
+                "services",
+                "validate-script"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"language\":\"javascript\",\"script\":\"Device.Reboot()\"}"
+            },
+            "description": "30/min"
+          }
+        },
+        {
+          "name": "POST test-script",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/test-script",
+              "path": [
+                "api",
+                "services",
+                "test-script"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"language\":\"javascript\",\"script\":\"Device.Reboot()\",\"deviceId\":\"device-001\"}"
+            },
+            "description": "10/min"
+          }
         }
       ]
     },
     {
-      "name": "Webhooks",
+      "name": "07-Firmware-Backup-Templates-Files",
       "item": [
         {
-          "name": "POST - Receber Webhook IXC",
+          "name": "GET firmwares",
           "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/firmwares",
+              "path": [
+                "api",
+                "firmwares"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST firmware-upload",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/firmwares/upload",
+              "path": [
+                "api",
+                "firmwares",
+                "upload"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "/C:/temp/firmware.bin"
+                }
+              ]
+            },
+            "description": "multipart, 3/5min"
+          }
+        },
+        {
+          "name": "POST firmware-bulk-update",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/firmwares/bulk-update",
+              "path": [
+                "api",
+                "firmwares",
+                "bulk-update"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firmwareId\":\"FW_ID\",\"deviceIds\":[\"device-001\"],\"scheduleFor\":\"2026-10-10T02:00:00Z\"}"
+            }
+          }
+        },
+        {
+          "name": "GET backups-device",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/backups/device/{{deviceId}}",
+              "path": [
+                "api",
+                "backups",
+                "device",
+                "{{deviceId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST backup-request",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/backups/request",
+              "path": [
+                "api",
+                "backups",
+                "request"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"deviceId\":\"{{deviceId}}\"}"
+            },
+            "description": "5/min"
+          }
+        },
+        {
+          "name": "POST backup-mass",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/backups/mass-backup",
+              "path": [
+                "api",
+                "backups",
+                "mass-backup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"deviceIds\":[\"device-001\",\"device-002\"]}"
+            }
+          }
+        },
+        {
+          "name": "POST backup-restore",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/backups/restore/{{backupId}}",
+              "path": [
+                "api",
+                "backups",
+                "restore",
+                "{{backupId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET backup-download-url",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/backups/download-url/{{backupId}}",
+              "path": [
+                "api",
+                "backups",
+                "download-url",
+                "{{backupId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET templates",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/templates",
+              "path": [
+                "api",
+                "templates"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST template",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/templates",
+              "path": [
+                "api",
+                "templates"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Template VoIP\",\"config\":{\"param\":\"value\"}}"
+            }
+          }
+        },
+        {
+          "name": "POST template-apply",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/apply",
+              "path": [
+                "api",
+                "templates",
+                "apply"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"templateId\":\"TPL_ID\",\"deviceIds\":[\"device-001\"]}"
+            }
+          }
+        },
+        {
+          "name": "GET message-templates",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/message-templates",
+              "path": [
+                "api",
+                "message-templates"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST message-template",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/message-templates",
+              "path": [
+                "api",
+                "message-templates"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Alerta Offline\",\"type\":\"SMS\",\"protocol\":\"CWMP\",\"payload\":\"CPE {{serialNumber}} offline\",\"language\":\"javascript\"}"
+            }
+          }
+        },
+        {
+          "name": "GET files",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/files",
+              "path": [
+                "api",
+                "files"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08-Admin-Webhooks",
+      "item": [
+        {
+          "name": "GET users",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "path": [
+                "api",
+                "users"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST user",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Joao Silva\",\"email\":\"joao@provedor.com\",\"password\":\"Senha123456\"}"
+            }
+          }
+        },
+        {
+          "name": "GET users-levels",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/levels",
+              "path": [
+                "api",
+                "users",
+                "levels"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET settings",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/settings",
+              "path": [
+                "api",
+                "settings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST settings",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/settings",
+              "path": [
+                "api",
+                "settings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"key\":\"genieacs_url\",\"value\":\"http://localhost:7557\"}"
+            }
+          }
+        },
+        {
+          "name": "GET credentials",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/credentials",
+              "path": [
+                "api",
+                "credentials"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST credential",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/credentials",
+              "path": [
+                "api",
+                "credentials"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"ZTE F670L\",\"username\":\"admin\",\"password\":\"admin123\",\"model\":\"F670L\"}"
+            }
+          }
+        },
+        {
+          "name": "GET profiles",
+          "request": {
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles",
+              "path": [
+                "api",
+                "profiles"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST webhook-ixc",
+          "request": {
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
+                "value": "application/json"
+              },
+              {
+                "key": "X-IXC-Webhook-Secret",
+                "value": "{{ixcSecret}}"
               }
             ],
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/ixc",
+              "path": [
+                "api",
+                "webhooks",
+                "ixc"
+              ]
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"event\": \"customer.status_changed\",\n  \"customerId\": \"12345\",\n  \"newStatus\": \"active\",\n  \"oldStatus\": \"suspended\",\n  \"timestamp\": \"2026-04-29T10:30:00Z\",\n  \"details\": \"Customer payment received\"\n}"
+              "raw": "{\"event\":\"customer.status_changed\",\"customerId\":\"12345\",\"newStatus\":\"active\",\"timestamp\":\"2026-10-08T10:30:00Z\"}"
             },
-            "url": {
-              "raw": "http://localhost:3001/api/webhooks/ixc",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "3001",
-              "path": ["api", "webhooks", "ixc"]
-            },
-            "description": "Endpoint para receber notificações do IXC. O IXC envia eventos quando cliente muda status, etc"
-          },
-          "response": []
+            "description": "Sem JWT, 30/min, com secret"
+          }
         }
       ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001"
+    },
+    {
+      "key": "accessToken",
+      "value": "COLE_O_JWT_AQUI"
+    },
+    {
+      "key": "xsrfToken",
+      "value": "COLE_O_XSRF_AQUI"
+    },
+    {
+      "key": "ixcSecret",
+      "value": "COLE_IXC_WEBHOOK_SECRET"
+    },
+    {
+      "key": "metricsToken",
+      "value": ""
+    },
+    {
+      "key": "deviceId",
+      "value": "device-001"
+    },
+    {
+      "key": "serialNumber",
+      "value": "ABC123DEF456"
+    },
+    {
+      "key": "jobId",
+      "value": "JOB_ID"
+    },
+    {
+      "key": "bulkId",
+      "value": "BULK_ID"
+    },
+    {
+      "key": "automationId",
+      "value": "AUTO_ID"
+    },
+    {
+      "key": "instanceId",
+      "value": "INST_ID"
+    },
+    {
+      "key": "backupId",
+      "value": "BACKUP_ID"
+    },
+    {
+      "key": "sessionId",
+      "value": "SESSION_ID"
     }
   ]
 }

@@ -1,0 +1,58 @@
+@page {
+  size: A4;
+  margin: 22mm 18mm 20mm 18mm;
+}
+body {
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  font-size: 11pt;
+  line-height: 1.55;
+  color: #1f2937;
+}
+h1 {
+  font-size: 22pt;
+  color: #111827;
+  border-bottom: 3px solid #c76236;
+  padding-bottom: 8px;
+  margin-top: 0;
+}
+h2 {
+  font-size: 15pt;
+  color: #c76236;
+  margin-top: 26px;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 4px;
+}
+h3 { font-size: 12pt; color: #111827; }
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 12px 0 18px 0;
+  font-size: 9.5pt;
+}
+th, td {
+  border: 1px solid #d1d5db;
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: #f3f4f6; }
+tr:nth-child(even) td { background: #fafafa; }
+code {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 9pt;
+  background: #f3f4f6;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+pre {
+  background: #111827;
+  color: #e5e7eb;
+  padding: 12px 14px;
+  border-radius: 6px;
+  font-size: 8.5pt;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+pre code { background: none; padding: 0; }
+strong { color: #111827; }
+hr { border: none; border-top: 1px solid #e5e7eb; margin: 18px 0; }
