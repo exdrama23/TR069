@@ -1,158 +1,134 @@
-import axios, { AxiosError } from 'axios';
-import { injectable } from 'tsyringe';
-import { env } from '../../../config/env.config';
-import logger from '../../../core/logger/logger';
+import axios, { AxiosError } from "axios";
+import { injectable } from "tsyringe";
+import { env } from "../../../config/env.config";
+import logger from "../../../core/logger/logger";
 
 export interface ParameterValue {
-  name: string;
-  value: unknown;
+    name: string;
+    value: unknown;
 }
 
 export interface GenieAcsTaskResponse {
-  _id: string;
-  timestamp: Date;
-  name: string;
-  status?: string;
-  result?: Record<string, unknown>;
-  parameterValues?: [string, unknown, string][];
-  error?: string;
+    _id: string;
+    timestamp: Date;
+    name: string;
+    status?: string;
+    result?: Record<string, unknown>;
+    parameterValues?: [string, unknown, string][];
+    error?: string;
 }
 
-/**
- * WifiGenieAdapter
- *
- * Adapter infra que isola TODA integração com GenieACS NBI.
- * Sem regra de negócio — apenas transporte HTTP.
- */
 @injectable()
 export class WifiGenieAdapter {
-  private nbiUrl = env.GENIEACS_URL;
-  private nbiUsername = env.GENIEACS_USER;
-  private nbiPassword = env.GENIEACS_PASS;
+    private nbiUrl = env.GENIEACS_URL;
+    private nbiUsername = env.GENIEACS_USER;
+    private nbiPassword = env.GENIEACS_PASS;
 
-  /**
-   * Cria task setParameterValues no GenieACS NBI.
-   * ATÔMICO: todos os parâmetros em uma única chamada.
-   * Mantém lógica original de executeParameterSetTask (wifi.service.ts:422-465).
-   */
-  async setParameters(
-    deviceId: string,
-    parameters: ParameterValue[],
-  ): Promise<GenieAcsTaskResponse> {
-    try {
-      const nbiClient = axios.create({
-        baseURL: this.nbiUrl,
-        timeout: 30000,
-        ...(this.nbiUsername && {
-          auth: {
-            username: this.nbiUsername,
-            password: this.nbiPassword,
-          },
-        }),
-      });
+    async setParameters(deviceId: string, parameters: ParameterValue[]): Promise<GenieAcsTaskResponse> {
+        try {
+            const nbiClient = axios.create({
+                baseURL: this.nbiUrl,
+                timeout: 30000,
+                ...(this.nbiUsername && {
+                    auth: {
+                        username: this.nbiUsername,
+                        password: this.nbiPassword,
+                    },
+                }),
+            });
 
-      const response = await nbiClient.post<GenieAcsTaskResponse>(
-        `/devices/${deviceId}/tasks?connection_request`,
-        {
-          name: 'setParameterValues',
-          parameterValues: parameters.map(
-            (p) => [p.name, p.value, this.inferCWMPType(p.name, p.value)] as [string, unknown, string],
-          ),
-        },
-      );
+            const response = await nbiClient.post<GenieAcsTaskResponse>(
+                `/devices/${deviceId}/tasks?connection_request`,
+                {
+                    name: "setParameterValues",
+                    parameterValues: parameters.map(
+                        p => [p.name, p.value, this.inferCWMPType(p.name, p.value)] as [string, unknown, string],
+                    ),
+                },
+            );
 
-      return response.data;
-    } catch (error) {
-      if (axios.isAxiosError(error)) {
-        const axiosError = error as AxiosError<{ message?: string }>;
-        const message = axiosError.response?.data?.message || axiosError.message;
+            return response.data;
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                const axiosError = error as AxiosError<{ message?: string }>;
+                const message = axiosError.response?.data?.message || axiosError.message;
 
-        if (axiosError.response?.status === 404) {
-          throw new Error('Device not found in GenieACS');
+                if (axiosError.response?.status === 404) {
+                    throw new Error("Device not found in GenieACS");
+                }
+
+                if (axiosError.response?.status === 409) {
+                    throw new Error("Device is offline or unreachable");
+                }
+
+                throw new Error(`GenieACS NBI Error: ${message}`);
+            }
+
+            throw error;
         }
+    }
 
-        if (axiosError.response?.status === 409) {
-          throw new Error('Device is offline or unreachable');
+    /**
+     * Busca device cru no GenieACS NBI.
+     * Extrai lógica de fetch de getWifiSettings (wifi.service.ts:294-310).
+     */
+    async fetchRawDevice(deviceId: string): Promise<Record<string, unknown>> {
+        try {
+            const response = await axios.get(`${this.nbiUrl}/devices`, {
+                params: {
+                    query: JSON.stringify({ _id: deviceId }),
+                    projection: [
+                        "Device.WiFi.Radio.*",
+                        "Device.WiFi.SSID.*",
+                        "Device.WiFi.AccessPoint.*",
+                        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.*",
+                    ].join(","),
+                },
+                ...(this.nbiUsername && {
+                    auth: {
+                        username: this.nbiUsername,
+                        password: this.nbiPassword,
+                    },
+                }),
+            });
+
+            const device = response?.data?.[0];
+            if (!device) throw new Error("Device not found");
+
+            return device as Record<string, unknown>;
+        } catch (error) {
+            logger.error({ error, deviceId }, "WifiGenieAdapter.fetchRawDevice failed");
+            throw error;
         }
-
-        throw new Error(`GenieACS NBI Error: ${message}`);
-      }
-
-      throw error;
     }
-  }
 
-  /**
-   * Busca device cru no GenieACS NBI.
-   * Extrai lógica de fetch de getWifiSettings (wifi.service.ts:294-310).
-   */
-  async fetchRawDevice(deviceId: string): Promise<Record<string, any>> {
-    try {
-      const response = await axios.get(`${this.nbiUrl}/devices`, {
-        params: {
-          query: JSON.stringify({ _id: deviceId }),
-          projection: [
-            'Device.WiFi.Radio.*',
-            'Device.WiFi.SSID.*',
-            'Device.WiFi.AccessPoint.*',
-            'InternetGatewayDevice.LANDevice.1.WLANConfiguration.*',
-          ].join(','),
-        },
-        ...(this.nbiUsername && {
-          auth: {
-            username: this.nbiUsername,
-            password: this.nbiPassword,
-          },
-        }),
-      });
+    async fetchTask(deviceId: string, taskId: string): Promise<GenieAcsTaskResponse> {
+        try {
+            const nbiClient = axios.create({
+                baseURL: this.nbiUrl,
+                ...(this.nbiUsername && {
+                    auth: {
+                        username: this.nbiUsername,
+                        password: this.nbiPassword,
+                    },
+                }),
+            });
 
-      const device = response?.data?.[0];
-      if (!device) console.log('DEVICE DATA:', response.data); throw new Error('Device not found');
+            const response = await nbiClient.get<GenieAcsTaskResponse>(`/devices/${deviceId}/tasks/${taskId}`);
 
-      return device as Record<string, any>;
-    } catch (error) {
-      logger.error({ error, deviceId }, 'WifiGenieAdapter.fetchRawDevice failed');
-      throw error;
+            return response.data;
+        } catch (error) {
+            logger.error({ error, deviceId, taskId }, "WifiGenieAdapter.fetchTask failed");
+            throw error;
+        }
     }
-  }
 
-  /**
-   * Busca task específica no GenieACS NBI.
-   * Extrai lógica de fetch de getTaskStatus (wifi.service.ts:504-515).
-   */
-  async fetchTask(deviceId: string, taskId: string): Promise<GenieAcsTaskResponse> {
-    try {
-      const nbiClient = axios.create({
-        baseURL: this.nbiUrl,
-        ...(this.nbiUsername && {
-          auth: {
-            username: this.nbiUsername,
-            password: this.nbiPassword,
-          },
-        }),
-      });
-
-      const response = await nbiClient.get<GenieAcsTaskResponse>(
-        `/devices/${deviceId}/tasks/${taskId}`,
-      );
-
-      return response.data;
-    } catch (error) {
-      logger.error({ error, deviceId, taskId }, 'WifiGenieAdapter.fetchTask failed');
-      throw error;
+    private inferCWMPType(path: string, value: unknown): string {
+        if (typeof value === "boolean") return "xsd:boolean";
+        if (typeof value === "number") {
+            if (path.includes("TransmitPower") || path.includes("Channel")) return "xsd:unsignedInt";
+            return "xsd:int";
+        }
+        return "xsd:string";
     }
-  }
-
-  private getValueByPath(obj: any, path: string): any {
-    return path.split('.').reduce((acc, part) => acc && acc[part], obj);
-  }
-
-  private inferCWMPType(path: string, value: unknown): string {
-    if (typeof value === 'boolean') return 'xsd:boolean';
-    if (typeof value === 'number') {
-      if (path.includes('TransmitPower') || path.includes('Channel')) return 'xsd:unsignedInt';
-      return 'xsd:int';
-    }
-    return 'xsd:string';
-  }
 }

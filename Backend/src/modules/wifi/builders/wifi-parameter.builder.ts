@@ -1,25 +1,15 @@
-/**
- * WifiParameterBuilder — Shared Builder (Fase 2.1)
- *
- * ÚNICA fonte da verdade para construção de parâmetros Wi-Fi.
- * Elimina duplicação entre wifi-config.service.ts e wifi.worker.ts
- *
- * Suporta TR-181 (Device.WiFi.*) e TR-098 (InternetGatewayDevice.LANDevice.*)
- * Detecta modelo via payload Device ou flag isTr181 do worker.
- */
-
-import { TR181_PATHS } from '../types/wifi.types';
-import type { WifiRadioSettings, WifiAccessPointSettings } from '../types/wifi.types';
+import { TR181_PATHS } from "../types/wifi.types";
+import type { WifiRadioSettings, WifiAccessPointSettings } from "../types/wifi.types";
 
 export interface ParameterValue {
-  name: string;
-  value: unknown;
+    name: string;
+    value: unknown;
 }
 
 export interface BuildParamsInput {
-  radioSettings?: WifiRadioSettings;
-  accessPointSettings?: WifiAccessPointSettings;
-  isTr181?: boolean; // quando undefined, assume TR-181 (service path); worker passa true/false após detectar device
+    radioSettings?: WifiRadioSettings;
+    accessPointSettings?: WifiAccessPointSettings;
+    isTr181?: boolean; // quando undefined, assume TR-181 (service path); worker passa true/false após detectar device
 }
 
 /**
@@ -27,61 +17,110 @@ export interface BuildParamsInput {
  * Puro, sem I/O — testável isoladamente.
  */
 export function buildWifiParameters(input: BuildParamsInput): ParameterValue[] {
-  const { radioSettings, accessPointSettings, isTr181 = true } = input;
-  const parameters: ParameterValue[] = [];
+    const { radioSettings, accessPointSettings, isTr181 = true } = input;
+    const parameters: ParameterValue[] = [];
 
-  if (isTr181) {
-    // ── TR-181 ──────────────────────────────────────────────
-    if (radioSettings) {
-      const idx = radioSettings.radioIndex;
-      parameters.push({ name: TR181_PATHS.RADIO_ENABLE(idx), value: radioSettings.enable });
-      parameters.push({ name: TR181_PATHS.RADIO_AUTO_CHANNEL(idx), value: radioSettings.autoChannel });
-      parameters.push({ name: TR181_PATHS.RADIO_BANDWIDTH(idx), value: radioSettings.bandwidth });
-      parameters.push({ name: TR181_PATHS.RADIO_TX_POWER(idx), value: Math.round(radioSettings.transmitPower) });
-      if (!radioSettings.autoChannel && radioSettings.channel) {
-        parameters.push({ name: TR181_PATHS.RADIO_CHANNEL(idx), value: radioSettings.channel });
-      }
+    if (isTr181) {
+        if (radioSettings) {
+            const idx = radioSettings.radioIndex;
+            parameters.push({
+                name: TR181_PATHS.RADIO_ENABLE(idx),
+                value: radioSettings.enable,
+            });
+            parameters.push({
+                name: TR181_PATHS.RADIO_AUTO_CHANNEL(idx),
+                value: radioSettings.autoChannel,
+            });
+            parameters.push({
+                name: TR181_PATHS.RADIO_BANDWIDTH(idx),
+                value: radioSettings.bandwidth,
+            });
+            parameters.push({
+                name: TR181_PATHS.RADIO_TX_POWER(idx),
+                value: Math.round(radioSettings.transmitPower),
+            });
+            if (!radioSettings.autoChannel && radioSettings.channel) {
+                parameters.push({
+                    name: TR181_PATHS.RADIO_CHANNEL(idx),
+                    value: radioSettings.channel,
+                });
+            }
+        }
+
+        if (accessPointSettings) {
+            const idx = accessPointSettings.apIndex;
+            parameters.push({
+                name: TR181_PATHS.SSID_NAME(idx),
+                value: accessPointSettings.ssid,
+            });
+            parameters.push({
+                name: TR181_PATHS.AP_SSID_ADV(idx),
+                value: accessPointSettings.ssidAdvertisementEnabled,
+            });
+            parameters.push({
+                name: TR181_PATHS.AP_SECURITY_MODE(idx),
+                value: accessPointSettings.securityMode,
+            });
+            if (accessPointSettings.password) {
+                parameters.push({
+                    name: TR181_PATHS.AP_SECURITY_PASS(idx),
+                    value: accessPointSettings.password,
+                });
+            }
+            if (accessPointSettings.muMimoEnabled !== undefined) {
+                parameters.push({
+                    name: TR181_PATHS.AP_MU_MIMO(idx),
+                    value: accessPointSettings.muMimoEnabled,
+                });
+            }
+            if (accessPointSettings.apIsolationEnabled !== undefined) {
+                parameters.push({
+                    name: TR181_PATHS.AP_ISOLATION(idx),
+                    value: accessPointSettings.apIsolationEnabled,
+                });
+            }
+        }
+    } else {
+        const idx = radioSettings?.radioIndex || accessPointSettings?.apIndex;
+        if (!idx) return parameters;
+        const basePath = `InternetGatewayDevice.LANDevice.1.WLANConfiguration.${idx}`;
+
+        if (radioSettings) {
+            parameters.push({
+                name: `${basePath}.Enable`,
+                value: radioSettings.enable,
+            });
+            parameters.push({
+                name: `${basePath}.AutoChannelEnable`,
+                value: radioSettings.autoChannel,
+            });
+            if (!radioSettings.autoChannel && radioSettings.channel) {
+                parameters.push({
+                    name: `${basePath}.Channel`,
+                    value: radioSettings.channel,
+                });
+            }
+        }
+
+        if (accessPointSettings) {
+            parameters.push({
+                name: `${basePath}.SSID`,
+                value: accessPointSettings.ssid,
+            });
+            parameters.push({
+                name: `${basePath}.SSIDAdvertisementEnabled`,
+                value: accessPointSettings.ssidAdvertisementEnabled,
+            });
+            if (accessPointSettings.password) {
+                parameters.push({
+                    name: `${basePath}.KeyPassphrase`,
+                    value: accessPointSettings.password,
+                });
+            }
+        }
     }
 
-    if (accessPointSettings) {
-      const idx = accessPointSettings.apIndex;
-      parameters.push({ name: TR181_PATHS.SSID_NAME(idx), value: accessPointSettings.ssid });
-      parameters.push({ name: TR181_PATHS.AP_SSID_ADV(idx), value: accessPointSettings.ssidAdvertisementEnabled });
-      parameters.push({ name: TR181_PATHS.AP_SECURITY_MODE(idx), value: accessPointSettings.securityMode });
-      if (accessPointSettings.password) {
-        parameters.push({ name: TR181_PATHS.AP_SECURITY_PASS(idx), value: accessPointSettings.password });
-      }
-      if (accessPointSettings.muMimoEnabled !== undefined) {
-        parameters.push({ name: TR181_PATHS.AP_MU_MIMO(idx), value: accessPointSettings.muMimoEnabled });
-      }
-      if (accessPointSettings.apIsolationEnabled !== undefined) {
-        parameters.push({ name: TR181_PATHS.AP_ISOLATION(idx), value: accessPointSettings.apIsolationEnabled });
-      }
-    }
-  } else {
-    // ── TR-098 (Fallback Legacy) ────────────────────────────
-    const idx = radioSettings?.radioIndex || accessPointSettings?.apIndex;
-    if (!idx) return parameters;
-    const basePath = `InternetGatewayDevice.LANDevice.1.WLANConfiguration.${idx}`;
-
-    if (radioSettings) {
-      parameters.push({ name: `${basePath}.Enable`, value: radioSettings.enable });
-      parameters.push({ name: `${basePath}.AutoChannelEnable`, value: radioSettings.autoChannel });
-      if (!radioSettings.autoChannel && radioSettings.channel) {
-        parameters.push({ name: `${basePath}.Channel`, value: radioSettings.channel });
-      }
-    }
-
-    if (accessPointSettings) {
-      parameters.push({ name: `${basePath}.SSID`, value: accessPointSettings.ssid });
-      parameters.push({ name: `${basePath}.SSIDAdvertisementEnabled`, value: accessPointSettings.ssidAdvertisementEnabled });
-      if (accessPointSettings.password) {
-        parameters.push({ name: `${basePath}.KeyPassphrase`, value: accessPointSettings.password });
-      }
-    }
-  }
-
-  return parameters;
+    return parameters;
 }
 
 /**
@@ -89,5 +128,6 @@ export function buildWifiParameters(input: BuildParamsInput): ParameterValue[] {
  * Worker usa isso após fetchRawDevice.
  */
 export function isTr181Device(device: Record<string, unknown>): boolean {
-  return !!(device as any).Device?.WiFi;
+    const root = device.Device as Record<string, unknown> | undefined;
+    return !!root?.WiFi;
 }
