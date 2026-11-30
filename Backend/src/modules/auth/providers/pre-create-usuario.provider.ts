@@ -34,7 +34,6 @@ interface PreCreateData {
         name: string;
         email: string;
         password: string;
-        accessLevelId?: string;
     };
     confirmTokenHash: string;
     codigoHash: string;

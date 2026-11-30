@@ -1,6 +1,9 @@
-import { Request, Response } from "express";
+import "reflect-metadata";
+import type { Request, Response } from "express";
 import GenieAcsService from "../../integrations/genieacs/genieacs.service";
 import { qs } from "../../core/utils/query";
+import { Auth, RequirePermissions } from "../../core/middleware/routeConfig";
+import { PERMISSIONS } from "../../core/middleware/permissions";
 
 interface DhcpPool {
     totalAddresses: number;
@@ -58,6 +61,8 @@ interface GeniePortNode {
 type GeniePortTable = Record<string, GeniePortNode | undefined>;
 
 export class DiscoveryService {
+    @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getNetworkDevices(req: Request, res: Response) {
         const id = qs(req.params.id);
         if (!id) return res.status(400).json({ error: "Device ID is required" });
@@ -130,6 +135,8 @@ export class DiscoveryService {
         });
     }
 
+    @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getConnectedHosts(req: Request, res: Response) {
         const id = qs(req.params.id);
         if (!id) return res.status(400).json({ error: "Device ID is required" });
@@ -169,6 +176,8 @@ export class DiscoveryService {
         res.json(connectedDevices);
     }
 
+    @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getDevicePorts(req: Request, res: Response) {
         const id = qs(req.params.id);
         if (!id) return res.status(400).json({ error: "ID do dispositivo é obrigatório" });

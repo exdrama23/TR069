@@ -1,10 +1,15 @@
-import { Request, Response } from "express";
+import "reflect-metadata";
+import type { Request, Response } from "express";
 import GenieAcsService from "../../integrations/genieacs/genieacs.service";
 import Cpe from "./models/cpe.model";
 import { qs } from "../../core/utils/query";
 import mongoose from "mongoose";
+import { Auth, RequirePermissions } from "../../core/middleware/routeConfig";
+import { PERMISSIONS } from "../../core/middleware/permissions";
 
 export class LocationService {
+    @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getDeviceLocation(req: Request, res: Response) {
         const id = qs(req.params.id);
         if (!id) return res.status(400).json({ error: "Device ID is required" });

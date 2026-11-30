@@ -98,7 +98,7 @@ export class AuthSessionService {
 
     async createSession(
         user: IUser,
-        accessLevel: { _id: string; name: string },
+        accessLevel: { _id: string; name: string; permissions?: string[] },
         userAgent: string,
         ip: string,
         rememberMe: boolean,
@@ -115,6 +115,7 @@ export class AuthSessionService {
                 tokenVersion: user.tokenVersion,
                 role: accessLevel.name,
                 roleId: String(accessLevel._id),
+                permissions: accessLevel.permissions ?? [],
                 sessionId,
             } as AccessTokenPayload,
             env.JWT_SECRET,
@@ -164,7 +165,11 @@ export class AuthSessionService {
             throw new AuthError("Credenciais inválidas");
         }
 
-        const accessLevel = user.accessLevelId as unknown as { _id: string; name: string };
+        const accessLevel = user.accessLevelId as unknown as {
+            _id: string;
+            name: string;
+            permissions?: string[];
+        };
 
         // Se MFA ativo, retorna mfaRequired sem criar sessão definitiva
         if (user.mfa) {
@@ -229,7 +234,7 @@ export class AuthSessionService {
         }
 
         const userPopulated = await User.findById(session.userId).populate<{
-            accessLevelId: { _id: string; name: string };
+            accessLevelId: { _id: string; name: string; permissions: string[] };
         }>("accessLevelId");
 
         if (!userPopulated || !userPopulated.isActive) {
@@ -263,6 +268,7 @@ export class AuthSessionService {
         const accessLevelDoc = userPopulated.accessLevelId as unknown as {
             _id: string;
             name: string;
+            permissions?: string[];
         };
 
         const { accessToken, refreshToken } = await this.createSession(

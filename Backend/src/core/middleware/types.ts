@@ -7,6 +7,7 @@ export interface AuthUser {
     tokenVersion: number;
     role: string;
     roleId: string;
+    permissions: string[];
     sessionId: string;
 }
 

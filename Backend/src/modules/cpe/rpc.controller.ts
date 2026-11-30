@@ -4,9 +4,13 @@ import { container } from "../../core/di/container";
 import { qs } from "../../core/utils/query";
 import type { AuthRequest } from "../../core/middleware/types";
 import { RpcService } from "./services/rpc.service";
+import { Auth, RequirePermissions } from "../../core/middleware/routeConfig";
+import { PERMISSIONS } from "../../core/middleware/permissions";
 import { AppError, ForbiddenError, NotFoundError, ValidationError } from "../../core/utils/errorClasses";
 
 export class RpcController {
+    @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_EXECUTE)
     static async execute(req: Request, res: Response): Promise<void> {
         const rpcService = container.resolve(RpcService);
 
@@ -103,6 +107,8 @@ export class RpcController {
         });
     }
 
+    @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getWritableParameters(req: Request, res: Response): Promise<void> {
         const rpcService = container.resolve(RpcService);
         const id = qs(req.params.id);

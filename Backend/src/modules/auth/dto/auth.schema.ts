@@ -17,7 +17,6 @@ export const registerSchema = z.object({
     name: z.string().min(1, "Nome é obrigatório").trim(),
     email: emailSchema,
     password: passwordSchema,
-    accessLevelId: z.string().optional(),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 

@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import User from './modules/user/user.model';
 import AccessLevel from './modules/auth/auth.model';
+import { READ_ONLY_PERMISSIONS } from './core/middleware/permissions';
 import logger from './core/logger/logger';
 
 dotenv.config({ quiet: true });
@@ -18,6 +19,20 @@ const seed = async () => {
         permissions: ['*']
       });
       logger.info('Admin AccessLevel created');
+    } else if (!adminLevel.permissions.includes('*')) {
+      // Bancos criados antes do RBAC têm o nível admin sem permissões.
+      adminLevel.permissions.push('*');
+      await adminLevel.save();
+      logger.info('Admin AccessLevel permissions updated');
+    }
+
+    const operatorLevel = await AccessLevel.findOne({ name: 'Operador' });
+    if (!operatorLevel) {
+      await AccessLevel.create({
+        name: 'Operador',
+        permissions: READ_ONLY_PERMISSIONS
+      });
+      logger.info('Operator AccessLevel created');
     }
 
     const existingAdmin = await User.findOne({ email: 'admin@tr069.com.br' });

@@ -7,6 +7,9 @@ import { wifiConfigQueue } from "./queues/wifi.queue";
 import { WifiRadioSettingsSchema, WifiAccessPointSettingsSchema } from "./types/wifi.schemas";
 import AuditLog from "../audit/audit.model";
 import { authMiddleware } from "../../core/middleware/auth";
+import { csrfMiddleware } from "../../core/middleware/csrf";
+import { requirePermissions } from "../../core/middleware/applyRoute";
+import { PERMISSIONS } from "../../core/middleware/permissions";
 import { AuthRequest } from "../../core/middleware/types";
 import { qs } from "../../core/utils/query";
 
@@ -14,7 +17,7 @@ const router: Router = Router();
 
 router.use(authMiddleware);
 
-router.get("/:id/wifi", async (req: Request, res: Response) => {
+router.get("/:id/wifi", requirePermissions(PERMISSIONS.WIFI_VIEW), async (req: Request, res: Response) => {
     try {
         const id = qs(req.params.id);
         if (!id) {
@@ -28,7 +31,11 @@ router.get("/:id/wifi", async (req: Request, res: Response) => {
     }
 });
 
-router.post("/:id/wifi/:band", async (req: Request, res: Response) => {
+router.post(
+    "/:id/wifi/:band",
+    requirePermissions(PERMISSIONS.WIFI_MANAGE),
+    csrfMiddleware,
+    async (req: Request, res: Response) => {
     try {
         const id = qs(req.params.id);
         const band = qs(req.params.band);
@@ -94,7 +101,7 @@ router.post("/:id/wifi/:band", async (req: Request, res: Response) => {
     }
 });
 
-router.get("/:id/wifi/job/:jobId", async (req: Request, res: Response) => {
+router.get("/:id/wifi/job/:jobId", requirePermissions(PERMISSIONS.WIFI_VIEW), async (req: Request, res: Response) => {
     try {
         const jobId = qs(req.params.jobId);
         if (!jobId) {

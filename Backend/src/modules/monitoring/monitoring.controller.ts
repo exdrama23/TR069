@@ -4,11 +4,13 @@ import { env } from "../../config/env.config";
 import logger from "../../core/logger/logger";
 import { metricsPool as pool } from "../../infra/database/pg";
 import { success } from "../../core/utils/response";
-import { Auth } from "../../core/middleware/routeConfig";
+import { Auth, RequirePermissions } from "../../core/middleware/routeConfig";
+import { PERMISSIONS } from "../../core/middleware/permissions";
 import { ValidationError } from "../../core/utils/errorClasses";
 
 export class MonitoringController {
     @Auth()
+    @RequirePermissions(PERMISSIONS.MONITORING_VIEW)
     static async getIntegrationsHealth(req: Request, res: Response) {
         const checkStatus = async (url: string) => {
             try {
@@ -28,6 +30,7 @@ export class MonitoringController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.MONITORING_VIEW)
     static async getHistory(req: Request, res: Response) {
         const { serialNumber } = req.params;
         const { interval = "1 hour", range } = req.query;
@@ -88,12 +91,14 @@ export class MonitoringController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.MONITORING_VIEW)
     static async getActiveAlerts(req: Request, res: Response) {
         const result = await pool.query("SELECT * FROM alerts WHERE resolved = FALSE ORDER BY time DESC LIMIT 50");
         return success(res, result.rows);
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.MONITORING_VIEW)
     static async getSummary(req: Request, res: Response) {
         const result = await pool.query(`
       SELECT 

@@ -1,10 +1,15 @@
-import { Request, Response } from "express";
+import "reflect-metadata";
+import type { Request, Response } from "express";
 import GenieAcsService from "../../integrations/genieacs/genieacs.service";
 import AuditLog from "../audit/audit.model";
 import { qs } from "../../core/utils/query";
 import type { AuthRequest } from "../../core/middleware/types";
+import { Auth, RequirePermissions } from "../../core/middleware/routeConfig";
+import { PERMISSIONS } from "../../core/middleware/permissions";
 
 export class DiagnosticService {
+    @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_EXECUTE)
     static async runPing(req: Request, res: Response) {
         const id = qs(req.params.id);
         if (!id) return res.status(400).json({ error: "ID do dispositivo é obrigatório" });
@@ -43,6 +48,8 @@ export class DiagnosticService {
         res.json({ message: "Diagnóstico de ping iniciado", state: "Requested" });
     }
 
+    @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_EXECUTE)
     static async runTraceroute(req: Request, res: Response) {
         const id = qs(req.params.id);
         if (!id) return res.status(400).json({ error: "ID do dispositivo é obrigatório" });
@@ -82,6 +89,8 @@ export class DiagnosticService {
         res.json({ message: "Diagnóstico de traceroute iniciado", state: "Requested" });
     }
 
+    @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getResults(req: Request, res: Response) {
         const id = qs(req.params.id);
         const type = qs(req.params.type);

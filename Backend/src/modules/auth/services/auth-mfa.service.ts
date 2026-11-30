@@ -47,7 +47,7 @@ export class AuthMfaService {
 
     private async createSession(
         user: IUser,
-        accessLevel: { _id: string; name: string },
+        accessLevel: { _id: string; name: string; permissions?: string[] },
         userAgent: string,
         ip: string,
         rememberMe: boolean,
@@ -64,6 +64,7 @@ export class AuthMfaService {
                 tokenVersion: user.tokenVersion,
                 role: accessLevel.name,
                 roleId: String(accessLevel._id),
+                permissions: accessLevel.permissions ?? [],
                 sessionId,
             } as AccessTokenPayload,
             env.JWT_SECRET,
@@ -160,7 +161,11 @@ export class AuthMfaService {
             throw new AuthError("Usuário não encontrado.");
         }
 
-        const accessLevel = user.accessLevelId as unknown as { _id: string; name: string };
+        const accessLevel = user.accessLevelId as unknown as {
+            _id: string;
+            name: string;
+            permissions?: string[];
+        };
 
         const { accessToken, refreshToken } = await this.createSession(
             user as unknown as IUser,

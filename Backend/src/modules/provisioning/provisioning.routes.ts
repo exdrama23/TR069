@@ -3,14 +3,14 @@ import { applyRoute } from "../../core/middleware/applyRoute";
 import { asController } from "../../core/middleware/types";
 import { ProvisioningController } from "./provisioning.controller";
 import { asyncHandler } from "../../core/middleware/asyncHandler";
-import { env } from "../../config/env.config";
+import { isValidWebhookSecret } from "../../core/middleware/webhookSecret";
 
 const router: Router = Router();
 
 // Middleware de validacao do webhook secret para o hook de provisioning
 const validateProvisioningHook = (req: Request, res: Response, next: NextFunction) => {
     const secret = req.headers["x-webhook-secret"] || req.headers["authorization"];
-    if (env.IXC_WEBHOOK_SECRET && secret !== env.IXC_WEBHOOK_SECRET) {
+    if (!isValidWebhookSecret(secret)) {
         return res.status(401).json({ error: "Webhook secret inválido" });
     }
     next();

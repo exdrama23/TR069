@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import { env } from "../../config/env.config";
 import { AuthError } from "../utils/errorClasses";
 import { SessionProvider } from "../../modules/auth/providers/session.provider";
+import AccessLevel from "../../modules/auth/auth.model";
 import type { AuthUser, AuthRequest } from "./types";
 
 export type { AuthRequest, AuthUser };
@@ -41,7 +42,18 @@ export const authMiddleware = async (req: AuthRequest, _res: Response, next: Nex
             return next(new AuthError("Token inválido"));
         }
 
-        req.user = payload;
+        // Tokens emitidos antes do RBAC não carregam `permissions`. Nesse caso
+        // resolvemos o nível no Mongo apenas para esta request; tokens novos
+        // (login/refresh) já trazem as permissões assinadas.
+        let permissions = payload.permissions;
+        if (!Array.isArray(permissions) && payload.roleId) {
+            const accessLevel = await AccessLevel.findById(payload.roleId)
+                .select("permissions")
+                .lean();
+            permissions = accessLevel?.permissions ?? [];
+        }
+
+        req.user = { ...payload, permissions: permissions ?? [] };
         next();
     } catch (err) {
         if (err instanceof jwt.TokenExpiredError) {

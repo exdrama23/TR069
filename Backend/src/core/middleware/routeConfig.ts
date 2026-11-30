@@ -15,6 +15,7 @@ export interface ValidationConfig {
 export interface RouteConfig {
     auth?: boolean;
     roles?: string[];
+    permissions?: string[];
     rateLimit?: RateLimitConfig;
     validation?: ValidationConfig;
     description?: string;
@@ -40,6 +41,13 @@ export function Auth(required = true): MethodDecorator {
 export function Roles(...roles: string[]): MethodDecorator {
     return (target, propertyKey) => {
         setRouteConfig(target as object, propertyKey as string, { roles });
+    };
+}
+
+/** Exige que o usuário autenticado tenha TODAS as permissões informadas. */
+export function RequirePermissions(...permissions: string[]): MethodDecorator {
+    return (target, propertyKey) => {
+        setRouteConfig(target as object, propertyKey as string, { permissions });
     };
 }
 

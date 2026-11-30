@@ -7,6 +7,7 @@ import { csrfMiddleware } from "./csrf";
 import { validate } from "./validate";
 import { AppError } from "../utils/errorClasses";
 import { AuthRequest, Controller } from "./types";
+import { hasEveryPermission } from "./permissions";
 function buildRateLimiter(config: RateLimitConfig): RequestHandler {
     return rateLimit({
         windowMs: config.windowMs,
@@ -15,6 +16,18 @@ function buildRateLimiter(config: RateLimitConfig): RequestHandler {
         legacyHeaders: false,
         message: config.message ? { error: config.message } : undefined,
     });
+}
+
+export function requirePermissions(...required: string[]): RequestHandler {
+    return (req: AuthRequest, _res: Response, next: NextFunction) => {
+        if (!req.user) {
+            return next(new AppError("Não autenticado", 401, "AUTH_ERROR"));
+        }
+        if (!hasEveryPermission(req.user.permissions, required)) {
+            return next(new AppError("Acesso negado", 403, "FORBIDDEN"));
+        }
+        next();
+    };
 }
 
 function enforceRoles(allowedRoles: string[]): RequestHandler {
@@ -48,6 +61,10 @@ export function applyRoute(
 
     if (config.roles && config.roles.length > 0) {
         middlewares.push(enforceRoles(config.roles));
+    }
+
+    if (config.permissions && config.permissions.length > 0) {
+        middlewares.push(requirePermissions(...config.permissions));
     }
 
     if (config.validation) {

@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { success, created } from "../../core/utils/response";
-import { Auth, RateLimit } from "../../core/middleware/routeConfig";
+import { Auth, RateLimit, RequirePermissions } from "../../core/middleware/routeConfig";
+import { PERMISSIONS } from "../../core/middleware/permissions";
 import { qs } from "../../core/utils/query";
 import { AuthRequest } from "../../core/middleware/types";
 import { container } from "../../core/di/container";
@@ -10,6 +11,7 @@ import { CpeDeviceService } from "./cpe-device.service";
 
 export class CpeController {
     @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getAll(req: Request, res: Response) {
         const { serialNumber, model, firmware, status, ipAddress, pppoeUser, wanMac, productClass, hardwareVersion } =
             req.query as Record<string, string | undefined>;
@@ -30,6 +32,7 @@ export class CpeController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getById(req: Request, res: Response) {
         const id = qs(req.params.id);
         const cpe = await container.resolve(CpeQueryService).getById(id);
@@ -37,6 +40,7 @@ export class CpeController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_MANAGE)
     static async create(req: Request, res: Response) {
         const { serialNumber, modelName, ipAddress, pppoeUser } = req.body;
         const userEmail = (req as AuthRequest).user?.email || "unknown";
@@ -53,6 +57,7 @@ export class CpeController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_MANAGE)
     static async update(req: Request, res: Response) {
         const id = qs(req.params.id);
         const result = await container
@@ -62,6 +67,7 @@ export class CpeController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_MANAGE)
     static async deleteCpe(req: Request, res: Response) {
         const id = qs(req.params.id);
         const result = await container
@@ -71,6 +77,7 @@ export class CpeController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_EXECUTE)
     @RateLimit({ windowMs: 1 * 60 * 1000, max: 10, message: "Muitas ações neste dispositivo. Limite: 10/minuto." })
     static async reboot(req: Request, res: Response) {
         const id = qs(req.params.id);
@@ -80,6 +87,7 @@ export class CpeController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_EXECUTE)
     @RateLimit({ windowMs: 1 * 60 * 1000, max: 10, message: "Muitas ações neste dispositivo. Limite: 10/minuto." })
     static async sync(req: Request, res: Response) {
         const id = qs(req.params.id);
@@ -89,6 +97,7 @@ export class CpeController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getHealth(req: Request, res: Response) {
         const id = qs(req.params.id);
         const health = await container.resolve(CpeQueryService).getHealth(id);
@@ -96,6 +105,7 @@ export class CpeController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getLogs(req: Request, res: Response) {
         const id = qs(req.params.id);
         const logs = await CpeDeviceService.getLogs(id);
@@ -103,6 +113,7 @@ export class CpeController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.CPE_EXECUTE)
     static async scheduleTask(req: Request, res: Response) {
         const { deviceId, action, time } = req.body;
         const userEmail = (req as AuthRequest).user?.email || "admin";

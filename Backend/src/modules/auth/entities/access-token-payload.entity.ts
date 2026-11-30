@@ -5,5 +5,6 @@ export interface AccessTokenPayload {
     tokenVersion: number;
     role: string;
     roleId: string;
+    permissions: string[];
     sessionId: string;
 }

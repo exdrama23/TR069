@@ -1,11 +1,13 @@
 import type { Request, Response } from "express";
 import GenieAcsService from "../../integrations/genieacs/genieacs.service";
 import { success } from "../../core/utils/response";
-import { Auth } from "../../core/middleware/routeConfig";
+import { Auth, RequirePermissions } from "../../core/middleware/routeConfig";
+import { PERMISSIONS } from "../../core/middleware/permissions";
 import type { GenieAcsDevice } from "../cpe/types/genie-acs-device.type";
 
 export class MapController {
     @Auth()
+    @RequirePermissions(PERMISSIONS.MAP_VIEW)
     static async getCpeLocations(req: Request, res: Response) {
         const devices = (await GenieAcsService.getDevices()) as GenieAcsDevice[];
 

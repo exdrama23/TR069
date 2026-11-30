@@ -14,6 +14,7 @@ import {
 } from "../../../core/utils/crypto.utils";
 import { Argon2Provider } from "../providers/argon2.provider";
 import { PreCreateUsuarioProvider } from "../providers/pre-create-usuario.provider";
+import { READ_ONLY_PERMISSIONS } from "../../../core/middleware/permissions";
 
 export interface MeResult {
     id: unknown;
@@ -26,7 +27,6 @@ export interface PreRegisterInput {
     name: string;
     email: string;
     password: string;
-    accessLevelId?: string;
 }
 
 export interface ConfirmCodeResult {
@@ -44,6 +44,29 @@ export class AuthRegistrationService {
         @inject(PreCreateUsuarioProvider)
         private readonly preCreateProvider: PreCreateUsuarioProvider,
     ) {}
+
+    /**
+     * Nível atribuído a cadastros públicos. Nunca usa o primeiro nível do banco
+     * (historicamente o Administrador com `*`) e não aceita `accessLevelId` do
+     * cliente — caso contrário, qualquer pessoa se cadastraria como admin.
+     */
+    private async resolveDefaultAccessLevelId(): Promise<string> {
+        const existing = await AccessLevel.findOne({ name: "Operador" });
+        if (existing) return String(existing._id);
+
+        try {
+            const created = await AccessLevel.create({
+                name: "Operador",
+                permissions: READ_ONLY_PERMISSIONS,
+            });
+            return String(created._id);
+        } catch {
+            // Corrida entre dois cadastros: o índice único de `name` resolve.
+            const level = await AccessLevel.findOne({ name: "Operador" });
+            if (!level) throw new AuthError("Não foi possível definir o nível de acesso padrão.");
+            return String(level._id);
+        }
+    }
 
     private async saveAuditLog(action: string, details: string, _userEmail: string, userName: string): Promise<void> {
         await AuditLog.create({
@@ -99,7 +122,6 @@ export class AuthRegistrationService {
                 name: data.name,
                 email: data.email,
                 password: passwordHash,
-                accessLevelId: data.accessLevelId,
             },
             confirmTokenHash,
             codigoHash,
@@ -201,11 +223,7 @@ export class AuthRegistrationService {
             throw new AuthError("Pré-cadastro expirado ou já confirmado.");
         }
 
-        let accessLevelId = preCreate.usuario.accessLevelId;
-        if (!accessLevelId) {
-            const defaultLevel = await AccessLevel.findOne().sort({ createdAt: 1 });
-            accessLevelId = String(defaultLevel?._id ?? "");
-        }
+        const accessLevelId = await this.resolveDefaultAccessLevelId();
 
         const newUser = await User.create({
             name: preCreate.usuario.name,

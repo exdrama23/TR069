@@ -3,7 +3,8 @@ import { FirmwareService } from "./firmware.service";
 import { firmwareUpdateQueue } from "./queues/firmware.queue";
 import AuditLog from "../audit/audit.model";
 import { success, created } from "../../core/utils/response";
-import { Auth, RateLimit, Validate } from "../../core/middleware/routeConfig";
+import { Auth, RateLimit, RequirePermissions, Validate } from "../../core/middleware/routeConfig";
+import { PERMISSIONS } from "../../core/middleware/permissions";
 import { ValidationError } from "../../core/utils/errorClasses";
 import { firmwareUploadSchema, bulkFirmwareUpdateSchema } from "./dto/firmware.schema";
 import type { BulkFirmwareUpdateInput } from "./dto/firmware.schema";
@@ -20,6 +21,7 @@ interface FirmwareUploadBody {
 
 export class FirmwareController {
     @Auth()
+    @RequirePermissions(PERMISSIONS.FIRMWARE_MANAGE)
     @RateLimit({ windowMs: 5 * 60 * 1000, max: 3, message: "Muitas operações de firmware. Limite: 3/5min." })
     @Validate(firmwareUploadSchema, "body")
     static async uploadMetadata(req: Request, res: Response) {
@@ -47,12 +49,14 @@ export class FirmwareController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.FIRMWARE_VIEW)
     static async list(req: Request, res: Response) {
         const firmwares = await FirmwareService.list();
         return success(res, firmwares);
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.FIRMWARE_MANAGE)
     @RateLimit({ windowMs: 5 * 60 * 1000, max: 3, message: "Muitas operações de firmware. Limite: 3/5min." })
     @Validate(bulkFirmwareUpdateSchema, "body")
     static async bulkUpdate(req: Request, res: Response) {

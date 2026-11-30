@@ -8,7 +8,8 @@ import { validateScript } from "./script-engine/validation.service";
 import { prepareExecution } from "./script-engine/execution.service";
 import { LANGUAGE_LABELS } from "./script-engine/types";
 import { success, created } from "../../core/utils/response";
-import { Auth, RateLimit, Validate } from "../../core/middleware/routeConfig";
+import { Auth, RateLimit, RequirePermissions, Validate } from "../../core/middleware/routeConfig";
+import { PERMISSIONS } from "../../core/middleware/permissions";
 import { NotFoundError, ValidationError } from "../../core/utils/errorClasses";
 import {
     createDefinitionSchema,
@@ -26,12 +27,14 @@ import { AuthRequest } from "../../core/middleware/types";
 
 export class ServiceController {
     @Auth()
+    @RequirePermissions(PERMISSIONS.SERVICE_VIEW)
     static async listDefinitions(req: Request, res: Response) {
         const defs = await ServiceDefinition.find().sort({ createdAt: -1 }).lean();
         return success(res, defs);
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.SERVICE_VIEW)
     static async getDefinition(req: Request, res: Response) {
         const def = await ServiceDefinition.findById(req.params.id).lean();
         if (!def) throw new NotFoundError("Definição");
@@ -39,6 +42,7 @@ export class ServiceController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.SERVICE_MANAGE)
     @Validate(createDefinitionSchema, "body")
     static async createDefinition(req: Request, res: Response) {
         const data = req.body as CreateDefinitionInput;
@@ -72,6 +76,7 @@ export class ServiceController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.SERVICE_MANAGE)
     @Validate(updateDefinitionSchema, "body")
     static async updateDefinition(req: Request, res: Response) {
         const data = req.body as UpdateDefinitionInput;
@@ -109,6 +114,7 @@ export class ServiceController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.SERVICE_MANAGE)
     static async deleteDefinition(req: Request, res: Response) {
         const def = await ServiceDefinition.findByIdAndDelete(req.params.id);
         if (!def) throw new NotFoundError("Definição");
@@ -128,6 +134,7 @@ export class ServiceController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.SERVICE_VIEW)
     static async listInstances(req: Request, res: Response) {
         const { deviceId, status } = req.query;
         const filter: Record<string, unknown> = {};
@@ -142,6 +149,7 @@ export class ServiceController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.SERVICE_MANAGE)
     @Validate(createInstanceSchema, "body")
     static async createInstance(req: Request, res: Response) {
         const data = req.body as CreateInstanceInput;
@@ -190,6 +198,7 @@ export class ServiceController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.SERVICE_VIEW)
     static async getInstance(req: Request, res: Response) {
         const instance = await ServiceInstance.findById(req.params.id)
             .populate("definitionId", "name script language variables")
@@ -199,6 +208,7 @@ export class ServiceController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.SERVICE_EXECUTE)
     @RateLimit({ windowMs: 60 * 1000, max: 10, message: "Limite de execuções excedido. Aguarde 1 minuto." })
     static async retryInstance(req: Request, res: Response) {
         const instance = await ServiceInstance.findById(req.params.id);
@@ -257,6 +267,7 @@ export class ServiceController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.SERVICE_MANAGE)
     @RateLimit({ windowMs: 60 * 1000, max: 30, message: "Limite de validações excedido. Aguarde 1 minuto." })
     @Validate(validateScriptSchema, "body")
     static async validateScript(req: Request, res: Response) {
@@ -271,6 +282,7 @@ export class ServiceController {
     }
 
     @Auth()
+    @RequirePermissions(PERMISSIONS.SERVICE_EXECUTE)
     @RateLimit({ windowMs: 60 * 1000, max: 10, message: "Limite de execuções excedido. Aguarde 1 minuto." })
     static async testScript(req: Request, res: Response) {
         const { deviceId, script, variableValues, language } = req.body;

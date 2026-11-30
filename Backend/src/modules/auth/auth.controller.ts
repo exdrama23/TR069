@@ -131,9 +131,9 @@ export class AuthController {
     @Auth(false)
     @Validate(registerSchema)
     static async preRegister(req: Request, res: Response) {
-        const { name, email, password, accessLevelId } = req.body;
+        const { name, email, password } = req.body;
         const result = await AuthService.preRegister(
-            { name, email, password, accessLevelId },
+            { name, email, password },
             userAgent(req),
             clientIp(req),
         );

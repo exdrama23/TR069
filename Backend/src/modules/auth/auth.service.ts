@@ -59,7 +59,6 @@ export class AuthService {
             name: string;
             email: string;
             password: string;
-            accessLevelId?: string;
         },
         userAgent = "",
         ip = "",

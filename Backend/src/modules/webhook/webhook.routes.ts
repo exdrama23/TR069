@@ -1,8 +1,8 @@
 import { Router, Request, Response, NextFunction } from "express";
 import rateLimit from "express-rate-limit";
-import { env } from "../../config/env.config";
 import { WebhookController } from "./webhook.controller";
 import { asyncHandler } from "../../core/middleware/asyncHandler";
+import { isValidWebhookSecret } from "../../core/middleware/webhookSecret";
 
 const webhookLimiter = rateLimit({
     windowMs: 1 * 60 * 1000,
@@ -16,7 +16,7 @@ const router: Router = Router();
 
 const validateIxcWebhook = (req: Request, res: Response, next: NextFunction) => {
     const secret = req.headers["x-ixc-webhook-secret"] || req.headers["authorization"];
-    if (env.IXC_WEBHOOK_SECRET && secret !== env.IXC_WEBHOOK_SECRET) {
+    if (!isValidWebhookSecret(secret)) {
         return res.status(401).json({ error: "Assinatura inválida" });
     }
     next();
