@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "default_agent": "aiox-master",
   "agent": {
     "build": {
       "mode": "primary",
@@ -216,6 +217,10 @@
         "websearch": "allow"
       }
     },
+    "cybersec": {
+      "mode": "subagent",
+      "hidden": true
+    },
     "senior-reviewer": {
       "description": "Atlas - Senior Code Reviewer & Performance Engineer. Code quality, clean code, frontend/backend performance, cache strategy.",
       "mode": "subagent",
@@ -235,8 +240,7 @@
     },
     "aiox-master": {
       "description": "Orion - AIOX Master Orchestrator. Framework operations, workflow orchestration.",
-      "mode": "subagent",
-      "prompt": "{file:./.opencode/agents/aiox-master.md}",
+      "mode": "primary",
       "permission": {
         "edit": "allow",
         "bash": {
