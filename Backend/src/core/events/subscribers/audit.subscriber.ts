@@ -1,4 +1,5 @@
 import AuditLog from "../../../modules/audit/audit.model";
+import type { AuditStatus } from "../../../modules/audit/audit.model";
 import logger from "../../logger/logger";
 import { eventBus } from "../event-bus";
 import type { DomainEvent } from "../event-bus";
@@ -49,8 +50,6 @@ export function registerAuditSubscriber(): () => void {
         eventBus.subscribe<CpeDeletedPayload>("cpe.deleted", async (event: DomainEvent<CpeDeletedPayload>) => {
             const p = event.payload;
             const details = `Dispositivo removido${p.genieAcsDeleted ? " do GenieACS" : ""}${p.mongoDeleted ? " e do MongoDB" : ""}`;
-            // Mantém compatibilidade com código legado que usa 'Parcial (somente MongoDB)'
-            const status: string = p.genieAcsDeleted ? "Sucesso" : "Parcial (somente MongoDB)";
             try {
                 await AuditLog.create({
                     deviceId: p.deviceId,
@@ -58,8 +57,7 @@ export function registerAuditSubscriber(): () => void {
                     action: "Delete CPE",
                     details,
                     user: p.userEmail || "admin",
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    status: status as any,
+                    status: resolveDeleteStatus(p.genieAcsDeleted),
                     timestamp: event.occurredAt,
                 });
             } catch (err) {
@@ -176,6 +174,14 @@ export function registerAuditSubscriber(): () => void {
             }
         }
     };
+}
+
+/**
+ * A exclusão é "Parcial" quando o CPE sai do MongoDB mas permanece no GenieACS;
+ * "Sucesso" só quando ambos foram removidos.
+ */
+export function resolveDeleteStatus(genieAcsDeleted: boolean): AuditStatus {
+    return genieAcsDeleted ? "Sucesso" : "Parcial";
 }
 
 function sanitizeParams(params: unknown): string {

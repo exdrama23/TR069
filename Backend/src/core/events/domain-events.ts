@@ -54,7 +54,7 @@ export interface AuditLogPayload {
     user: string;
     deviceId: string;
     serialNumber?: string;
-    status?: "Sucesso" | "Falha";
+    status?: "Sucesso" | "Falha" | "Parcial";
 }
 
 export const DomainEventTypes = {
