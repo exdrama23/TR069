@@ -1,5 +1,11 @@
 import { injectable, inject } from "tsyringe";
 import { GenieNbiAdapter } from "../../../integrations/genieacs/genie-nbi.adapter";
+import {
+    BLOCKED_PREFIXES,
+    VALID_WRITE_PREFIXES,
+    isBlocked as isBlockedPath,
+    isAllowedWrite as isAllowedWritePath,
+} from "../../../integrations/genieacs/cwmp-allowlist";
 import { eventBus, createDomainEvent } from "../../../core/events/event-bus";
 import { DomainEventTypes } from "../../../core/events/domain-events";
 import type { RpcExecutedPayload, AuditLogPayload } from "../../../core/events/domain-events";
@@ -8,30 +14,9 @@ import { ForbiddenError, NotFoundError, ValidationError } from "../../../core/ut
 @injectable()
 export class RpcService {
     constructor(@inject(GenieNbiAdapter) private readonly genie: GenieNbiAdapter) {}
-    static readonly VALID_WRITE_PREFIXES = [
-        "Device.WiFi.",
-        "InternetGatewayDevice.LANDevice.1.WLANConfiguration.",
-        "Device.IP.Diagnostics.",
-        "InternetGatewayDevice.IPPingDiagnostics.",
-        "InternetGatewayDevice.TraceRouteDiagnostics.",
-        "Device.Ethernet.",
-        "InternetGatewayDevice.LANDevice.1.LANEthernetInterfaceConfig.",
-        "Device.Hosts.",
-        "InternetGatewayDevice.LANDevice.1.Hosts.",
-    ];
+    static readonly VALID_WRITE_PREFIXES = VALID_WRITE_PREFIXES;
 
-    static readonly BLOCKED_PREFIXES = [
-        "Device.DeviceInfo.",
-        "InternetGatewayDevice.DeviceInfo.",
-        "Device.ManagementServer.",
-        "InternetGatewayDevice.ManagementServer.",
-        "Device.X_",
-        "InternetGatewayDevice.X_",
-        "Device.Users.",
-        "InternetGatewayDevice.UserInterface.",
-        "Device.Services.VoiceService.",
-        "InternetGatewayDevice.Services.VoiceService.",
-    ];
+    static readonly BLOCKED_PREFIXES = BLOCKED_PREFIXES;
 
     static readonly ALLOWED_RPCS = [
         "setParameterValues",
@@ -45,11 +30,11 @@ export class RpcService {
     ];
 
     private isBlocked(path: string): boolean {
-        return RpcService.BLOCKED_PREFIXES.some(p => path.startsWith(p));
+        return isBlockedPath(path);
     }
 
     private isAllowedWrite(path: string): boolean {
-        return RpcService.VALID_WRITE_PREFIXES.some(p => path.startsWith(p));
+        return isAllowedWritePath(path);
     }
 
     private sanitizeParams(params: unknown): string {
