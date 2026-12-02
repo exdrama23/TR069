@@ -152,12 +152,13 @@ endurecidos. O que **bloqueia produção** está na Fase 0 do `project.md`:
 | Ordem | Item | Risco | Por que |
 |---|---|---|---|
 | ~~1~~ ✅ | Auditoria: enum `"Parcial"` + `resolveDeleteStatus` com spec | Baixo | **Feito**: sem perda silenciosa no delete parcial |
-| 2 (próximo) | Seed: guarda `NODE_ENV`, senha por env, remover usuário de teste | Baixo/Médio | 1 arquivo, mas mexe no bootstrap de acesso |
-| 3 | `PG_PORT` no schema Zod + remover fallback 5435 do `pg.ts` | Médio | Pode impedir boot se o ambiente não declarar a porta |
+| ~~2~~ ✅ | Seed: credenciais via env, bloqueio em produção, sem usuário de teste | Baixo | **Feito**: `resolveSeedConfig` + spec; senha nunca fica no código |
+| 3 (próximo) | `PG_PORT` no schema Zod + remover fallback 5435 do `pg.ts` | Médio | Pode impedir boot se o ambiente não declarar a porta |
 | 4 | CI: Node 24, PG 15, rodar todos os specs, corrigir 4 testes legados | Médio | Toca versões e testes antigos |
 
-**Recomendação:** o item 1 foi concluído. O próximo passo natural é o seed, que
-fecha o acesso com credenciais fixas sem tocar conexão de banco ou deploy.
+**Recomendação:** o seed agora exige `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD`
+(≥ 12 caracteres) e recusa produção sem `ALLOW_SEED_IN_PRODUCTION=true`.
+O próximo passo é o item 3 (`PG_PORT`), seguido do CI.
 
 ---
 
