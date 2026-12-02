@@ -71,7 +71,7 @@ export class DiscoveryService {
         if (!devices || devices.length === 0) {
             return res.status(404).json({ error: "Device not found" });
         }
-        const device = devices[0];
+        const device = devices[0]!;
         const serialNumber = device.DeviceID?.SerialNumber || id;
 
         const connectedDevices = await GenieAcsService.getConnectedDevices(id);
@@ -114,8 +114,10 @@ export class DiscoveryService {
                     "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.ExternalIPAddress"
                 ]?._value?.replace(/\d+$/, "1") || "192.168.1.1",
             dnsServers: [
-                device["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.DNSServers"]
-                    ?._value || "8.8.8.8",
+                (
+                    device as unknown as Record<string, { _value?: string } | undefined>
+                )["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.DNSServers"]?._value ||
+                    "8.8.8.8",
             ],
         };
 

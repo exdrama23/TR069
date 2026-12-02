@@ -18,7 +18,7 @@ export class LocationService {
         if (!devices || devices.length === 0) {
             return res.status(404).json({ error: "Device not found" });
         }
-        const device = devices[0];
+        const device = devices[0]!;
         const serialNumber = device.DeviceID?.SerialNumber || id;
         const ipAddress =
             device["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.ExternalIPAddress"]

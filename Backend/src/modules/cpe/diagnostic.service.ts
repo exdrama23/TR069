@@ -6,6 +6,25 @@ import { qs } from "../../core/utils/query";
 import type { AuthRequest } from "../../core/middleware/types";
 import { Auth, RequirePermissions } from "../../core/middleware/routeConfig";
 import { PERMISSIONS } from "../../core/middleware/permissions";
+import type { GenieAcsDevice } from "./types/genie-acs-device.type";
+
+/** Campos CWMP de diagnóstico lidos dinamicamente (não modelados em GenieAcsDevice). */
+interface DiagnosticPaths {
+    Device?: {
+        IP?: {
+            Diagnostics?: {
+                IPPing?: { DiagnosticsState?: { _value?: string } };
+                TraceRoute?: { DiagnosticsState?: { _value?: string } };
+            };
+        };
+    };
+    InternetGatewayDevice?: {
+        IPPingDiagnostics?: { DiagnosticsState?: { _value?: string } };
+        TraceRouteDiagnostics?: { DiagnosticsState?: { _value?: string } };
+    };
+}
+
+type DiagnosticDevice = GenieAcsDevice & DiagnosticPaths;
 
 export class DiagnosticService {
     @Auth()
@@ -16,7 +35,7 @@ export class DiagnosticService {
         const { host, count, timeout, dataBlockSize } = req.body;
         const devices = await GenieAcsService.getDevices({ _id: id });
         if (!devices || devices.length === 0) return res.status(404).json({ error: "Dispositivo não encontrado" });
-        const device = devices[0];
+        const device = devices[0]! as DiagnosticDevice;
         const isTr181 = !!device["Device"];
         const paramBase = isTr181 ? "Device.IP.Diagnostics.IPPing." : "InternetGatewayDevice.IPPingDiagnostics.";
 
@@ -27,7 +46,7 @@ export class DiagnosticService {
             return res.status(409).json({ error: "Já existe um ping em andamento. Aguarde a conclusão." });
         }
 
-        const params: [string, any, string][] = [
+        const params: [string, unknown, string][] = [
             [`${paramBase}Host`, host, "xsd:string"],
             [`${paramBase}NumberOfRepetitions`, count || 4, "xsd:unsignedInt"],
             [`${paramBase}Timeout`, timeout || 1000, "xsd:unsignedInt"],
@@ -56,7 +75,7 @@ export class DiagnosticService {
         const { host, maxHops, timeout } = req.body;
         const devices = await GenieAcsService.getDevices({ _id: id });
         if (!devices || devices.length === 0) return res.status(404).json({ error: "Dispositivo não encontrado" });
-        const device = devices[0];
+        const device = devices[0]! as DiagnosticDevice;
         const isTr181 = !!device["Device"];
         const paramBase = isTr181
             ? "Device.IP.Diagnostics.TraceRoute."
@@ -69,7 +88,7 @@ export class DiagnosticService {
             return res.status(409).json({ error: "Já existe um traceroute em andamento. Aguarde a conclusão." });
         }
 
-        const params: [string, any, string][] = [
+        const params: [string, unknown, string][] = [
             [`${paramBase}Host`, host, "xsd:string"],
             [`${paramBase}MaxHopCount`, maxHops || 30, "xsd:unsignedInt"],
             [`${paramBase}Timeout`, timeout || 5000, "xsd:unsignedInt"],
@@ -100,7 +119,7 @@ export class DiagnosticService {
         }
         const devices = await GenieAcsService.getDevices({ _id: id });
         if (!devices || devices.length === 0) return res.status(404).json({ error: "Dispositivo não encontrado" });
-        const device = devices[0];
+        const device = devices[0]! as DiagnosticDevice;
         const isTr181 = !!device["Device"];
 
         let projection: string[] = [];
