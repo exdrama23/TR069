@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { success, created } from "../../core/utils/response";
-import { Auth, RateLimit, RequirePermissions } from "../../core/middleware/routeConfig";
+import { Auth, RateLimit, RequirePermissions, Validate } from "../../core/middleware/routeConfig";
 import { PERMISSIONS } from "../../core/middleware/permissions";
 import { qs } from "../../core/utils/query";
 import { AuthRequest } from "../../core/middleware/types";
@@ -8,6 +8,8 @@ import { container } from "../../core/di/container";
 import { CpeQueryService } from "./services/cpe-query.service";
 import { CpeCommandService } from "./services/cpe-command.service";
 import { CpeDeviceService } from "./cpe-device.service";
+import { createCpeSchema, scheduleTaskBodySchema, updateCpeSchema } from "./dto/cpe.schema";
+import type { UpdateCpeInput } from "./dto/cpe.schema";
 
 export class CpeController {
     @Auth()
@@ -41,6 +43,7 @@ export class CpeController {
 
     @Auth()
     @RequirePermissions(PERMISSIONS.CPE_MANAGE)
+    @Validate(createCpeSchema, "body")
     static async create(req: Request, res: Response) {
         const { serialNumber, modelName, ipAddress, pppoeUser } = req.body;
         const userEmail = (req as AuthRequest).user?.email || "unknown";
@@ -58,12 +61,13 @@ export class CpeController {
 
     @Auth()
     @RequirePermissions(PERMISSIONS.CPE_MANAGE)
+    @Validate(updateCpeSchema, "body")
     static async update(req: Request, res: Response) {
         const id = qs(req.params.id);
         const result = await container
             .resolve(CpeCommandService)
-            .update(id, req.body, (req as AuthRequest).user?.email || "unknown");
-        return success(res, result, "Device updated successfully");
+            .update(id, req.body as UpdateCpeInput, (req as AuthRequest).user?.email || "unknown");
+        return success(res, result, "Dispositivo atualizado com sucesso");
     }
 
     @Auth()
@@ -73,7 +77,7 @@ export class CpeController {
         const result = await container
             .resolve(CpeCommandService)
             .delete(id, (req as AuthRequest).user?.email || "unknown");
-        return success(res, result, "Device deleted");
+        return success(res, result, "Dispositivo removido");
     }
 
     @Auth()
@@ -114,6 +118,7 @@ export class CpeController {
 
     @Auth()
     @RequirePermissions(PERMISSIONS.CPE_EXECUTE)
+    @Validate(scheduleTaskBodySchema, "body")
     static async scheduleTask(req: Request, res: Response) {
         const { deviceId, action, time } = req.body;
         const userEmail = (req as AuthRequest).user?.email || "admin";

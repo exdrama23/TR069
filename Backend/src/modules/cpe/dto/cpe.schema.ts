@@ -79,3 +79,49 @@ export const getLogsSchema = z.object({
 
 export type GetCpesInput = z.infer<typeof getCpesSchema>;
 export type CustomRpcInput = z.infer<typeof customRpcSchema>;
+
+export const pingBodySchema = z.object({
+    host: z
+        .string()
+        .trim()
+        .min(1, "Host é obrigatório")
+        .max(253)
+        .regex(/^[a-zA-Z0-9.:-]+$/, "Host inválido"),
+    count: z.coerce.number().int().min(1).max(10).default(4),
+    timeout: z.coerce.number().int().min(500).max(30000).default(1000),
+    dataBlockSize: z.coerce.number().int().min(32).max(65535).default(64),
+});
+
+export const tracerouteBodySchema = z.object({
+    host: z
+        .string()
+        .trim()
+        .min(1, "Host é obrigatório")
+        .max(253)
+        .regex(/^[a-zA-Z0-9.:-]+$/, "Host inválido"),
+    maxHops: z.coerce.number().int().min(1).max(64).default(30),
+    timeout: z.coerce.number().int().min(500).max(30000).default(5000),
+});
+
+export const updateCpeSchema = z
+    .object({
+        modelName: z.string().trim().min(1).optional(),
+        ipAddress: z.string().trim().optional(),
+        pppoeUser: z.string().trim().optional(),
+        latitude: z.coerce.number().min(-90).max(90).optional(),
+        longitude: z.coerce.number().min(-180).max(180).optional(),
+        address: z.string().trim().max(255).optional(),
+        city: z.string().trim().max(120).optional(),
+        state: z.string().trim().max(60).optional(),
+    })
+    .strict()
+    .refine(data => Object.keys(data).length > 0, {
+        message: "Informe ao menos um campo para atualizar",
+    });
+
+export const scheduleTaskBodySchema = scheduleTaskSchema.refine(
+    data => new Date(data.time).getTime() > Date.now(),
+    { message: "A data do agendamento deve ser futura", path: ["time"] },
+);
+
+export type UpdateCpeInput = z.infer<typeof updateCpeSchema>;
