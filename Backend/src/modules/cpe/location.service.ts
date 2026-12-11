@@ -12,26 +12,26 @@ export class LocationService {
     @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getDeviceLocation(req: Request, res: Response) {
         const id = qs(req.params.id);
-        if (!id) return res.status(400).json({ error: "Device ID is required" });
+        if (!id) return res.status(400).json({ error: "ID do dispositivo é obrigatório" });
 
         const devices = await GenieAcsService.getDevices({ _id: id });
         if (!devices || devices.length === 0) {
-            return res.status(404).json({ error: "Device not found" });
+            return res.status(404).json({ error: "Dispositivo não encontrado" });
         }
         const device = devices[0]!;
         const serialNumber = device.DeviceID?.SerialNumber || id;
         const ipAddress =
             device["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.ExternalIPAddress"]
-                ?._value || "127.0.0.1";
+                ?._value ?? null;
 
         const query: Record<string, unknown>[] = [{ serialNumber }, { genieAcsId: id }];
         if (mongoose.isValidObjectId(id)) {
             query.push({ _id: id });
         }
 
-        let cpeRecord = await Cpe.findOne({ $or: query });
+        const cpeRecord = await Cpe.findOne({ $or: query });
 
-        if (cpeRecord && cpeRecord.latitude && cpeRecord.longitude) {
+        if (cpeRecord?.latitude != null && cpeRecord?.longitude != null) {
             return res.json({
                 serialNumber: cpeRecord.serialNumber,
                 latitude: cpeRecord.latitude,
@@ -39,40 +39,15 @@ export class LocationService {
                 address: cpeRecord.address,
                 city: cpeRecord.city,
                 state: cpeRecord.state,
-                ipAddress: ipAddress,
+                ipAddress,
                 source: "database",
             });
         }
 
-        const hash = serialNumber.split("").reduce((acc: number, char: string) => acc + char.charCodeAt(0), 0);
-        const lat = Number((-23.5505 + (hash % 100) * 0.001).toFixed(4));
-        const lng = Number((-46.6333 + (hash % 80) * 0.001).toFixed(4));
-
-        if (!cpeRecord) {
-            cpeRecord = await Cpe.findOneAndUpdate(
-                { serialNumber: serialNumber },
-                { $setOnInsert: { serialNumber, modelName: device.DeviceID?.ProductClass || "N/A", ipAddress } },
-                { upsert: true, new: true },
-            );
-        }
-
-        if (!cpeRecord) {
-            return res.status(500).json({ error: "Failed to create device record" });
-        }
-
-        cpeRecord.latitude = lat;
-        cpeRecord.longitude = lng;
-        await cpeRecord.save();
-
-        res.json({
+        return res.status(404).json({
+            error: "Localização não cadastrada para este dispositivo",
             serialNumber,
-            latitude: lat,
-            longitude: lng,
-            address: "Localização aproximada",
-            city: "São Paulo",
-            state: "SP",
             ipAddress,
-            source: "estimated",
         });
     }
 }
