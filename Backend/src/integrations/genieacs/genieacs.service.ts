@@ -1,7 +1,7 @@
 // Fachada legada mantida por compatibilidade: toda a resiliência mora no GenieNbiAdapter; migração dos call sites para injeção direta é tarefa futura.
 import { container } from "../../core/di/container";
 import { GenieNbiAdapter } from "./genie-nbi.adapter";
-import type { GenieTaskResult, PresetConfiguration, RegisteredDevice } from "./genie-nbi.adapter";
+import type { DeviceLogEntry, GenieTaskResult, PresetConfiguration, RegisteredDevice } from "./genie-nbi.adapter";
 
 function genie(): GenieNbiAdapter {
     return container.resolve(GenieNbiAdapter);
@@ -69,7 +69,7 @@ class GenieAcsService {
         return genie().getParameterValuesRaw(deviceId, parameters);
     }
 
-    static async getDeviceLogs(deviceId: string) {
+    static async getDeviceLogs(deviceId: string): Promise<DeviceLogEntry[]> {
         return genie().getDeviceLogs(deviceId);
     }
 

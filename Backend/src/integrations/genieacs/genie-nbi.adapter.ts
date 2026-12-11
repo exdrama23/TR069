@@ -9,6 +9,14 @@ import type { ICpeModel } from "../../modules/cpe/models/cpe.model";
 import type { GenieAcsDevice } from "../../modules/cpe/types/genie-acs-device.type";
 import { genieacsRequestsTotal, genieacsRequestDuration } from "../../infra/metrics/metrics.definitions";
 
+export type DeviceLogLevel = "ERROR" | "INFO";
+
+export interface DeviceLogEntry {
+    level: DeviceLogLevel;
+    message: string;
+    timestamp: string;
+}
+
 export interface PresetConfiguration {
     type: string;
     [key: string]: unknown;
@@ -324,15 +332,17 @@ export class GenieNbiAdapter {
         );
     }
 
-    async getDeviceLogs(deviceId: string) {
+    async getDeviceLogs(deviceId: string): Promise<DeviceLogEntry[]> {
         try {
             return await this.withResilience(() =>
                 this.nbi.get(`/faults`, { params: { query: JSON.stringify({ device: deviceId }) } }).then(r =>
-                    (r.data as GenieFaultEntry[]).map(f => ({
-                        level: f.code ? "ERROR" : "INFO",
-                        message: f.message || `Event: ${f.event}`,
-                        timestamp: f.timestamp || new Date().toISOString(),
-                    })),
+                    (r.data as GenieFaultEntry[]).map(
+                        (f): DeviceLogEntry => ({
+                            level: f.code ? "ERROR" : "INFO",
+                            message: f.message || `Event: ${f.event}`,
+                            timestamp: f.timestamp || new Date().toISOString(),
+                        }),
+                    ),
                 ),
             );
         } catch (err) {
