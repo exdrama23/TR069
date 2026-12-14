@@ -1,14 +1,17 @@
 import "reflect-metadata";
 import type { Request, Response } from "express";
-import GenieAcsService from "../../integrations/genieacs/genieacs.service";
-import AuditLog from "../audit/audit.model";
+import { container } from "../../core/di/container";
+import { GenieNbiAdapter } from "../../integrations/genieacs/genie-nbi.adapter";
 import { qs } from "../../core/utils/query";
+import { success } from "../../core/utils/response";
+import { AppError, NotFoundError, ValidationError } from "../../core/utils/errorClasses";
 import type { AuthRequest } from "../../core/middleware/types";
-import { Auth, RequirePermissions } from "../../core/middleware/routeConfig";
+import { Auth, RequirePermissions, Validate } from "../../core/middleware/routeConfig";
+import { pingBodySchema, tracerouteBodySchema } from "./dto/cpe.schema";
 import { PERMISSIONS } from "../../core/middleware/permissions";
 import type { GenieAcsDevice } from "./types/genie-acs-device.type";
+import { cpeCwmpQueue } from "./queues/cpe-cwmp.queue";
 
-/** Campos CWMP de diagnóstico lidos dinamicamente (não modelados em GenieAcsDevice). */
 interface DiagnosticPaths {
     Device?: {
         IP?: {
@@ -29,12 +32,16 @@ type DiagnosticDevice = GenieAcsDevice & DiagnosticPaths;
 export class DiagnosticService {
     @Auth()
     @RequirePermissions(PERMISSIONS.CPE_EXECUTE)
+    @Validate(pingBodySchema, "body")
     static async runPing(req: Request, res: Response) {
         const id = qs(req.params.id);
-        if (!id) return res.status(400).json({ error: "ID do dispositivo é obrigatório" });
+        if (!id) throw new ValidationError("ID do dispositivo é obrigatório");
+
         const { host, count, timeout, dataBlockSize } = req.body;
-        const devices = await GenieAcsService.getDevices({ _id: id });
-        if (!devices || devices.length === 0) return res.status(404).json({ error: "Dispositivo não encontrado" });
+        const genieAdapter = container.resolve(GenieNbiAdapter);
+        const devices = await genieAdapter.getDevices({ _id: id });
+        if (!devices || devices.length === 0) throw new NotFoundError("Dispositivo");
+
         const device = devices[0]! as DiagnosticDevice;
         const isTr181 = !!device["Device"];
         const paramBase = isTr181 ? "Device.IP.Diagnostics.IPPing." : "InternetGatewayDevice.IPPingDiagnostics.";
@@ -43,7 +50,7 @@ export class DiagnosticService {
             ? device.Device?.IP?.Diagnostics?.IPPing?.DiagnosticsState?._value
             : device.InternetGatewayDevice?.IPPingDiagnostics?.DiagnosticsState?._value;
         if (currentState === "Requested" || currentState === "Running") {
-            return res.status(409).json({ error: "Já existe um ping em andamento. Aguarde a conclusão." });
+            throw new AppError("Já existe um ping em andamento. Aguarde a conclusão.", 409, "CONFLICT");
         }
 
         const params: [string, unknown, string][] = [
@@ -54,27 +61,30 @@ export class DiagnosticService {
             [`${paramBase}DiagnosticsState`, "Requested", "xsd:string"],
         ];
 
-        await GenieAcsService.setMultipleParameters(id, params);
-        await AuditLog.create({
+        const job = await cpeCwmpQueue.add(`ping_${id}`, {
+            action: "ping",
             deviceId: id,
             serialNumber: device.DeviceID?.SerialNumber || id,
-            action: "Ping Diagnostic",
-            details: `Ping para: ${host}`,
-            user: (req as AuthRequest).user?.email || "unknown",
-            status: "Sucesso",
-            timestamp: new Date(),
+            userEmail: (req as AuthRequest).user?.email || "unknown",
+            host,
+            params,
         });
-        res.json({ message: "Diagnóstico de ping iniciado", state: "Requested" });
+
+        return success(res, { jobId: job.id ?? "", state: "Queued" }, "Diagnóstico de ping enfileirado", 202);
     }
 
     @Auth()
     @RequirePermissions(PERMISSIONS.CPE_EXECUTE)
+    @Validate(tracerouteBodySchema, "body")
     static async runTraceroute(req: Request, res: Response) {
         const id = qs(req.params.id);
-        if (!id) return res.status(400).json({ error: "ID do dispositivo é obrigatório" });
+        if (!id) throw new ValidationError("ID do dispositivo é obrigatório");
+
         const { host, maxHops, timeout } = req.body;
-        const devices = await GenieAcsService.getDevices({ _id: id });
-        if (!devices || devices.length === 0) return res.status(404).json({ error: "Dispositivo não encontrado" });
+        const genieAdapter = container.resolve(GenieNbiAdapter);
+        const devices = await genieAdapter.getDevices({ _id: id });
+        if (!devices || devices.length === 0) throw new NotFoundError("Dispositivo");
+
         const device = devices[0]! as DiagnosticDevice;
         const isTr181 = !!device["Device"];
         const paramBase = isTr181
@@ -85,7 +95,7 @@ export class DiagnosticService {
             ? device.Device?.IP?.Diagnostics?.TraceRoute?.DiagnosticsState?._value
             : device.InternetGatewayDevice?.TraceRouteDiagnostics?.DiagnosticsState?._value;
         if (currentState === "Requested" || currentState === "Running") {
-            return res.status(409).json({ error: "Já existe um traceroute em andamento. Aguarde a conclusão." });
+            throw new AppError("Já existe um traceroute em andamento. Aguarde a conclusão.", 409, "CONFLICT");
         }
 
         const params: [string, unknown, string][] = [
@@ -95,17 +105,16 @@ export class DiagnosticService {
             [`${paramBase}DiagnosticsState`, "Requested", "xsd:string"],
         ];
 
-        await GenieAcsService.setMultipleParameters(id, params);
-        await AuditLog.create({
+        const job = await cpeCwmpQueue.add(`traceroute_${id}`, {
+            action: "traceroute",
             deviceId: id,
             serialNumber: device.DeviceID?.SerialNumber || id,
-            action: "Traceroute Diagnostic",
-            details: `Traceroute para: ${host}`,
-            user: (req as AuthRequest).user?.email || "unknown",
-            status: "Sucesso",
-            timestamp: new Date(),
+            userEmail: (req as AuthRequest).user?.email || "unknown",
+            host,
+            params,
         });
-        res.json({ message: "Diagnóstico de traceroute iniciado", state: "Requested" });
+
+        return success(res, { jobId: job.id ?? "", state: "Queued" }, "Diagnóstico de traceroute enfileirado", 202);
     }
 
     @Auth()
@@ -113,12 +122,15 @@ export class DiagnosticService {
     static async getResults(req: Request, res: Response) {
         const id = qs(req.params.id);
         const type = qs(req.params.type);
-        if (!id) return res.status(400).json({ error: "ID do dispositivo é obrigatório" });
+        if (!id) throw new ValidationError("ID do dispositivo é obrigatório");
         if (type !== "ping" && type !== "traceroute") {
-            return res.status(400).json({ error: "Tipo de diagnóstico deve ser ping ou traceroute" });
+            throw new ValidationError("Tipo de diagnóstico deve ser ping ou traceroute");
         }
-        const devices = await GenieAcsService.getDevices({ _id: id });
-        if (!devices || devices.length === 0) return res.status(404).json({ error: "Dispositivo não encontrado" });
+
+        const genieAdapter = container.resolve(GenieNbiAdapter);
+        const devices = await genieAdapter.getDevices({ _id: id });
+        if (!devices || devices.length === 0) throw new NotFoundError("Dispositivo");
+
         const device = devices[0]! as DiagnosticDevice;
         const isTr181 = !!device["Device"];
 
@@ -150,8 +162,8 @@ export class DiagnosticService {
             ];
         }
 
-        const freshDevice = await GenieAcsService.getDiagnosticResults(id, projection);
-        if (!freshDevice) return res.status(404).json({ error: "Resultados do diagnóstico não encontrados" });
+        const freshDevice = await genieAdapter.getDiagnosticResults(id, projection);
+        if (!freshDevice) throw new NotFoundError("Resultados do diagnóstico");
 
         let result = null;
         if (type === "ping") {
@@ -164,6 +176,6 @@ export class DiagnosticService {
                 : freshDevice.InternetGatewayDevice?.TraceRouteDiagnostics;
         }
 
-        res.json(result || { DiagnosticsState: "None" });
+        return success(res, result || { DiagnosticsState: "None" });
     }
 }

@@ -66,7 +66,10 @@ describe("CpeQueryService", () => {
         });
 
         it("returns device data with metrics", async () => {
-            const service = makeService({ devices: [mockDevice] });
+            const service = makeService({
+                devices: [mockDevice],
+                opticalBatch: new Map([["507f191e810c19729de860ea", -20]]),
+            });
 
             const cpe = await service.getById("507f191e810c19729de860ea");
 

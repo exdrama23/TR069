@@ -48,7 +48,9 @@ function getIpAddress(device: GenieAcsDevice): string {
         getValue<string>(
             device,
             "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.ExternalIPAddress",
-        ) ?? "127.0.0.1"
+            "Device.PPP.Interface.1.IPCP.LocalIPAddress",
+            "Device.IP.Interface.1.IPv4Address.1.IPAddress",
+        ) ?? DEFAULT_STRING
     );
 }
 

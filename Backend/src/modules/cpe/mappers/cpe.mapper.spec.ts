@@ -112,5 +112,17 @@ describe("cpe.mapper", () => {
         expect(result.serialNumber).toBe("N/A");
         expect(result.softwareVersion).toBe("N/A");
         expect(result.macAddress).toBe("N/A");
+        expect(result.ipAddress).toBe("N/A");
+    });
+
+    it("should extract TR-181 IP address without falling back to 127.0.0.1", () => {
+        const device = {
+            _id: "tr181-ip",
+            "Device.IP.Interface.1.IPv4Address.1.IPAddress": { _value: "192.0.2.44" },
+        } as unknown as GenieAcsDevice;
+
+        const result = fromGenieAcsDevice(device, baseMetrics, -21, 5, 10);
+
+        expect(result.ipAddress).toBe("192.0.2.44");
     });
 });

@@ -1,7 +1,7 @@
 import { inject, injectable } from "tsyringe";
 import { CpeRepository } from "../cpe.repository";
 import { CpeGenieAdapter } from "../adapters/cpe-genie.adapter";
-import { CpeEntity } from "../entities/cpe.entity";
+import { CpeEntity, type CpeStatus } from "../entities/cpe.entity";
 import { fromDocument, fromGenieAcsDevice } from "../mappers/cpe.mapper";
 import type { GenieAcsDevice } from "../types/genie-acs-device.type";
 import { NotFoundError } from "../../../core/utils/errorClasses";
@@ -9,10 +9,6 @@ import logger from "../../../core/logger/logger";
 import { metricsPool as pool } from "../../../infra/database/pg";
 import MonitoringService from "../../monitoring/monitoring.service";
 import { CpeCache } from "../../../infra/cache/cpe-cache";
-
-// TODO: adapter já em uso via CpeGenieAdapter. Se precisar trocar implementação direta de
-// GenieAcsService, ajustar apenas o adapter (../adapters/cpe-genie.adapter) — este serviço
-// permanece desacoplado.
 
 export interface ListCpesParams {
     serialNumber?: string;
@@ -26,6 +22,55 @@ export interface ListCpesParams {
     hardwareVersion?: string;
 }
 
+interface BatchMetricRow {
+    rx_signal_dbm: number | null;
+    cpu_usage_pct: number;
+    mem_usage_pct: number;
+    status: string | null;
+}
+
+export function escapeRegex(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function resolveDeviceStatus(opticalSignal: number | null, lastMetricStatus?: string | null): CpeStatus {
+    if (lastMetricStatus === "Offline") return "Offline";
+    if (opticalSignal !== null) {
+        return opticalSignal > -25 ? "Online" : "Warning";
+    }
+    if (lastMetricStatus === "Online" || lastMetricStatus === "Warning") {
+        return lastMetricStatus;
+    }
+    return "Offline";
+}
+
+function extractDeviceIp(device: GenieAcsDevice): string | null {
+    const ip =
+        device["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.ExternalIPAddress"]
+            ?._value ||
+        device["Device.PPP.Interface.1.IPCP.LocalIPAddress"]?._value ||
+        device["Device.IP.Interface.1.IPv4Address.1.IPAddress"]?._value ||
+        null;
+
+    if (!ip || ip === "127.0.0.1") return null;
+    return ip;
+}
+
+function matchesPendingFilters(cpe: CpeEntity, params: ListCpesParams): boolean {
+    if (params.status && cpe.status !== params.status) return false;
+    if (params.serialNumber && !cpe.serialNumber.toLowerCase().includes(params.serialNumber.toLowerCase())) {
+        return false;
+    }
+    if (params.productClass && cpe.productClass !== params.productClass) return false;
+    if (params.model && cpe.modelName !== params.model) return false;
+    if (params.hardwareVersion && cpe.hardwareVersion !== params.hardwareVersion) return false;
+    if (params.firmware && !cpe.softwareVersion.toLowerCase().includes(params.firmware.toLowerCase())) return false;
+    if (params.ipAddress && !cpe.ipAddress.toLowerCase().includes(params.ipAddress.toLowerCase())) return false;
+    if (params.pppoeUser && !cpe.pppoeUser.toLowerCase().includes(params.pppoeUser.toLowerCase())) return false;
+    if (params.wanMac && !cpe.macAddress.toLowerCase().includes(params.wanMac.toLowerCase())) return false;
+    return true;
+}
+
 @injectable()
 export class CpeQueryService {
     constructor(
@@ -34,34 +79,26 @@ export class CpeQueryService {
         @inject(CpeCache) private readonly cache: CpeCache,
     ) {}
 
-    /**
-     * Helper para buscar métricas de múltiplos dispositivos em lote.
-     * Reduz N+1 queries para 1 batch query em device_metrics.
-     */
-    private async getMetricsBatch(
-        serialNumbers: string[],
-    ): Promise<Map<string, { rx_signal_dbm: number; cpu_usage_pct: number; mem_usage_pct: number }>> {
+    private async getMetricsBatch(serialNumbers: string[]): Promise<Map<string, BatchMetricRow>> {
         if (serialNumbers.length === 0) return new Map();
 
         try {
             const result = await pool.query(
-                `SELECT DISTINCT ON (serial_number) 
-          serial_number, rx_signal_dbm, cpu_usage_pct, mem_usage_pct
-         FROM device_metrics 
+                `SELECT DISTINCT ON (serial_number)
+          serial_number, rx_signal_dbm, cpu_usage_pct, mem_usage_pct, status
+         FROM device_metrics
          WHERE serial_number = ANY($1)
          ORDER BY serial_number, time DESC`,
                 [serialNumbers],
             );
 
-            const metricsMap = new Map<
-                string,
-                { rx_signal_dbm: number; cpu_usage_pct: number; mem_usage_pct: number }
-            >();
+            const metricsMap = new Map<string, BatchMetricRow>();
             for (const row of result.rows) {
                 metricsMap.set(row.serial_number, {
-                    rx_signal_dbm: row.rx_signal_dbm ?? 0,
+                    rx_signal_dbm: row.rx_signal_dbm != null ? Number(row.rx_signal_dbm) : null,
                     cpu_usage_pct: row.cpu_usage_pct ?? 0,
                     mem_usage_pct: row.mem_usage_pct ?? 0,
+                    status: row.status ?? null,
                 });
             }
             return metricsMap;
@@ -80,7 +117,7 @@ export class CpeQueryService {
                 return cached;
             }
         } catch {
-            // fallback to DB on Redis error
+            logger.debug({ cacheKey }, "[CpeQueryService] list cache unavailable");
         }
 
         const {
@@ -96,27 +133,35 @@ export class CpeQueryService {
         } = params;
 
         const pendingDevices = await this.cpeRepo.findPending();
-        const pendingCpes = pendingDevices.map(fromDocument);
+        const pendingCpes = pendingDevices.map(fromDocument).filter(cpe => matchesPendingFilters(cpe, params));
+
+        if (productClass && model && productClass !== model) {
+            return pendingCpes;
+        }
 
         const query: Record<string, unknown> = {};
-        if (productClass) (query as Record<string, unknown>)["DeviceID.ProductClass"] = productClass;
-        if (model) (query as Record<string, unknown>)["DeviceID.ProductClass"] = model;
-        if (snFilter)
-            (query as Record<string, unknown>)["DeviceID.SerialNumber"] = {
-                $regex: snFilter,
+        const effectiveProductClass = productClass || model;
+        if (effectiveProductClass) {
+            query["DeviceID.ProductClass"] = effectiveProductClass;
+        }
+        if (snFilter) {
+            query["DeviceID.SerialNumber"] = {
+                $regex: escapeRegex(snFilter),
                 $options: "i",
             };
+        }
         if (firmware) {
-            (query as Record<string, unknown>).$or = [
+            const escapedFirmware = escapeRegex(firmware);
+            query.$or = [
                 {
                     "InternetGatewayDevice.DeviceInfo.SoftwareVersion": {
-                        $regex: firmware,
+                        $regex: escapedFirmware,
                         $options: "i",
                     },
                 },
                 {
                     "Device.DeviceInfo.SoftwareVersion": {
-                        $regex: firmware,
+                        $regex: escapedFirmware,
                         $options: "i",
                     },
                 },
@@ -125,13 +170,11 @@ export class CpeQueryService {
 
         const devices: GenieAcsDevice[] = await this.genieAdapter.getDevices(query);
 
-        // Pre-fetch all metrics in batch to avoid N+1 queries
         const serialNumbers: string[] = devices
             .map(d => d.DeviceID?.SerialNumber)
             .filter((v: string | undefined): v is string => Boolean(v));
         const metricsBatch = await this.getMetricsBatch(serialNumbers);
 
-        // Batch optical signals in 1 NBI call (evita N*HTTP)
         const deviceIds: string[] = devices.map(d => d._id).filter((v: string | undefined): v is string => Boolean(v));
         let opticalBatch = new Map<string, number>();
         try {
@@ -143,7 +186,6 @@ export class CpeQueryService {
             opticalBatch = new Map();
         }
 
-        // Process devices com mapeamento SÍNCRONO (CPU only, sem I/O por device)
         const genieacsCpes: (CpeEntity | null)[] = devices.map((device): CpeEntity | null => {
             const hwVersion: string =
                 device["InternetGatewayDevice.DeviceInfo.HardwareVersion"]?._value ||
@@ -155,15 +197,16 @@ export class CpeQueryService {
             const serialNumber: string | undefined = device.DeviceID?.SerialNumber as string | undefined;
             const batchMetrics = serialNumber ? metricsBatch.get(serialNumber) : null;
 
-            // getMetricsBatch é fonte primária; opticalBatch sobrescreve se existir (1 chamada batch)
-            let realSignal: number = batchMetrics?.rx_signal_dbm ?? 0;
+            let realSignal: number | null = batchMetrics?.rx_signal_dbm ?? null;
             const opticalFromBatch = opticalBatch.get(device._id as string);
             if (opticalFromBatch != null) realSignal = opticalFromBatch;
+
             const realCpu: number = batchMetrics?.cpu_usage_pct ?? 0;
             const realMem: number = batchMetrics?.mem_usage_pct ?? 0;
+            const resolvedStatus = resolveDeviceStatus(realSignal, batchMetrics?.status);
 
             const metrics = {
-                status: realSignal > -25 ? "Online" : "Warning",
+                status: resolvedStatus,
                 latency: 0,
                 packetLoss: 0,
                 trafficRx: 0,
@@ -171,7 +214,7 @@ export class CpeQueryService {
                 lastCheck: new Date(),
             };
 
-            const cpe = fromGenieAcsDevice(device, metrics, realSignal, realCpu, realMem);
+            const cpe = fromGenieAcsDevice(device, metrics, realSignal ?? 0, realCpu, realMem);
 
             if (statusFilter && cpe.status !== statusFilter) return null;
             if (ipFilter && !cpe.ipAddress.toLowerCase().includes(ipFilter.toLowerCase())) return null;
@@ -183,7 +226,6 @@ export class CpeQueryService {
 
         const result = [...pendingCpes, ...genieacsCpes.filter((c): c is CpeEntity => c !== null)];
 
-        // fire-and-forget
         try {
             await this.cache.setListCache(cacheKey, result, 30);
         } catch (err) {
@@ -194,7 +236,6 @@ export class CpeQueryService {
     }
 
     async getById(id: string): Promise<CpeEntity> {
-        // Cache por ID
         try {
             const cached = await this.cache.getByIdCache(id);
             if (cached) {
@@ -202,7 +243,7 @@ export class CpeQueryService {
                 return cached;
             }
         } catch {
-            // fallback
+            logger.debug({ id }, "[CpeQueryService] getById cache unavailable");
         }
 
         const devices: GenieAcsDevice[] = await this.genieAdapter.getDevices({ _id: id });
@@ -211,31 +252,28 @@ export class CpeQueryService {
         const device = devices[0] as GenieAcsDevice;
         const serialNumber: string | undefined = device.DeviceID?.SerialNumber;
 
-        // Use batch metrics helper for single device too
-        const metricsBatch = serialNumber ? await this.getMetricsBatch([serialNumber]) : new Map();
+        const metricsBatch = serialNumber ? await this.getMetricsBatch([serialNumber]) : new Map<string, BatchMetricRow>();
         const batchMetrics = serialNumber ? metricsBatch.get(serialNumber) : null;
 
-        let opticalSignal: number = batchMetrics?.rx_signal_dbm ?? 0;
+        let opticalSignal: number | null = batchMetrics?.rx_signal_dbm ?? null;
         const realCpu: number = batchMetrics?.cpu_usage_pct ?? 0;
         const realMem: number = batchMetrics?.mem_usage_pct ?? 0;
 
-        // Optical via batch (1 chamada) ao invés de getOpticalSignal por device
         try {
             const batch = await this.genieAdapter.getOpticalBatch([device._id as string]);
             const fromBatch = batch.get(device._id as string);
             if (fromBatch != null) opticalSignal = fromBatch;
         } catch {
-            // fallback to batch metrics; opcional: tentar getOpticalSignal cacheado
             try {
                 const signal = await this.genieAdapter.getOpticalSignal(device._id as string);
                 if (signal != null) opticalSignal = signal;
             } catch {
-                // fallback to batch metrics
+                logger.debug({ id }, "[CpeQueryService] optical signal fallback to metrics batch");
             }
         }
 
         const metrics = {
-            status: opticalSignal > -25 ? "Online" : "Warning",
+            status: resolveDeviceStatus(opticalSignal, batchMetrics?.status),
             latency: 0,
             packetLoss: 0,
             trafficRx: 0,
@@ -243,7 +281,7 @@ export class CpeQueryService {
             lastCheck: new Date(),
         };
 
-        const cpe = fromGenieAcsDevice(device, metrics, opticalSignal, realCpu, realMem);
+        const cpe = fromGenieAcsDevice(device, metrics, opticalSignal ?? 0, realCpu, realMem);
 
         try {
             await this.cache.setByIdCache(id, cpe, 30);
@@ -266,19 +304,30 @@ export class CpeQueryService {
         if (!devices || devices.length === 0) throw new NotFoundError("Dispositivo");
 
         const device = devices[0] as GenieAcsDevice;
-        const ip: string =
-            device["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.ExternalIPAddress"]
-                ?._value || "127.0.0.1";
-        // MonitoringService é classe estática — chamada direta conforme especificado
-        const metrics = await MonitoringService.getDeviceMetrics(ip === "127.0.0.1" ? "127.0.0.1" : ip);
+        const uptime =
+            device["InternetGatewayDevice.DeviceInfo.UpTime"]?._value ||
+            device["Device.DeviceInfo.UpTime"]?._value ||
+            0;
+        const lastInform = device.lastInform ?? new Date().toISOString();
+        const ip = extractDeviceIp(device);
+
+        if (!ip) {
+            return {
+                status: "Offline",
+                uptime,
+                lastInform,
+                latency: 0,
+                packetLoss: 100,
+                lastCheck: new Date().toISOString(),
+            };
+        }
+
+        const metrics = await MonitoringService.getDeviceMetrics(ip);
 
         return {
             status: metrics.status,
-            uptime:
-                device["InternetGatewayDevice.DeviceInfo.UpTime"]?._value ||
-                device["Device.DeviceInfo.UpTime"]?._value ||
-                0,
-            lastInform: device.lastInform ?? new Date().toISOString(),
+            uptime,
+            lastInform,
             latency: metrics.latency,
             packetLoss: metrics.packetLoss,
             lastCheck: metrics.lastCheck.toISOString(),

@@ -4,12 +4,24 @@ import { ErrorResponse, SuccessMessage } from "../../core/config/openapi/compone
 import {
     getCpesSchema,
     getCpeParamsSchema,
-    pingDiagnosticSchema,
-    tracerouteDiagnosticSchema,
+    pingBodySchema,
+    tracerouteBodySchema,
     getDiagnosticParamsSchema,
     createCpeSchema,
+    updateCpeSchema,
+    scheduleTaskBodySchema,
 } from "./dto/cpe.schema";
-import { deviceId } from "../../shared/schemas/shared/deviceId.schema";
+
+const QueuedJobResponse = z.object({
+    success: z.literal(true),
+    data: z.object({
+        jobId: z.string(),
+        status: z.string().optional(),
+        state: z.string().optional(),
+        message: z.string().optional(),
+    }),
+    message: z.string(),
+});
 
 export function registerCpeRoutes() {
     registry.registerPath({
@@ -20,7 +32,7 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: { query: getCpesSchema },
         responses: {
-            200: { description: "List of CPEs with metrics", content: { "application/json": { schema: z.any() } } },
+            200: { description: "List of CPEs with metrics", content: { "application/json": { schema: z.unknown() } } },
         },
     });
 
@@ -36,7 +48,7 @@ export function registerCpeRoutes() {
         responses: {
             201: {
                 description: "Device registered",
-                content: { "application/json": { schema: z.object({ message: z.string(), device: z.any() }) } },
+                content: { "application/json": { schema: z.object({ message: z.string(), device: z.unknown() }) } },
             },
             400: { description: "Validation error", content: { "application/json": { schema: ErrorResponse } } },
         },
@@ -50,7 +62,7 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: { params: getCpeParamsSchema },
         responses: {
-            200: { description: "CPE details with metrics", content: { "application/json": { schema: z.any() } } },
+            200: { description: "CPE details with metrics", content: { "application/json": { schema: z.unknown() } } },
             404: { description: "Not found", content: { "application/json": { schema: ErrorResponse } } },
         },
     });
@@ -66,13 +78,14 @@ export function registerCpeRoutes() {
             body: {
                 content: {
                     "application/json": {
-                        schema: z.object({ modelName: z.string().optional(), ipAddress: z.string().optional() }),
+                        schema: updateCpeSchema,
                     },
                 },
             },
         },
         responses: {
-            200: { description: "Updated device", content: { "application/json": { schema: z.any() } } },
+            200: { description: "Updated device", content: { "application/json": { schema: z.unknown() } } },
+            400: { description: "Validation error", content: { "application/json": { schema: ErrorResponse } } },
         },
     });
 
@@ -96,7 +109,7 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: { params: getCpeParamsSchema },
         responses: {
-            200: { description: "Reboot command sent", content: { "application/json": { schema: SuccessMessage } } },
+            202: { description: "Reboot command queued", content: { "application/json": { schema: QueuedJobResponse } } },
         },
     });
 
@@ -108,7 +121,7 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: { params: getCpeParamsSchema },
         responses: {
-            200: { description: "Sync command sent", content: { "application/json": { schema: SuccessMessage } } },
+            202: { description: "Sync command queued", content: { "application/json": { schema: QueuedJobResponse } } },
         },
     });
 
@@ -120,7 +133,7 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: { params: getCpeParamsSchema },
         responses: {
-            200: { description: "Health metrics", content: { "application/json": { schema: z.any() } } },
+            200: { description: "Health metrics", content: { "application/json": { schema: z.unknown() } } },
         },
     });
 
@@ -132,7 +145,7 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: { params: getCpeParamsSchema },
         responses: {
-            200: { description: "Connected hosts list", content: { "application/json": { schema: z.any() } } },
+            200: { description: "Connected hosts list", content: { "application/json": { schema: z.unknown() } } },
         },
     });
 
@@ -144,7 +157,7 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: { params: getCpeParamsSchema },
         responses: {
-            200: { description: "Ports information", content: { "application/json": { schema: z.any() } } },
+            200: { description: "Ports information", content: { "application/json": { schema: z.unknown() } } },
         },
     });
 
@@ -156,7 +169,7 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: { params: getCpeParamsSchema },
         responses: {
-            200: { description: "Device logs", content: { "application/json": { schema: z.any() } } },
+            200: { description: "Device logs", content: { "application/json": { schema: z.unknown() } } },
         },
     });
 
@@ -168,7 +181,8 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: { params: getCpeParamsSchema },
         responses: {
-            200: { description: "Location data", content: { "application/json": { schema: z.any() } } },
+            200: { description: "Location data", content: { "application/json": { schema: z.unknown() } } },
+            404: { description: "Location not registered", content: { "application/json": { schema: ErrorResponse } } },
         },
     });
 
@@ -180,7 +194,7 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: { params: getCpeParamsSchema },
         responses: {
-            200: { description: "Discovery data", content: { "application/json": { schema: z.any() } } },
+            200: { description: "Discovery data", content: { "application/json": { schema: z.unknown() } } },
         },
     });
 
@@ -192,10 +206,10 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: {
             params: getCpeParamsSchema,
-            body: { content: { "application/json": { schema: pingDiagnosticSchema.omit({ id: true }) } } },
+            body: { content: { "application/json": { schema: pingBodySchema } } },
         },
         responses: {
-            202: { description: "Ping diagnostic initiated", content: { "application/json": { schema: z.any() } } },
+            202: { description: "Ping diagnostic queued", content: { "application/json": { schema: QueuedJobResponse } } },
         },
     });
 
@@ -207,10 +221,10 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: {
             params: getCpeParamsSchema,
-            body: { content: { "application/json": { schema: tracerouteDiagnosticSchema.omit({ id: true }) } } },
+            body: { content: { "application/json": { schema: tracerouteBodySchema } } },
         },
         responses: {
-            202: { description: "Traceroute initiated", content: { "application/json": { schema: z.any() } } },
+            202: { description: "Traceroute queued", content: { "application/json": { schema: QueuedJobResponse } } },
         },
     });
 
@@ -222,7 +236,7 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: { params: getDiagnosticParamsSchema },
         responses: {
-            200: { description: "Diagnostic results", content: { "application/json": { schema: z.any() } } },
+            200: { description: "Diagnostic results", content: { "application/json": { schema: z.unknown() } } },
         },
     });
 
@@ -234,7 +248,7 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: { params: getCpeParamsSchema },
         responses: {
-            200: { description: "RPC parameters", content: { "application/json": { schema: z.any() } } },
+            200: { description: "RPC parameters", content: { "application/json": { schema: z.unknown() } } },
         },
     });
 
@@ -248,13 +262,13 @@ export function registerCpeRoutes() {
             body: {
                 content: {
                     "application/json": {
-                        schema: z.object({ deviceId: z.string(), rpc: z.string(), params: z.any().optional() }),
+                        schema: z.object({ deviceId: z.string(), rpc: z.string(), params: z.unknown().optional() }),
                     },
                 },
             },
         },
         responses: {
-            200: { description: "RPC result", content: { "application/json": { schema: z.any() } } },
+            200: { description: "RPC result", content: { "application/json": { schema: z.unknown() } } },
         },
     });
 
@@ -266,11 +280,11 @@ export function registerCpeRoutes() {
         security: [{ bearerAuth: [] }],
         request: {
             body: {
-                content: { "application/json": { schema: z.object({ deviceId: z.string(), action: z.string() }) } },
+                content: { "application/json": { schema: scheduleTaskBodySchema } },
             },
         },
         responses: {
-            201: { description: "Task scheduled", content: { "application/json": { schema: z.any() } } },
+            202: { description: "Task scheduled", content: { "application/json": { schema: QueuedJobResponse } } },
         },
     });
 }

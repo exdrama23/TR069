@@ -10,6 +10,7 @@ import { ValidationError } from "../../../core/utils/errorClasses";
 import mongoose from "mongoose";
 import type { ICpeModel } from "../models/cpe.model";
 import type { RegisteredDevice } from "../../../integrations/genieacs/genie-nbi.adapter";
+import type { UpdateCpeInput } from "../dto/cpe.schema";
 
 export interface CreateCpeParams {
     serialNumber: string;
@@ -67,7 +68,6 @@ export class CpeCommandService {
             ),
         );
 
-        // Invalida cache de list (create afeta listagem)
         try {
             await this.cache.invalidateListCache();
         } catch (err) {
@@ -86,7 +86,7 @@ export class CpeCommandService {
         };
     }
 
-    async update(id: string, updates: Record<string, any>, userEmail: string): Promise<{ mongoUpdated: boolean }> {
+    async update(id: string, updates: UpdateCpeInput, userEmail: string): Promise<{ mongoUpdated: boolean }> {
         const updated = await this.cpeRepo.updateOne(
             {
                 $or: [...(mongoose.isValidObjectId(id) ? [{ _id: id }] : []), { serialNumber: id }, { genieAcsId: id }],
@@ -102,7 +102,6 @@ export class CpeCommandService {
             }),
         );
 
-        // Invalida cache list + byId
         try {
             await this.cache.invalidateListCache();
             await this.cache.invalidateById(id);
@@ -114,10 +113,10 @@ export class CpeCommandService {
     }
 
     async delete(id: string, userEmail: string): Promise<{ mongoDeleted: boolean; genieAcsDeleted: boolean }> {
-        // GenieACS usa genieAcsId ou serialNumber, nunca _id do Mongo
-        const cpe: ICpeModel | null = await this.cpeRepo.findOne({
-            $or: [{ _id: id }, { serialNumber: id }, { genieAcsId: id }],
-        });
+        const filter = {
+            $or: [...(mongoose.isValidObjectId(id) ? [{ _id: id }] : []), { serialNumber: id }, { genieAcsId: id }],
+        };
+        const cpe: ICpeModel | null = await this.cpeRepo.findOne(filter);
 
         let genieAcsDeleted = false;
         if (cpe) {
@@ -133,9 +132,7 @@ export class CpeCommandService {
             }
         }
 
-        const mongoResult: ICpeModel | null = await this.cpeRepo.deleteOne({
-            $or: [{ _id: id }, { serialNumber: id }, { genieAcsId: id }],
-        });
+        const mongoResult: ICpeModel | null = await this.cpeRepo.deleteOne(filter);
 
         await eventBus.publish(
             createDomainEvent<CpeDeletedPayload>(DomainEventTypes.CpeDeleted, id, {
@@ -147,7 +144,6 @@ export class CpeCommandService {
             }),
         );
 
-        // Invalida cache list + byId
         try {
             await this.cache.invalidateListCache();
             await this.cache.invalidateById(id);

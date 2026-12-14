@@ -1,9 +1,13 @@
 import "reflect-metadata";
 import type { Request, Response } from "express";
-import GenieAcsService from "../../integrations/genieacs/genieacs.service";
+import { container } from "../../core/di/container";
+import { GenieNbiAdapter } from "../../integrations/genieacs/genie-nbi.adapter";
 import { qs } from "../../core/utils/query";
+import { success } from "../../core/utils/response";
+import { NotFoundError, ValidationError } from "../../core/utils/errorClasses";
 import { Auth, RequirePermissions } from "../../core/middleware/routeConfig";
 import { PERMISSIONS } from "../../core/middleware/permissions";
+import type { GenieAcsDevice } from "./types/genie-acs-device.type";
 
 interface DhcpPool {
     totalAddresses: number;
@@ -60,21 +64,62 @@ interface GeniePortNode {
 
 type GeniePortTable = Record<string, GeniePortNode | undefined>;
 
+function parseDnsServers(device: GenieAcsDevice): string[] {
+    const raw =
+        device["Device.DHCPv4.Server.Pool.1.DNSServers"]?._value ||
+        device["InternetGatewayDevice.LANDevice.1.LANHostConfigManagement.DNSServers"]?._value ||
+        device["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.DNSServers"]?._value ||
+        "";
+
+    const parsed = raw
+        .split(",")
+        .map(item => item.trim())
+        .filter(Boolean);
+
+    return parsed.length > 0 ? parsed : ["8.8.8.8"];
+}
+
+function resolveLanIp(device: GenieAcsDevice): string {
+    return (
+        device["InternetGatewayDevice.LANDevice.1.LANHostConfigManagement.IPInterface.1.IPInterfaceIPAddress"]
+            ?._value ||
+        device["Device.IP.Interface.1.IPv4Address.1.IPAddress"]?._value ||
+        "N/A"
+    );
+}
+
+function resolveLanGateway(device: GenieAcsDevice, localIp: string): string {
+    const configuredGateway =
+        device["InternetGatewayDevice.LANDevice.1.LANHostConfigManagement.IPRouters"]?._value ||
+        device["Device.DHCPv4.Server.Pool.1.IPRouters"]?._value;
+
+    if (configuredGateway) {
+        return configuredGateway.split(",")[0]?.trim() || configuredGateway;
+    }
+
+    if (localIp !== "N/A") {
+        return localIp.replace(/\d+$/, "1");
+    }
+
+    return "192.168.1.1";
+}
+
 export class DiscoveryService {
     @Auth()
     @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getNetworkDevices(req: Request, res: Response) {
         const id = qs(req.params.id);
-        if (!id) return res.status(400).json({ error: "Device ID is required" });
+        if (!id) throw new ValidationError("ID do dispositivo é obrigatório");
 
-        const devices = await GenieAcsService.getDevices({ _id: id });
+        const genieAdapter = container.resolve(GenieNbiAdapter);
+        const devices = await genieAdapter.getDevices({ _id: id });
         if (!devices || devices.length === 0) {
-            return res.status(404).json({ error: "Device not found" });
+            throw new NotFoundError("Dispositivo");
         }
         const device = devices[0]!;
         const serialNumber = device.DeviceID?.SerialNumber || id;
 
-        const connectedDevices = await GenieAcsService.getConnectedDevices(id);
+        const connectedDevices = await genieAdapter.getConnectedDevices(id);
 
         const hosts: {
             name: string;
@@ -104,33 +149,37 @@ export class DiscoveryService {
             });
         }
 
+        const localIp = resolveLanIp(device);
+        const subnetMask =
+            device["InternetGatewayDevice.LANDevice.1.LANHostConfigManagement.SubnetMask"]?._value ||
+            device["Device.DHCPv4.Server.Pool.1.SubnetMask"]?._value ||
+            "255.255.255.0";
+
         const dhcpPool: DhcpPool = {
             totalAddresses: 254,
             usedAddresses: hosts.length,
             freeAddresses: Math.max(0, 254 - hosts.length),
-            subnetMask: "255.255.255.0",
-            gateway:
-                device[
-                    "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.ExternalIPAddress"
-                ]?._value?.replace(/\d+$/, "1") || "192.168.1.1",
-            dnsServers: [
-                (
-                    device as unknown as Record<string, { _value?: string } | undefined>
-                )["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.DNSServers"]?._value ||
-                    "8.8.8.8",
-            ],
+            subnetMask,
+            gateway: resolveLanGateway(device, localIp),
+            dnsServers: parseDnsServers(device),
         };
 
-        res.json({
+        return success(res, {
             serialNumber,
             modelName: device.DeviceID?.ProductClass || "N/A",
-            softwareVersion: device["InternetGatewayDevice.DeviceInfo.SoftwareVersion"]?._value || "N/A",
-            uptime: device["InternetGatewayDevice.DeviceInfo.UpTime"]?._value || 0,
-            localIp:
-                device["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.ExternalIPAddress"]
-                    ?._value || "N/A",
+            softwareVersion:
+                device["InternetGatewayDevice.DeviceInfo.SoftwareVersion"]?._value ||
+                device["Device.DeviceInfo.SoftwareVersion"]?._value ||
+                "N/A",
+            uptime:
+                device["InternetGatewayDevice.DeviceInfo.UpTime"]?._value ||
+                device["Device.DeviceInfo.UpTime"]?._value ||
+                0,
+            localIp,
             macAddress:
-                device["InternetGatewayDevice.WANDevice.1.WANEthernetInterfaceConfig.MACAddress"]?._value || "N/A",
+                device["InternetGatewayDevice.WANDevice.1.WANEthernetInterfaceConfig.MACAddress"]?._value ||
+                device["Device.Ethernet.Interface.1.MACAddress"]?._value ||
+                "N/A",
             dhcpPool,
             connectedHosts: hosts,
             totalHosts: hosts.length,
@@ -141,11 +190,13 @@ export class DiscoveryService {
     @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getConnectedHosts(req: Request, res: Response) {
         const id = qs(req.params.id);
-        if (!id) return res.status(400).json({ error: "Device ID is required" });
-        const device = await GenieAcsService.getConnectedDevices(id);
+        if (!id) throw new ValidationError("ID do dispositivo é obrigatório");
+
+        const genieAdapter = container.resolve(GenieNbiAdapter);
+        const device = await genieAdapter.getConnectedDevices(id);
 
         if (!device) {
-            return res.status(404).json({ error: "Device not found" });
+            throw new NotFoundError("Dispositivo");
         }
 
         const connectedDevices: ConnectedDevice[] = [];
@@ -175,18 +226,20 @@ export class DiscoveryService {
             });
         }
 
-        res.json(connectedDevices);
+        return success(res, connectedDevices);
     }
 
     @Auth()
     @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getDevicePorts(req: Request, res: Response) {
         const id = qs(req.params.id);
-        if (!id) return res.status(400).json({ error: "ID do dispositivo é obrigatório" });
-        const device = await GenieAcsService.getDevicePorts(id);
+        if (!id) throw new ValidationError("ID do dispositivo é obrigatório");
+
+        const genieAdapter = container.resolve(GenieNbiAdapter);
+        const device = await genieAdapter.getDevicePorts(id);
 
         if (!device) {
-            return res.status(404).json({ error: "Dispositivo não encontrado" });
+            throw new NotFoundError("Dispositivo");
         }
 
         const ports: DevicePort[] = [];
@@ -230,6 +283,6 @@ export class DiscoveryService {
             "WAN",
         );
 
-        res.json(ports);
+        return success(res, ports);
     }
 }

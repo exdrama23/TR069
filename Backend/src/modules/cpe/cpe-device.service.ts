@@ -1,8 +1,9 @@
-import GenieAcsService from "../../integrations/genieacs/genieacs.service";
+import { container } from "../../core/di/container";
+import { GenieNbiAdapter, type DeviceLogEntry } from "../../integrations/genieacs/genie-nbi.adapter";
 import AuditLog from "../audit/audit.model";
-import type { DeviceLogEntry } from "../../integrations/genieacs/genie-nbi.adapter";
 import { ValidationError, NotFoundError } from "../../core/utils/errorClasses";
 import { taskSchedulerQueue } from "../bulk-action/queues/scheduler.queue";
+import { cpeCwmpQueue } from "./queues/cpe-cwmp.queue";
 
 export class CpeDeviceService {
     static async reboot(
@@ -10,31 +11,27 @@ export class CpeDeviceService {
         userEmail: string,
     ): Promise<{
         message: string;
+        jobId: string;
         status: string;
-        detail: string;
     }> {
-        if (!deviceId) throw new ValidationError("Device ID is required");
+        if (!deviceId) throw new ValidationError("ID do dispositivo é obrigatório");
 
-        const summary = await GenieAcsService.getDeviceSummary(deviceId);
+        const genieAdapter = container.resolve(GenieNbiAdapter);
+        const summary = await genieAdapter.getDeviceSummary(deviceId);
         if (!summary) throw new NotFoundError("Dispositivo");
 
         const serial = summary.DeviceID?.SerialNumber || deviceId;
-        const result = await GenieAcsService.createTask(deviceId, { name: "reboot" });
-
-        await AuditLog.create({
+        const job = await cpeCwmpQueue.add(`reboot_${deviceId}`, {
+            action: "reboot",
             deviceId,
             serialNumber: serial,
-            action: "Reboot Device",
-            details: `Comando enviado (${result.detail})`,
-            user: userEmail || "admin",
-            status: "Sucesso",
-            timestamp: new Date(),
+            userEmail: userEmail || "admin",
         });
 
         return {
-            message: `Comando de reboot enviado para ${serial}`,
-            status: result.status,
-            detail: result.detail,
+            message: `Comando de reboot enfileirado para ${serial}`,
+            jobId: job.id ?? "",
+            status: "queued",
         };
     }
 
@@ -43,29 +40,27 @@ export class CpeDeviceService {
         userEmail: string,
     ): Promise<{
         message: string;
+        jobId: string;
         status: string;
     }> {
-        if (!deviceId) throw new ValidationError("Device ID is required");
+        if (!deviceId) throw new ValidationError("ID do dispositivo é obrigatório");
 
-        const summary = await GenieAcsService.getDeviceSummary(deviceId);
+        const genieAdapter = container.resolve(GenieNbiAdapter);
+        const summary = await genieAdapter.getDeviceSummary(deviceId);
         if (!summary) throw new NotFoundError("Dispositivo");
 
         const serial = summary.DeviceID?.SerialNumber || deviceId;
-        const result = await GenieAcsService.createTask(deviceId, { name: "refreshObject", objectName: "" });
-
-        await AuditLog.create({
+        const job = await cpeCwmpQueue.add(`sync_${deviceId}`, {
+            action: "sync",
             deviceId,
             serialNumber: serial,
-            action: "Sync Device",
-            details: `Sincronização solicitada (${result.detail})`,
-            user: userEmail || "admin",
-            status: "Sucesso",
-            timestamp: new Date(),
+            userEmail: userEmail || "admin",
         });
 
         return {
-            message: `Tarefa de sincronização criada para ${serial}`,
-            status: result.status,
+            message: `Tarefa de sincronização enfileirada para ${serial}`,
+            jobId: job.id ?? "",
+            status: "queued",
         };
     }
 
@@ -76,7 +71,8 @@ export class CpeDeviceService {
         userEmail: string;
     }): Promise<{ message: string; jobId: string }> {
         const { deviceId, action, time, userEmail } = params;
-        const summary = await GenieAcsService.getDeviceSummary(deviceId);
+        const genieAdapter = container.resolve(GenieNbiAdapter);
+        const summary = await genieAdapter.getDeviceSummary(deviceId);
         if (!summary) throw new NotFoundError("Dispositivo");
         const serial = summary.DeviceID?.SerialNumber || deviceId;
         const delay = new Date(time).getTime() - Date.now();
@@ -101,7 +97,8 @@ export class CpeDeviceService {
     }
 
     static async getLogs(deviceId: string): Promise<DeviceLogEntry[]> {
-        if (!deviceId) throw new ValidationError("Device ID is required");
-        return GenieAcsService.getDeviceLogs(deviceId);
+        if (!deviceId) throw new ValidationError("ID do dispositivo é obrigatório");
+        const genieAdapter = container.resolve(GenieNbiAdapter);
+        return genieAdapter.getDeviceLogs(deviceId);
     }
 }

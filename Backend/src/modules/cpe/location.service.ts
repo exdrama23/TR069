@@ -1,9 +1,12 @@
 import "reflect-metadata";
 import type { Request, Response } from "express";
-import GenieAcsService from "../../integrations/genieacs/genieacs.service";
-import Cpe from "./models/cpe.model";
-import { qs } from "../../core/utils/query";
 import mongoose from "mongoose";
+import { container } from "../../core/di/container";
+import { GenieNbiAdapter } from "../../integrations/genieacs/genie-nbi.adapter";
+import { CpeRepository } from "./cpe.repository";
+import { qs } from "../../core/utils/query";
+import { success } from "../../core/utils/response";
+import { NotFoundError, ValidationError } from "../../core/utils/errorClasses";
 import { Auth, RequirePermissions } from "../../core/middleware/routeConfig";
 import { PERMISSIONS } from "../../core/middleware/permissions";
 
@@ -12,27 +15,33 @@ export class LocationService {
     @RequirePermissions(PERMISSIONS.CPE_VIEW)
     static async getDeviceLocation(req: Request, res: Response) {
         const id = qs(req.params.id);
-        if (!id) return res.status(400).json({ error: "ID do dispositivo é obrigatório" });
+        if (!id) throw new ValidationError("ID do dispositivo é obrigatório");
 
-        const devices = await GenieAcsService.getDevices({ _id: id });
+        const genieAdapter = container.resolve(GenieNbiAdapter);
+        const cpeRepo = container.resolve(CpeRepository);
+
+        const devices = await genieAdapter.getDevices({ _id: id });
         if (!devices || devices.length === 0) {
-            return res.status(404).json({ error: "Dispositivo não encontrado" });
+            throw new NotFoundError("Dispositivo");
         }
         const device = devices[0]!;
         const serialNumber = device.DeviceID?.SerialNumber || id;
         const ipAddress =
             device["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.ExternalIPAddress"]
-                ?._value ?? null;
+                ?._value ??
+            device["Device.PPP.Interface.1.IPCP.LocalIPAddress"]?._value ??
+            device["Device.IP.Interface.1.IPv4Address.1.IPAddress"]?._value ??
+            null;
 
         const query: Record<string, unknown>[] = [{ serialNumber }, { genieAcsId: id }];
         if (mongoose.isValidObjectId(id)) {
             query.push({ _id: id });
         }
 
-        const cpeRecord = await Cpe.findOne({ $or: query });
+        const cpeRecord = await cpeRepo.findOne({ $or: query });
 
         if (cpeRecord?.latitude != null && cpeRecord?.longitude != null) {
-            return res.json({
+            return success(res, {
                 serialNumber: cpeRecord.serialNumber,
                 latitude: cpeRecord.latitude,
                 longitude: cpeRecord.longitude,
@@ -44,10 +53,6 @@ export class LocationService {
             });
         }
 
-        return res.status(404).json({
-            error: "Localização não cadastrada para este dispositivo",
-            serialNumber,
-            ipAddress,
-        });
+        throw new NotFoundError("Localização do dispositivo");
     }
 }

@@ -87,7 +87,7 @@ export class CpeController {
         const id = qs(req.params.id);
         const userEmail = (req as AuthRequest).user?.email || "admin";
         const result = await CpeDeviceService.reboot(id, userEmail);
-        res.json(result);
+        return success(res, result, result.message, 202);
     }
 
     @Auth()
@@ -97,7 +97,7 @@ export class CpeController {
         const id = qs(req.params.id);
         const userEmail = (req as AuthRequest).user?.email || "admin";
         const result = await CpeDeviceService.sync(id, userEmail);
-        res.json(result);
+        return success(res, result, result.message, 202);
     }
 
     @Auth()
@@ -113,7 +113,7 @@ export class CpeController {
     static async getLogs(req: Request, res: Response) {
         const id = qs(req.params.id);
         const logs = await CpeDeviceService.getLogs(id);
-        res.json(logs);
+        return success(res, logs);
     }
 
     @Auth()
@@ -123,7 +123,7 @@ export class CpeController {
         const { deviceId, action, time } = req.body;
         const userEmail = (req as AuthRequest).user?.email || "admin";
         const result = await CpeDeviceService.scheduleTask({ deviceId, action, time, userEmail });
-        res.json(result);
+        return success(res, result, result.message, 202);
     }
 }
 

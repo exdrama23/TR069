@@ -18,6 +18,18 @@ export interface GenieAcsDevice {
     "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.ExternalIPAddress"?: {
         _value?: string;
     };
+    "Device.IP.Interface.1.IPv4Address.1.IPAddress"?: { _value?: string };
+    "Device.PPP.Interface.1.IPCP.LocalIPAddress"?: { _value?: string };
+    "InternetGatewayDevice.LANDevice.1.LANHostConfigManagement.IPInterface.1.IPInterfaceIPAddress"?: {
+        _value?: string;
+    };
+    "InternetGatewayDevice.LANDevice.1.LANHostConfigManagement.IPRouters"?: { _value?: string };
+    "InternetGatewayDevice.LANDevice.1.LANHostConfigManagement.SubnetMask"?: { _value?: string };
+    "InternetGatewayDevice.LANDevice.1.LANHostConfigManagement.DNSServers"?: { _value?: string };
+    "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.DNSServers"?: { _value?: string };
+    "Device.DHCPv4.Server.Pool.1.IPRouters"?: { _value?: string };
+    "Device.DHCPv4.Server.Pool.1.SubnetMask"?: { _value?: string };
+    "Device.DHCPv4.Server.Pool.1.DNSServers"?: { _value?: string };
     "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.Username"?: { _value?: string };
     "Device.PPP.Interface.1.Username"?: { _value?: string };
     "InternetGatewayDevice.WANDevice.1.WANEthernetInterfaceConfig.MACAddress"?: { _value?: string };
