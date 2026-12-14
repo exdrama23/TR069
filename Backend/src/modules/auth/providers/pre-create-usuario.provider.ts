@@ -1,13 +1,13 @@
 import { injectable } from "tsyringe";
 import { RedisService } from "../../../infra/redis/redis.service";
 
-const redisService = new RedisService();
+const defaultRedisService = new RedisService();
 
 const PRE_CREATE_TTL = 10 * 60;
 const TIMEOUT_TTL = 30;
 const BLOCK_TTL = 20 * 60;
 const LOCK_TTL = 10;
-const MAX_ATTEMPTS = 5;
+export const PRE_CREATE_MAX_ATTEMPTS = 5;
 
 function preCreateKey(email: string) {
     return `pre-create:${email}` as const;
@@ -29,7 +29,7 @@ function preCreateTimeoutKey(email: string) {
     return `pre-create:${email}:timeout` as const;
 }
 
-interface PreCreateData {
+export interface PreCreateData {
     usuario: {
         name: string;
         email: string;
@@ -41,31 +41,38 @@ interface PreCreateData {
 
 @injectable()
 export class PreCreateUsuarioProvider {
+    private readonly redis: RedisService;
+
+    constructor(redis: RedisService = defaultRedisService) {
+        this.redis = redis;
+    }
+
     async save(data: PreCreateData) {
-        const lockAcquired = await redisService.set(preCreateLockKey(data.usuario.email), "1", LOCK_TTL);
+        const lockKey = preCreateLockKey(data.usuario.email);
+        const lockAcquired = await this.redis.setNx(lockKey, "1", LOCK_TTL);
         if (!lockAcquired) return false;
 
         try {
             const key = preCreateKey(data.usuario.email);
-            const saved = await redisService.set(key, JSON.stringify(data), PRE_CREATE_TTL);
+            const saved = await this.redis.set(key, JSON.stringify(data), PRE_CREATE_TTL);
             if (!saved) return false;
 
-            await redisService.set(preCreateTimeoutKey(data.usuario.email), "1", TIMEOUT_TTL);
+            await this.redis.set(preCreateTimeoutKey(data.usuario.email), "1", TIMEOUT_TTL);
 
             return true;
         } finally {
-            await redisService.del(preCreateLockKey(data.usuario.email));
+            await this.redis.del(lockKey);
         }
     }
 
     async find(email: string) {
-        return redisService.get<PreCreateData>(preCreateKey(email), true);
+        return this.redis.get<PreCreateData>(preCreateKey(email), true);
     }
 
     async verifyState(email: string) {
         const [exists, blockExists] = await Promise.all([
-            redisService.exists(preCreateKey(email)),
-            redisService.exists(preCreateBlockKey(email)),
+            this.redis.exists(preCreateKey(email)),
+            this.redis.exists(preCreateBlockKey(email)),
         ]);
 
         return {
@@ -75,19 +82,19 @@ export class PreCreateUsuarioProvider {
     }
 
     async verifyTimeout(email: string) {
-        const ttl = await redisService.ttl(preCreateTimeoutKey(email));
+        const ttl = await this.redis.ttl(preCreateTimeoutKey(email));
         return ttl > 0 ? ttl : 0;
     }
 
     async incrementAttempts(email: string) {
         const key = preCreateAttemptsKey(email);
-        const attempts = await redisService.incr(key);
-        await redisService.expire(key, BLOCK_TTL);
+        const attempts = await this.redis.incr(key);
+        await this.redis.expire(key, BLOCK_TTL);
         return attempts;
     }
 
     async block(email: string) {
-        await redisService.set(preCreateBlockKey(email), "1", BLOCK_TTL);
+        await this.redis.set(preCreateBlockKey(email), "1", BLOCK_TTL);
     }
 
     async delete(email: string) {
@@ -98,6 +105,6 @@ export class PreCreateUsuarioProvider {
             preCreateTimeoutKey(email),
             preCreateLockKey(email),
         ];
-        return redisService.del(...keys);
+        return this.redis.del(...keys);
     }
 }

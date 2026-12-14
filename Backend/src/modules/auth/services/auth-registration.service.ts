@@ -13,7 +13,8 @@ import {
     compareRawWithHmacSHA256Hash,
 } from "../../../core/utils/crypto.utils";
 import { Argon2Provider } from "../providers/argon2.provider";
-import { PreCreateUsuarioProvider } from "../providers/pre-create-usuario.provider";
+import { PRE_CREATE_MAX_ATTEMPTS, PreCreateUsuarioProvider } from "../providers/pre-create-usuario.provider";
+import { VerificationEmailProvider } from "../providers/verification-email.provider";
 import { READ_ONLY_PERMISSIONS } from "../../../core/middleware/permissions";
 
 export interface MeResult {
@@ -43,13 +44,10 @@ export class AuthRegistrationService {
     constructor(
         @inject(PreCreateUsuarioProvider)
         private readonly preCreateProvider: PreCreateUsuarioProvider,
+        @inject(VerificationEmailProvider)
+        private readonly emailProvider: VerificationEmailProvider = new VerificationEmailProvider(),
     ) {}
 
-    /**
-     * Nível atribuído a cadastros públicos. Nunca usa o primeiro nível do banco
-     * (historicamente o Administrador com `*`) e não aceita `accessLevelId` do
-     * cliente — caso contrário, qualquer pessoa se cadastraria como admin.
-     */
     private async resolveDefaultAccessLevelId(): Promise<string> {
         const existing = await AccessLevel.findOne({ name: "Operador" });
         if (existing) return String(existing._id);
@@ -61,25 +59,23 @@ export class AuthRegistrationService {
             });
             return String(created._id);
         } catch {
-            // Corrida entre dois cadastros: o índice único de `name` resolve.
             const level = await AccessLevel.findOne({ name: "Operador" });
             if (!level) throw new AuthError("Não foi possível definir o nível de acesso padrão.");
             return String(level._id);
         }
     }
 
-    private async saveAuditLog(action: string, details: string, _userEmail: string, userName: string): Promise<void> {
+    private async saveAuditLog(action: string, details: string, userEmail: string): Promise<void> {
         await AuditLog.create({
             deviceId: "system",
             serialNumber: "AUTH",
             action,
             details,
-            user: _userEmail,
+            user: userEmail,
             timestamp: new Date(),
         });
     }
 
-    // Gera código de 8 dígitos, hashes HMAC e token com prefixo CT-.
     generateConfirmCode(): ConfirmCodeResult {
         const codigo = crypto.randomInt(0, 100000000).toString().padStart(8, "0");
         const codigoHash = createHmacSHA256Hash(codigo);
@@ -131,19 +127,19 @@ export class AuthRegistrationService {
             throw new AuthError("Não foi possível processar o pré-cadastro. Tente novamente.");
         }
 
-        logger.info({ email: data.email, codigo: "***" }, "[REGISTER] Código de verificação");
+        await this.emailProvider.sendVerificationCode({
+            to: data.email,
+            name: data.name,
+            codigo,
+        });
 
-        await this.saveAuditLog(
-            "PRE_REGISTER",
-            `Pré-cadastro para ${data.email}. Código enviado.`,
-            data.email,
-            data.name,
-        );
+        logger.info({ email: data.email }, "[REGISTER] Código de verificação enviado");
+
+        await this.saveAuditLog("PRE_REGISTER", `Pré-cadastro para ${data.email}. Código enviado.`, data.email);
 
         return { confirmToken };
     }
 
-    // Rate-limit 30s com rotação de código/token.
     async resendCode(
         email: string,
         providedConfirmToken: string | undefined,
@@ -181,12 +177,17 @@ export class AuthRegistrationService {
             throw new AuthError("Não foi possível reenviar o código. Tente novamente.");
         }
 
-        logger.info({ email, codigo: "***" }, "[REGISTER] Novo código de verificação");
+        await this.emailProvider.sendVerificationCode({
+            to: email,
+            name: preCreate.usuario.name,
+            codigo,
+        });
+
+        logger.info({ email }, "[REGISTER] Novo código de verificação enviado");
 
         return { confirmToken };
     }
 
-    // Bloqueia após 5 tentativas inválidas.
     async confirmRegister(
         email: string,
         codigo: string,
@@ -211,7 +212,7 @@ export class AuthRegistrationService {
         const validCode = compareRawWithHmacSHA256Hash(codigo, preCreate.codigoHash);
         if (!validCode) {
             const attempts = await this.preCreateProvider.incrementAttempts(email);
-            if (attempts >= 5) {
+            if (attempts >= PRE_CREATE_MAX_ATTEMPTS) {
                 await this.preCreateProvider.block(email);
                 throw new AuthError("Código errado muitas vezes. Pré-cadastro bloqueado temporariamente.");
             }
@@ -235,12 +236,7 @@ export class AuthRegistrationService {
             mfa: false,
         });
 
-        await this.saveAuditLog(
-            "REGISTER_CONFIRM",
-            `Usuário ${newUser.email} cadastrado com sucesso.`,
-            newUser.email,
-            newUser.name,
-        );
+        await this.saveAuditLog("REGISTER_CONFIRM", `Usuário ${newUser.email} cadastrado com sucesso.`, newUser.email);
 
         return {
             id: newUser._id,

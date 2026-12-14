@@ -15,6 +15,12 @@ export class RedisService {
         return await this.client.set(key, valueFormatted);
     }
 
+    async setNx(key: string, value: unknown, ttl: number): Promise<boolean> {
+        const valueFormatted = typeof value === "string" ? value : JSON.stringify(value);
+        const result = await this.client.set(key, valueFormatted, "EX", ttl, "NX");
+        return result === "OK";
+    }
+
     async get<T>(key: string, toObject: true): Promise<T | null>;
     async get(key: string, toObject: false): Promise<string | null>;
     async get(key: string, toObject: boolean): Promise<unknown> {
