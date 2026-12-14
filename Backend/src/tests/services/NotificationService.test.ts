@@ -1,6 +1,7 @@
 import { jest, beforeEach, describe, it, expect } from '@jest/globals';
 import axios from 'axios';
 import NotificationService from '../../modules/notification/notification.service';
+import logger from '../../core/logger/logger';
 
 const OLD_ENV = process.env;
 
@@ -13,7 +14,7 @@ describe('NotificationService', () => {
   describe('sendAlert', () => {
     it('should send alert via webhook when WEBHOOK_URL is set', async () => {
       process.env.WEBHOOK_URL = 'https://hooks.example.com/alert';
-      jest.spyOn(axios, 'post').mockResolvedValue({} as any);
+      jest.spyOn(axios, 'post').mockResolvedValue({ data: {} } as never);
 
       await NotificationService.sendAlert('GPON123', 'OFFLINE', 'Dispositivo offline');
 
@@ -44,11 +45,11 @@ describe('NotificationService', () => {
 
   describe('sendRegionalAlert', () => {
     it('should log a regional alert message', async () => {
-      jest.spyOn(console, 'info').mockImplementation(() => {});
+      const infoSpy = jest.spyOn(logger, 'info').mockImplementation(() => logger);
 
       await NotificationService.sendRegionalAlert('Centro', 15);
 
-      expect(console.info).not.toThrow();
+      expect(infoSpy).toHaveBeenCalledWith('[Notification] [INCIDENTE REGIONAL] 15 dispositivos offline na região Centro');
     });
   });
 });

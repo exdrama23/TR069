@@ -11,11 +11,13 @@ CREATE TABLE IF NOT EXISTS device_metrics (
     rx_signal_dbm FLOAT,
     cpu_usage_pct SMALLINT,
     mem_usage_pct SMALLINT,
-    status VARCHAR(30), -- Online, Offline, Warning
-    simulated BOOLEAN DEFAULT FALSE -- TRUE quando rx_signal é simulado (GenieACS offline)
+    status VARCHAR(30),
+    simulated BOOLEAN DEFAULT FALSE,
+    region VARCHAR(100) DEFAULT 'GERAL'
 );
 
 ALTER TABLE device_metrics ADD COLUMN IF NOT EXISTS simulated BOOLEAN DEFAULT FALSE;
+ALTER TABLE device_metrics ADD COLUMN IF NOT EXISTS region VARCHAR(100) DEFAULT 'GERAL';
 
 -- Converter em Hypertable para escalabilidade (particionamento por tempo)
 SELECT create_hypertable('device_metrics', 'time', if_not_exists => TRUE);
@@ -33,5 +35,6 @@ CREATE TABLE IF NOT EXISTS alerts (
 );
 
 -- Índices para performance em consultas por dispositivo
-CREATE INDEX idx_metrics_serial_time ON device_metrics (serial_number, time DESC);
-CREATE INDEX idx_alerts_serial ON alerts (serial_number) WHERE resolved = FALSE;
+CREATE INDEX IF NOT EXISTS idx_metrics_serial_time ON device_metrics (serial_number, time DESC);
+CREATE INDEX IF NOT EXISTS idx_alerts_serial ON alerts (serial_number) WHERE resolved = FALSE;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_alerts_active_serial_type ON alerts (serial_number, type) WHERE resolved = FALSE;

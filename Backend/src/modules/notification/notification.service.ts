@@ -20,7 +20,7 @@ class NotificationService {
     }
 
     static async sendRegionalAlert(region: string, offlineCount: number) {
-        const msg = `️ [INCIDENTE REGIONAL] ${offlineCount} dispositivos offline na região ${region}`;
+        const msg = `[INCIDENTE REGIONAL] ${offlineCount} dispositivos offline na região ${region}`;
         logger.info(`[Notification] ${msg}`);
     }
 }
