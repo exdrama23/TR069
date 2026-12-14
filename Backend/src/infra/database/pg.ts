@@ -1,10 +1,17 @@
 import { Pool } from "pg";
-import { env } from "../../config/env.config";
+import { env, type EnvConfig } from "../../config/env.config";
 import logger from "../../core/logger/logger";
 
-const timescaleUrl =
-    process.env.TIMESCALE_URL ||
-    `postgresql://${env.PG_USER}:${env.PG_PASSWORD}@${env.PG_HOST}:${env.NODE_ENV === "test" ? "5435" : process.env.PG_PORT || "5435"}/${env.PG_DATABASE}`;
+export function resolveTimescaleUrl(
+    config: Pick<EnvConfig, "TIMESCALE_URL" | "PG_USER" | "PG_PASSWORD" | "PG_HOST" | "PG_PORT" | "PG_DATABASE">,
+): string {
+    return (
+        config.TIMESCALE_URL ||
+        `postgresql://${config.PG_USER}:${config.PG_PASSWORD}@${config.PG_HOST}:${config.PG_PORT}/${config.PG_DATABASE}`
+    );
+}
+
+const timescaleUrl = resolveTimescaleUrl(env);
 
 export const metricsPool = new Pool({
     connectionString: timescaleUrl,
