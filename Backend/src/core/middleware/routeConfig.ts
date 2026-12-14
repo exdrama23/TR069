@@ -1,4 +1,3 @@
-// import type { RequestHandler } from 'express';
 import type { ZodTypeAny } from "zod";
 
 export interface RateLimitConfig {
@@ -18,6 +17,7 @@ export interface RouteConfig {
     permissions?: string[];
     rateLimit?: RateLimitConfig;
     validation?: ValidationConfig;
+    validations?: ValidationConfig[];
     description?: string;
 }
 
@@ -25,7 +25,20 @@ const ROUTE_CONFIG_KEY = Symbol("route:config");
 
 export function setRouteConfig(target: object, propertyKey: string, config: RouteConfig): void {
     const existing = (Reflect.getOwnMetadata(ROUTE_CONFIG_KEY, target, propertyKey) as RouteConfig) || {};
-    Reflect.defineMetadata(ROUTE_CONFIG_KEY, { ...existing, ...config }, target, propertyKey);
+    const mergedValidations = [
+        ...(config.validations ?? []),
+        ...(existing.validations ?? []),
+    ];
+    Reflect.defineMetadata(
+        ROUTE_CONFIG_KEY,
+        {
+            ...existing,
+            ...config,
+            ...(mergedValidations.length > 0 ? { validations: mergedValidations } : {}),
+        },
+        target,
+        propertyKey,
+    );
 }
 
 export function getRouteConfig(target: object, propertyKey: string): RouteConfig | undefined {
@@ -44,7 +57,6 @@ export function Roles(...roles: string[]): MethodDecorator {
     };
 }
 
-/** Exige que o usuário autenticado tenha TODAS as permissões informadas. */
 export function RequirePermissions(...permissions: string[]): MethodDecorator {
     return (target, propertyKey) => {
         setRouteConfig(target as object, propertyKey as string, { permissions });
@@ -59,6 +71,8 @@ export function RateLimit(config: RateLimitConfig): MethodDecorator {
 
 export function Validate(schema: ZodTypeAny, source: "body" | "query" | "params" = "body"): MethodDecorator {
     return (target, propertyKey) => {
-        setRouteConfig(target as object, propertyKey as string, { validation: { schema, source } });
+        setRouteConfig(target as object, propertyKey as string, {
+            validations: [{ schema, source }],
+        });
     };
 }

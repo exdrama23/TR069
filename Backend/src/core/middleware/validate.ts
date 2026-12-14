@@ -9,7 +9,16 @@ export function validate(schema: ZodTypeAny, source: ValidationTarget = "body") 
     return (req: Request, res: Response, next: NextFunction) => {
         try {
             const parsed = schema.parse(req[source]);
-            Object.assign(req, { [source]: parsed });
+            if (source === "query") {
+                Object.defineProperty(req, "query", {
+                    value: parsed,
+                    writable: true,
+                    enumerable: true,
+                    configurable: true,
+                });
+            } else {
+                Object.assign(req, { [source]: parsed });
+            }
             next();
         } catch (err) {
             if (err instanceof ZodError) {

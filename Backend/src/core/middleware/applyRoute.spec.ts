@@ -2,9 +2,10 @@ import "reflect-metadata";
 import { describe, expect, it } from "@jest/globals";
 import express, { type Response } from "express";
 import request from "supertest";
+import { z } from "zod";
 import { asController, type AuthRequest, type AuthUser } from "./types";
 import { applyRoute } from "./applyRoute";
-import { Auth, RequirePermissions } from "./routeConfig";
+import { Auth, RequirePermissions, Validate } from "./routeConfig";
 import { PERMISSIONS } from "./permissions";
 import { errorHandler } from "./errorHandler";
 
@@ -21,11 +22,18 @@ function userWith(permissions: string[]): AuthUser {
     };
 }
 
-/**
- * Controller falso decorado com o mesmo pipeline dos controllers reais.
- * `@Auth(false)` isola o teste de JWT/CSRF; o usuário é injetado por um
- * middleware anterior para exercitar apenas o RBAC do applyRoute.
- */
+const idParamSchema = z.object({
+    id: z.string().regex(/^[a-z0-9-]+$/),
+});
+
+const payloadBodySchema = z.object({
+    name: z.string().trim().min(2),
+});
+
+const queryFilterSchema = z.object({
+    page: z.coerce.number().int().min(1).default(1),
+});
+
 class RbacController {
     @Auth(false)
     @RequirePermissions(PERMISSIONS.CPE_MANAGE)
@@ -38,15 +46,33 @@ class RbacController {
     static async twoPermissions(_req: AuthRequest, res: Response): Promise<void> {
         res.json({ ok: true });
     }
+
+    @Auth(false)
+    @Validate(idParamSchema, "params")
+    @Validate(payloadBodySchema, "body")
+    @Validate(queryFilterSchema, "query")
+    static async multiValidated(req: AuthRequest, res: Response): Promise<void> {
+        res.json({
+            params: req.params,
+            body: req.body,
+            query: req.query,
+        });
+    }
 }
 
 function buildApp() {
     const app = express();
+    app.use(express.json());
 
     app.use((req, _res, next) => {
         const header = req.header("x-test-permissions");
         if (header !== undefined) {
-            (req as AuthRequest).user = userWith(header.split(",").map(p => p.trim()).filter(Boolean));
+            (req as AuthRequest).user = userWith(
+                header
+                    .split(",")
+                    .map(p => p.trim())
+                    .filter(Boolean),
+            );
         }
         next();
     });
@@ -54,6 +80,7 @@ function buildApp() {
     const router = express.Router();
     applyRoute(router, "post", "/manage", asController(RbacController), "manage");
     applyRoute(router, "post", "/two", asController(RbacController), "twoPermissions");
+    applyRoute(router, "post", "/items/:id", asController(RbacController), "multiValidated");
     app.use(router);
     app.use(errorHandler);
 
@@ -108,5 +135,36 @@ describe("applyRoute com RBAC", () => {
             .post("/two")
             .set("x-test-permissions", `${PERMISSIONS.CPE_VIEW},${PERMISSIONS.CPE_MANAGE}`);
         expect(both.status).toBe(200);
+    });
+
+    it("executa múltiplos decorators @Validate na mesma rota sem sobrescrever", async () => {
+        const invalidParams = await request(buildApp())
+            .post("/items/INVALID_ID")
+            .query({ page: "2" })
+            .send({ name: "CPE" });
+        expect(invalidParams.status).toBe(400);
+
+        const invalidBody = await request(buildApp())
+            .post("/items/dev-1")
+            .query({ page: "2" })
+            .send({ name: "a" });
+        expect(invalidBody.status).toBe(400);
+
+        const invalidQuery = await request(buildApp())
+            .post("/items/dev-1")
+            .query({ page: "0" })
+            .send({ name: "CPE" });
+        expect(invalidQuery.status).toBe(400);
+
+        const valid = await request(buildApp())
+            .post("/items/dev-1")
+            .query({ page: "3" })
+            .send({ name: "  Roteador  " });
+        expect(valid.status).toBe(200);
+        expect(valid.body).toEqual({
+            params: { id: "dev-1" },
+            body: { name: "Roteador" },
+            query: { page: 3 },
+        });
     });
 });

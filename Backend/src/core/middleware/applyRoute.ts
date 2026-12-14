@@ -67,8 +67,13 @@ export function applyRoute(
         middlewares.push(requirePermissions(...config.permissions));
     }
 
-    if (config.validation) {
-        middlewares.push(validate(config.validation.schema, config.validation.source || "body"));
+    const validations = [
+        ...(config.validations ?? []),
+        ...(config.validation ? [config.validation] : []),
+    ];
+
+    for (const validationConfig of validations) {
+        middlewares.push(validate(validationConfig.schema, validationConfig.source || "body"));
     }
 
     if (config.rateLimit) {
