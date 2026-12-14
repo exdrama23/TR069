@@ -85,7 +85,7 @@ export class AuthSessionService {
         }>("accessLevelId");
     }
 
-    private async saveAuditLog(action: string, details: string, _userEmail: string, userName: string): Promise<void> {
+    private async saveAuditLog(action: string, details: string, _userEmail: string, _userName: string): Promise<void> {
         await AuditLog.create({
             deviceId: "system",
             serialNumber: "AUTH",

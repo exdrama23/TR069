@@ -2,6 +2,7 @@ import { Queue } from 'bullmq';
 import redisConfig from '../infra/redis/config';
 import { registerQueue } from '../infra/queues/registry';
 import GenieAcsService from '../integrations/genieacs/genieacs.service';
+import type { GenieAcsDevice } from '../modules/cpe/types/genie-acs-device.type';
 import logger from '../core/logger/logger';
 
 const MONITORING_INTERVAL_MS = 5 * 60 * 1000;
@@ -20,7 +21,7 @@ async function enqueueAllDevicesForMonitoring(): Promise<void> {
       return;
     }
 
-    const jobs = devices.map((device: any) => {
+    const jobs = devices.map((device: GenieAcsDevice) => {
       const serialNumber = device.DeviceID?.SerialNumber || device._id;
       const ipAddress =
         device['InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.ExternalIPAddress']?._value ||

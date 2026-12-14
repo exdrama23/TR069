@@ -56,8 +56,9 @@ describe('CPE API Integration Tests', () => {
         headers: { Authorization: `Bearer ${ACCESS_TOKEN}` }
       });
       expect(data).toBeDefined();
-    } catch (error: any) {
-      throw new Error(`O Backend não respondeu corretamente em 127.0.0.1:3005/api/cpes. Erro: ${error.message}`);
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : String(error);
+      throw new Error(`O Backend não respondeu corretamente em 127.0.0.1:3005/api/cpes. Erro: ${msg}`);
     }
   });
 

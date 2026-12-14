@@ -5,7 +5,7 @@ import { createTemplateSchema, updateTemplateSchema, applyTemplateSchema } from 
 import { createBulkActionSchema } from '../modules/bulk-action/dto/bulk-action.schema';
 import { messageTemplateSchema, updateMessageTemplateSchema } from '../modules/message-template/dto/message-template.schema';
 import { createProfileSchema } from '../modules/profile/dto/profile.schema';
-import { createDefinitionSchema, updateDefinitionSchema, createInstanceSchema, validateScriptSchema, languageSchema } from '../modules/service/dto/service.schema';
+import { createDefinitionSchema, createInstanceSchema, validateScriptSchema, languageSchema } from '../modules/service/dto/service.schema';
 import { createSettingsSchema, updateSettingsSchema } from '../modules/settings/dto/settings.schema';
 import { presetSchema } from '../modules/provisioning/dto/provisioning.schema';
 import { ixcWebhookSchema } from '../modules/webhook/dto/webhook.schema';
@@ -17,9 +17,9 @@ describe('Additional CPE Schemas', () => {
       const result = rebootCpeSchema.safeParse({ id: '507f191e810c19729de860ea' });
       expect(result.success).toBe(true);
     });
-    it('rejects invalid id', () => {
-      const result = rebootCpeSchema.safeParse({ id: 'invalid' });
-      // expect(result.success).toBe(false); // Schema changed
+    it('rejects empty id', () => {
+      const result = rebootCpeSchema.safeParse({ id: '' });
+      expect(result.success).toBe(false);
     });
   });
 

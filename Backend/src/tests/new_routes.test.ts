@@ -1,4 +1,5 @@
 import axios from 'axios';
+import logger from '../core/logger/logger';
 
 const API = axios.create({
   baseURL: 'http://127.0.0.1:3001/api'
@@ -14,7 +15,7 @@ describe('New Routes Integration Tests', () => {
         expect(data[0]).toHaveProperty('lng');
       }
     } catch {
-      console.warn('Backend not running for new routes test');
+      logger.warn('Backend not running for new routes test');
     }
   });
 
@@ -23,7 +24,7 @@ describe('New Routes Integration Tests', () => {
       const { data } = await API.get('/templates');
       expect(Array.isArray(data)).toBe(true);
     } catch {
-      console.warn('Backend not running for new routes test');
+      logger.warn('Backend not running for new routes test');
     }
   });
 
@@ -31,9 +32,9 @@ describe('New Routes Integration Tests', () => {
     try {
       const { data } = await API.get('/monitoring/integrations');
       expect(Array.isArray(data)).toBe(true);
-      expect(data.some((i: any) => i.name === 'GenieACS')).toBe(true);
+      expect(data.some((i: { name: string }) => i.name === 'GenieACS')).toBe(true);
     } catch {
-      console.warn('Backend not running for new routes test');
+      logger.warn('Backend not running for new routes test');
     }
   });
 });

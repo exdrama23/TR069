@@ -4,7 +4,7 @@ export interface ICpeTemplate extends Document {
     name: string;
     targetVendor?: string;
     targetModel?: string;
-    parameters: Record<string, any>;
+    parameters: Record<string, unknown>;
     requiredVariables: string[];
     createdBy: string;
     createdAt: Date;

@@ -37,7 +37,7 @@ export async function bootstrap(): Promise<{
 
   const app = createApp();
   const server = http.createServer(app);
-  const io = createSocketServer(server);
+  createSocketServer(server);
   logger.info("Socket.io server initialized");
 
   try {

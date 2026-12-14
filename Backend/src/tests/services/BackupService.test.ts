@@ -6,17 +6,17 @@ import AuditLog from '../../modules/audit/audit.model';
 import { NotFoundError } from '../../core/utils/errorClasses';
 import fs from 'fs/promises';
 
-jest.spyOn(AuditLog, 'create').mockResolvedValue({} as any);
-jest.spyOn(fs, 'mkdir').mockResolvedValue(undefined as any);
-jest.spyOn(fs, 'writeFile').mockResolvedValue(undefined as any);
+jest.spyOn(AuditLog, 'create').mockResolvedValue([] as never);
+jest.spyOn(fs, 'mkdir').mockResolvedValue(undefined as never);
+jest.spyOn(fs, 'writeFile').mockResolvedValue(undefined as never);
 
-function mockQuery(result: any) {
-  const q: any = {
+function mockQuery<T>(result: T) {
+  const q = {
     sort: jest.fn().mockReturnThis(),
-    exec: jest.fn<() => Promise<any>>().mockResolvedValue(result),
+    exec: jest.fn<() => Promise<T>>().mockResolvedValue(result),
+    then: <R>(resolve: (val: T) => R, reject?: (err: unknown) => R) => Promise.resolve(result).then(resolve, reject),
   };
-  q.then = (resolve: any, reject?: any) => Promise.resolve(result).then(resolve, reject);
-  return q;
+  return q as never;
 }
 
 const mockBackup = {
@@ -30,7 +30,7 @@ const mockBackup = {
   requestedBy: 'admin',
   completedAt: null,
   fileSize: 0,
-  save: jest.fn<any>().mockResolvedValue(undefined),
+  save: jest.fn<() => Promise<unknown>>().mockResolvedValue(undefined),
 };
 
 const mockCompletedBackup = {
@@ -52,9 +52,9 @@ beforeEach(() => {
 describe('BackupService', () => {
   describe('requestBackup', () => {
     it('should create a backup record and trigger ACS task', async () => {
-      jest.spyOn(GenieAcsService, 'getDeviceSummary').mockResolvedValue(mockGenieacsDevice as any);
-      jest.spyOn(GenieAcsService, 'requestBackup').mockResolvedValue({} as any);
-      jest.spyOn(CpeBackup.prototype, 'save').mockResolvedValue(mockBackup as any);
+      jest.spyOn(GenieAcsService, 'getDeviceSummary').mockResolvedValue(mockGenieacsDevice as never);
+      jest.spyOn(GenieAcsService, 'requestBackup').mockResolvedValue({} as never);
+      jest.spyOn(CpeBackup.prototype, 'save').mockResolvedValue(mockBackup as never);
 
       const backup = await BackupService.requestBackup('507f191e810c19729de860eb', 'admin', 'MANUAL');
 
@@ -66,7 +66,7 @@ describe('BackupService', () => {
     });
 
     it('should throw NotFoundError when device not found in ACS', async () => {
-      jest.spyOn(GenieAcsService, 'getDeviceSummary').mockResolvedValue(null as any);
+      jest.spyOn(GenieAcsService, 'getDeviceSummary').mockResolvedValue(null);
 
       await expect(BackupService.requestBackup('unknown-device', 'admin')).rejects.toThrow(NotFoundError);
     });
@@ -76,11 +76,11 @@ describe('BackupService', () => {
     it('should download, save locally, update status, and clean up ACS', async () => {
       const backupDoc = {
         ...mockBackup,
-        save: jest.fn<any>().mockResolvedValue(undefined),
+        save: jest.fn<() => Promise<unknown>>().mockResolvedValue(undefined),
       };
       jest.spyOn(CpeBackup, 'findById').mockReturnValue(mockQuery(backupDoc));
       jest.spyOn(GenieAcsService, 'downloadFile').mockResolvedValue(Buffer.from('config data'));
-      jest.spyOn(GenieAcsService, 'deleteFileFromACS').mockResolvedValue(undefined as any);
+      jest.spyOn(GenieAcsService, 'deleteFileFromACS').mockResolvedValue(true);
 
       await BackupService.syncFileToS3('507f191e810c19729de860ea');
 
@@ -94,7 +94,7 @@ describe('BackupService', () => {
     it('should set status to FAILED on error', async () => {
       const backupDoc = {
         ...mockBackup,
-        save: jest.fn<any>().mockResolvedValue(undefined),
+        save: jest.fn<() => Promise<unknown>>().mockResolvedValue(undefined),
       };
       jest.spyOn(CpeBackup, 'findById').mockReturnValue(mockQuery(backupDoc));
       jest.spyOn(GenieAcsService, 'downloadFile').mockRejectedValue(new Error('Network error'));
@@ -135,7 +135,7 @@ describe('BackupService', () => {
   describe('restoreBackup', () => {
     it('should restore a completed backup', async () => {
       jest.spyOn(CpeBackup, 'findById').mockReturnValue(mockQuery(mockCompletedBackup));
-      jest.spyOn(GenieAcsService, 'restoreBackup').mockResolvedValue({} as any);
+      jest.spyOn(GenieAcsService, 'restoreBackup').mockResolvedValue({} as never);
 
       const result = await BackupService.restoreBackup('507f191e810c19729de860ea', 'admin');
 

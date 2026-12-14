@@ -6,8 +6,15 @@ export function buildNbiTaskResult(status = 'success', detail = 'Imediato') {
   return { status, detail };
 }
 
-export function buildNbiError(message = 'GenieACS error', status = 500) {
-  const error = new Error(message) as any;
+interface NbiError extends Error {
+  response?: {
+    status: number;
+    data: { message: string };
+  };
+}
+
+export function buildNbiError(message = 'GenieACS error', status = 500): NbiError {
+  const error: NbiError = new Error(message);
   error.response = { status, data: { message } };
   return error;
 }

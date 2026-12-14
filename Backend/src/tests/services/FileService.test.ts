@@ -4,12 +4,12 @@ import { FileService } from '../../modules/file/file.service';
 import FileMetadata from '../../modules/file/file.model';
 import AuditLog from '../../modules/audit/audit.model';
 
-jest.spyOn(AuditLog, 'create').mockResolvedValue({} as any);
+jest.spyOn(AuditLog, 'create').mockResolvedValue([] as never);
 
-function mockQuery(result: any) {
+function mockQuery<T>(result: T) {
   return {
-    exec: jest.fn<() => Promise<any>>().mockResolvedValue(result),
-  } as any;
+    exec: jest.fn<() => Promise<T>>().mockResolvedValue(result),
+  } as never;
 }
 
 const mockFile = {
@@ -37,10 +37,10 @@ describe('FileService', () => {
 
   describe('create', () => {
     it('should create file metadata and audit log', async () => {
-      jest.spyOn(FileMetadata, 'create').mockResolvedValue(mockFile as any);
+      jest.spyOn(FileMetadata, 'create').mockResolvedValue(mockFile as never);
 
       const file = await FileService.create(
-        { name: 'config-backup.cfg', type: 'CONFIG', path: '/uploads/config-backup.cfg', size: 2048 } as any,
+        { name: 'config-backup.cfg', type: 'CONFIG', path: '/uploads/config-backup.cfg', size: 2048 } as never,
         'admin',
       );
 

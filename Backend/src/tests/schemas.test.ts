@@ -37,7 +37,7 @@ describe('Auth Schemas', () => {
       const result = loginSchema.safeParse({ email: 'not-an-email', password: 'secret123' });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect((result as any).error.issues[0].path).toContain('email');
+        expect(result.error.issues[0]?.path).toContain('email');
       }
     });
 

@@ -1,5 +1,4 @@
 import AuditLog from "./audit.model";
-import logger from "../../core/logger/logger";
 import { NotFoundError } from "../../core/utils/errorClasses";
 
 interface AuditLogEntry {

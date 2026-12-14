@@ -4,12 +4,12 @@ import { ProfileService } from '../../modules/profile/profile.service';
 import Profile from '../../modules/profile/profile.model';
 import AuditLog from '../../modules/audit/audit.model';
 
-jest.spyOn(AuditLog, 'create').mockResolvedValue({} as any);
+jest.spyOn(AuditLog, 'create').mockResolvedValue([] as never);
 
-function mockQuery(result: any) {
+function mockQuery<T>(result: T) {
   return {
-    exec: jest.fn<() => Promise<any>>().mockResolvedValue(result),
-  } as any;
+    exec: jest.fn<() => Promise<T>>().mockResolvedValue(result),
+  } as never;
 }
 
 const mockProfile = {
@@ -35,10 +35,10 @@ describe('ProfileService', () => {
 
   describe('create', () => {
     it('should create profile and audit log', async () => {
-      jest.spyOn(Profile, 'create').mockResolvedValue(mockProfile as any);
+      jest.spyOn(Profile, 'create').mockResolvedValue(mockProfile as never);
 
       const profile = await ProfileService.create(
-        { name: 'Corporate Profile', description: 'Perfil corporativo' } as any,
+        { name: 'Corporate Profile', description: 'Perfil corporativo' } as never,
         'admin',
       );
 

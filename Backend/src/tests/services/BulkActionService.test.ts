@@ -5,12 +5,12 @@ import BulkAction from '../../modules/bulk-action/bulk-action.model';
 import AuditLog from '../../modules/audit/audit.model';
 import { ValidationError } from '../../core/utils/errorClasses';
 
-jest.spyOn(AuditLog, 'create').mockResolvedValue({} as any);
+jest.spyOn(AuditLog, 'create').mockResolvedValue([] as never);
 
-function mockQuery(result: any) {
+function mockQuery<T>(result: T) {
   return {
-    exec: jest.fn<() => Promise<any>>().mockResolvedValue(result),
-  } as any;
+    exec: jest.fn<() => Promise<T>>().mockResolvedValue(result),
+  } as never;
 }
 
 const mockBulkAction = {
@@ -41,7 +41,7 @@ describe('BulkActionService', () => {
 
   describe('create', () => {
     it('should create bulk action with audit log', async () => {
-      jest.spyOn(BulkAction, 'create').mockResolvedValue(mockBulkAction as any);
+      jest.spyOn(BulkAction, 'create').mockResolvedValue(mockBulkAction as never);
 
       const action = await BulkActionService.create(
         { name: 'Firmware Upgrade', type: 'FIRMWARE_UPGRADE', devicesCount: 10 },
@@ -57,13 +57,13 @@ describe('BulkActionService', () => {
 
     it('should throw ValidationError when name is missing', async () => {
       await expect(
-        BulkActionService.create({ name: '', type: 'FIRMWARE_UPGRADE' } as any, 'admin'),
+        BulkActionService.create({ name: '', type: 'FIRMWARE_UPGRADE' } as never, 'admin'),
       ).rejects.toThrow(ValidationError);
     });
 
     it('should throw ValidationError when type is missing', async () => {
       await expect(
-        BulkActionService.create({ name: 'Test', type: '' } as any, 'admin'),
+        BulkActionService.create({ name: 'Test', type: '' } as never, 'admin'),
       ).rejects.toThrow(ValidationError);
     });
   });

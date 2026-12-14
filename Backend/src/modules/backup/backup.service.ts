@@ -2,7 +2,7 @@ import CpeBackup from "./backup.model";
 import GenieAcsService from "../../integrations/genieacs/genieacs.service";
 import AuditLog from "../audit/audit.model";
 import logger from "../../core/logger/logger";
-import { NotFoundError, ValidationError } from "../../core/utils/errorClasses";
+import { NotFoundError } from "../../core/utils/errorClasses";
 import path from "path";
 import fs from "fs/promises";
 

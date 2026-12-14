@@ -5,12 +5,12 @@ import Credential from '../../modules/credential/credential.model';
 import AuditLog from '../../modules/audit/audit.model';
 import { NotFoundError } from '../../core/utils/errorClasses';
 
-jest.spyOn(AuditLog, 'create').mockResolvedValue({} as any);
+jest.spyOn(AuditLog, 'create').mockResolvedValue([] as never);
 
-function mockQuery(result: any) {
+function mockQuery<T>(result: T) {
   return {
-    exec: jest.fn<() => Promise<any>>().mockResolvedValue(result),
-  } as any;
+    exec: jest.fn<() => Promise<T>>().mockResolvedValue(result),
+  } as never;
 }
 
 const mockCredential = {
@@ -51,10 +51,10 @@ describe('CredentialService', () => {
 
   describe('create', () => {
     it('should create credential and audit log', async () => {
-      jest.spyOn(Credential, 'create').mockResolvedValue(mockCredential as any);
+      jest.spyOn(Credential, 'create').mockResolvedValue(mockCredential as never);
 
       const credential = await CredentialService.create(
-        { name: 'ISP Credential', type: 'PPPoE', username: 'user', password: 'pass' } as any,
+        { name: 'ISP Credential', type: 'PPPoE', username: 'user', password: 'pass' } as never,
         'admin',
       );
 
@@ -70,13 +70,13 @@ describe('CredentialService', () => {
       const updated = { ...mockCredential, name: 'Updated Credential' };
       jest.spyOn(Credential, 'findByIdAndUpdate').mockReturnValue(mockQuery(updated));
 
-      const credential = await CredentialService.update('507f191e810c19729de860ea', { name: 'Updated Credential' } as any);
+      const credential = await CredentialService.update('507f191e810c19729de860ea', { name: 'Updated Credential' } as never);
       expect(credential.name).toBe('Updated Credential');
     });
 
     it('should throw NotFoundError when not found', async () => {
       jest.spyOn(Credential, 'findByIdAndUpdate').mockReturnValue(mockQuery(null));
-      await expect(CredentialService.update('507f191e810c19729de860ef', {} as any)).rejects.toThrow(NotFoundError);
+      await expect(CredentialService.update('507f191e810c19729de860ef', {} as never)).rejects.toThrow(NotFoundError);
     });
   });
 

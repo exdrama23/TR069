@@ -5,12 +5,12 @@ import MessageTemplate from '../../modules/message-template/message-template.mod
 import AuditLog from '../../modules/audit/audit.model';
 import { NotFoundError } from '../../core/utils/errorClasses';
 
-jest.spyOn(AuditLog, 'create').mockResolvedValue({} as any);
+jest.spyOn(AuditLog, 'create').mockResolvedValue([] as never);
 
-function mockQuery(result: any) {
+function mockQuery<T>(result: T) {
   return {
-    exec: jest.fn<() => Promise<any>>().mockResolvedValue(result),
-  } as any;
+    exec: jest.fn<() => Promise<T>>().mockResolvedValue(result),
+  } as never;
 }
 
 const mockTemplate = {
@@ -51,14 +51,14 @@ describe('MessageTemplateService', () => {
 
   describe('create', () => {
     it('should create and return a template', async () => {
-      jest.spyOn(MessageTemplate, 'create').mockResolvedValue(mockTemplate as any);
+      jest.spyOn(MessageTemplate, 'create').mockResolvedValue(mockTemplate as never);
 
       const template = await MessageTemplateService.create({
         name: 'Welcome Message',
         subject: 'Bem-vindo',
         body: 'Olá {{name}}, bem-vindo ao sistema!',
         type: 'email',
-      } as any);
+      } as never);
 
       expect(template.name).toBe('Welcome Message');
     });
@@ -69,13 +69,13 @@ describe('MessageTemplateService', () => {
       const updated = { ...mockTemplate, name: 'Updated Template' };
       jest.spyOn(MessageTemplate, 'findByIdAndUpdate').mockReturnValue(mockQuery(updated));
 
-      const template = await MessageTemplateService.update('507f191e810c19729de860ea', { name: 'Updated Template' } as any);
+      const template = await MessageTemplateService.update('507f191e810c19729de860ea', { name: 'Updated Template' } as never);
       expect(template.name).toBe('Updated Template');
     });
 
     it('should throw NotFoundError when not found', async () => {
       jest.spyOn(MessageTemplate, 'findByIdAndUpdate').mockReturnValue(mockQuery(null));
-      await expect(MessageTemplateService.update('nonexistent', {} as any)).rejects.toThrow(NotFoundError);
+      await expect(MessageTemplateService.update('nonexistent', {} as never)).rejects.toThrow(NotFoundError);
     });
   });
 

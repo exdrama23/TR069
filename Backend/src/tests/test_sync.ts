@@ -1,18 +1,21 @@
-/* eslint-disable no-console */
 import axios from 'axios';
+import logger from '../core/logger/logger';
 
 async function testSync() {
-  const token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6InRlc3QtdXNlciIsImVtYWlsIjoiYWRtaW5AdHIwNjkuY29tIiwiaWF0IjoxNzc5OTA4OTE0fQ.hAb9Nf3kpSl53AP2oh6228ZvIf1VBWcZ5QD46Ry34Hk';
+  const token = process.env.TEST_SYNC_TOKEN ?? '';
   try {
     const response = await axios.post('http://127.0.0.1:3001/api/cpes/device-005/sync', {}, {
       headers: {
         'Authorization': `Bearer ${token}`
       }
     });
-    console.log('Response:', response.data);
-  } catch (error: any) {
-    console.error('Error Status:', error.response?.status);
-    console.error('Error Data:', error.response?.data);
+    logger.info({ data: response.data }, 'Sync response');
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      logger.error({ status: error.response?.status, data: error.response?.data }, 'Sync request error');
+      return;
+    }
+    logger.error({ error }, 'Unexpected sync error');
   }
 }
 

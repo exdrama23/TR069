@@ -35,8 +35,9 @@ async function processPendingBulkActions(): Promise<void> {
         await bulkActionQueue.addBulk(jobs);
 
         logger.info({ actionId: action._id, deviceCount: action.deviceIds.length }, '[BulkActionScheduler] Ação enfileirada');
-      } catch (error: any) {
-        logger.error({ error: error.message, actionId: action._id }, '[BulkActionScheduler] Erro ao processar ação');
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        logger.error({ error: message, actionId: action._id }, '[BulkActionScheduler] Erro ao processar ação');
         action.status = 'Falha';
         await action.save();
       }

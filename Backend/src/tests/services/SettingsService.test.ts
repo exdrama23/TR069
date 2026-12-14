@@ -4,12 +4,12 @@ import { SettingsService } from '../../modules/settings/settings.service';
 import Settings from '../../modules/settings/settings.model';
 import AuditLog from '../../modules/audit/audit.model';
 
-jest.spyOn(AuditLog, 'create').mockResolvedValue({} as any);
+jest.spyOn(AuditLog, 'create').mockResolvedValue([] as never);
 
-function mockQuery(result: any) {
+function mockQuery<T>(result: T) {
   return {
-    exec: jest.fn<() => Promise<any>>().mockResolvedValue(result),
-  } as any;
+    exec: jest.fn<() => Promise<T>>().mockResolvedValue(result),
+  } as never;
 }
 
 const mockSettings = {
@@ -33,7 +33,7 @@ describe('SettingsService', () => {
 
     it('should create and return default settings when none exist', async () => {
       jest.spyOn(Settings, 'findOne').mockReturnValue(mockQuery(null));
-      jest.spyOn(Settings, 'create').mockResolvedValue({ _id: 'new', systemName: '' } as any);
+      jest.spyOn(Settings, 'create').mockResolvedValue({ _id: 'new', systemName: '' } as never);
 
       const settings = await SettingsService.get();
       expect(Settings.create).toHaveBeenCalledWith({});
@@ -46,7 +46,7 @@ describe('SettingsService', () => {
       jest.spyOn(Settings, 'findOne').mockReturnValue(mockQuery(mockSettings));
       jest.spyOn(Settings, 'findOneAndUpdate').mockReturnValue(mockQuery({ ...mockSettings, systemName: 'Updated ISP' }));
 
-      const settings = await SettingsService.update({ systemName: 'Updated ISP' } as any, 'admin');
+      const settings = await SettingsService.update({ systemName: 'Updated ISP' } as never, 'admin');
       expect(settings.systemName).toBe('Updated ISP');
       expect(AuditLog.create).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'Update System Settings' }),
@@ -55,10 +55,10 @@ describe('SettingsService', () => {
 
     it('should create settings if none exist and then update', async () => {
       jest.spyOn(Settings, 'findOne').mockReturnValueOnce(mockQuery(null));
-      jest.spyOn(Settings, 'create').mockResolvedValue(mockSettings as any);
+      jest.spyOn(Settings, 'create').mockResolvedValue(mockSettings as never);
       jest.spyOn(Settings, 'findOneAndUpdate').mockReturnValue(mockQuery(mockSettings));
 
-      const settings = await SettingsService.update({ systemName: 'New ISP' } as any, 'admin');
+      const settings = await SettingsService.update({ systemName: 'New ISP' } as never, 'admin');
       expect(settings).toBeDefined();
       expect(Settings.create).toHaveBeenCalled();
     });

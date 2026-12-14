@@ -5,12 +5,12 @@ import User from '../../modules/user/user.model';
 import AuditLog from '../../modules/audit/audit.model';
 import { NotFoundError } from '../../core/utils/errorClasses';
 
-jest.spyOn(AuditLog, 'create').mockResolvedValue({} as any);
+jest.spyOn(AuditLog, 'create').mockResolvedValue([] as never);
 
-function mockQuery(result: any) {
+function mockQuery<T>(result: T) {
   return {
-    exec: jest.fn<() => Promise<any>>().mockResolvedValue(result),
-  } as any;
+    exec: jest.fn<() => Promise<T>>().mockResolvedValue(result),
+  } as never;
 }
 
 const mockUser = {
@@ -47,10 +47,10 @@ describe('UserService', () => {
       email: 'john@example.com',
       password: 'secret123',
       accessLevelId: '507f191e810c19729de860eb',
-    } as any;
+    } as never;
 
     it('should create user and audit log', async () => {
-      jest.spyOn(User, 'create').mockResolvedValue(mockUser as any);
+      jest.spyOn(User, 'create').mockResolvedValue(mockUser as never);
 
       const user = await UserService.create(createInput, 'admin');
 
@@ -63,7 +63,7 @@ describe('UserService', () => {
   });
 
   describe('update', () => {
-    const updateInput = { name: 'John Updated' } as any;
+    const updateInput = { name: 'John Updated' } as never;
 
     it('should update and return user when found', async () => {
       const updatedUser = { ...mockUser, name: 'John Updated' };

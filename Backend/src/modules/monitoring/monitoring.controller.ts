@@ -1,7 +1,6 @@
 import type { Request, Response } from "express";
 import axios from "axios";
 import { env } from "../../config/env.config";
-import logger from "../../core/logger/logger";
 import { metricsPool as pool } from "../../infra/database/pg";
 import { success } from "../../core/utils/response";
 import { Auth, RequirePermissions } from "../../core/middleware/routeConfig";

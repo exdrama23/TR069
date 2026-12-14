@@ -3,14 +3,14 @@ import { AuditService } from '../../modules/audit/audit.service';
 import AuditLog from '../../modules/audit/audit.model';
 import { NotFoundError } from '../../core/utils/errorClasses';
 
-function mockQuery(result: any) {
-  const q: any = {
+function mockQuery<T>(result: T) {
+  const q = {
     sort: jest.fn().mockReturnThis(),
     limit: jest.fn().mockReturnThis(),
-    exec: jest.fn<() => Promise<any>>().mockResolvedValue(result),
+    exec: jest.fn<() => Promise<T>>().mockResolvedValue(result),
+    then: <R>(resolve: (val: T) => R, reject?: (err: unknown) => R) => Promise.resolve(result).then(resolve, reject),
   };
-  q.then = (resolve: any, reject?: any) => Promise.resolve(result).then(resolve, reject);
-  return q;
+  return q as never;
 }
 
 const mockLogs = [
