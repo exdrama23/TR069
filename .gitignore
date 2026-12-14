@@ -67,3 +67,6 @@ docs/PRODUCAO_CHECKLIST.md
 
 # Backups locais (nunca commitar)
 *.bak
+PLANO_TESTES.md
+creview-*.png
+history.md
