@@ -106,14 +106,13 @@ Execute em `Backend/`:
 
 ```powershell
 pnpm exec tsc --noEmit -p tsconfig.build.json   # DEVE sair 0
+pnpm exec tsc --noEmit -p tsconfig.json         # DEVE sair 0
 pnpm exec eslint . --max-warnings=0            # DEVE sair 0
 pnpm test -- --coverage=false                  # suíte unitária
 ```
 
-`pnpm exec tsc --noEmit -p tsconfig.json` (inclui testes legados) **hoje falha**
-em 4 arquivos: `src/tests/metrics.test.ts`, `services/AuthService.test.ts`,
-`services/RpcService.test.ts`, `services/WifiService.test.ts`. Isso é dívida
-conhecida (P0 do `project.md`), não regressão sua. Não "conserte" apagando testes.
+Os testes legados foram corrigidos e `tsconfig.json` (que inclui testes) sai `0`
+desde 15/12/2026. Não "conserte" falhas futuras apagando testes.
 
 Integração real exige Mongo, Redis, Timescale e GenieACS de pé:
 
@@ -144,7 +143,7 @@ Uma tarefa só está pronta quando:
 
 ---
 
-## 7. Estado atual e próximo passo (30/11/2026)
+## 7. Estado atual e próximo passo (15/12/2026)
 
 O RBAC por permissões está implementado e aplicado; CSRF e webhooks foram
 endurecidos. O que **bloqueia produção** está na Fase 0 do `project.md`:
@@ -153,12 +152,12 @@ endurecidos. O que **bloqueia produção** está na Fase 0 do `project.md`:
 |---|---|---|---|
 | ~~1~~ ✅ | Auditoria: enum `"Parcial"` + `resolveDeleteStatus` com spec | Baixo | **Feito**: sem perda silenciosa no delete parcial |
 | ~~2~~ ✅ | Seed: credenciais via env, bloqueio em produção, sem usuário de teste | Baixo | **Feito**: `resolveSeedConfig` + spec; senha nunca fica no código |
-| 3 (próximo) | `PG_PORT` no schema Zod + remover fallback 5435 do `pg.ts` | Médio | Pode impedir boot se o ambiente não declarar a porta |
-| 4 | CI: Node 24, PG 15, rodar todos os specs, corrigir 4 testes legados | Médio | Toca versões e testes antigos |
+| ~~3~~ feito | `PG_PORT` e `TIMESCALE_URL` no schema Zod + remover fallback 5435 do `pg.ts` | Médio | **Feito**: `resolveTimescaleUrl` + `env.config.spec.ts` |
+| 4 (próximo) | CI: Node 24, PG 15, rodar todos os specs | Médio | Testes legados já corrigidos; falta atualizar o workflow |
 
-**Recomendação:** o seed agora exige `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD`
+**Recomendação:** o seed exige `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD`
 (≥ 12 caracteres) e recusa produção sem `ALLOW_SEED_IN_PRODUCTION=true`.
-O próximo passo é o item 3 (`PG_PORT`), seguido do CI.
+O próximo passo é o item 4 (CI).
 
 ---
 

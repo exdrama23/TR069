@@ -222,19 +222,13 @@ Rotas manuais: `GET/POST /cpes/:id/wifi`, `GET /cpes/:id/wifi/job/:jobId`, uploa
 
 ### 7.1 P0 — bloqueadores de produção
 
-**1. Seed com credenciais hardcoded.**
+**1. Seed com credenciais hardcoded — corrigido.**
 
-`Backend/src/seed.ts` cria `admin@tr069.com.br` e `alec@acesso.net` com senhas fixas. Se o seed rodar em prod (ou vazar), o sistema nasce comprometido. Falta guarda por `NODE_ENV`, senha vinda de env e `mustChangePassword`.
+`resolveSeedConfig` exige `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD` (mínimo de 12 caracteres), recusa produção sem `ALLOW_SEED_IN_PRODUCTION=true` e não cria mais usuário de teste. `DNS_SERVERS` opcional permite resolver o SRV do Atlas.
 
-**2. Porta do TimescaleDB com fallback de teste.**
+**2. Porta do TimescaleDB com fallback de teste — corrigido.**
 
-`Backend/src/infra/database/pg.ts:7`:
-
-```ts
-... :${env.NODE_ENV === "test" ? "5435" : process.env.PG_PORT || "5435"}
-```
-
-Em produção, sem `PG_PORT`, conecta na porta **5435** (de teste). Além disso, `PG_PORT` não está no schema Zod de `env.config.ts`.
+`PG_PORT` (padrão `5432`, inteiro entre 1 e 65535) e `TIMESCALE_URL` foram declarados no schema Zod de `env.config.ts`. `pg.ts` monta a URL por `resolveTimescaleUrl(env)` sem o fallback `5435`, coberto por `env.config.spec.ts`.
 
 **3. Auditoria perdia registros silenciosamente — corrigido.**
 
@@ -242,13 +236,13 @@ Em produção, sem `PG_PORT`, conecta na porta **5435** (de teste). Além disso,
 
 **4. CI vermelho e divergente do runtime.**
 
-- `tsc --noEmit` falha nos testes legados (`RpcService.test.ts`, `AuthService.test.ts`, `WifiService.test.ts`, `metrics.test.ts`); o build de produção passa.
+- Testes legados corrigidos: `AuthService.test.ts`, `WifiService.test.ts` e `metrics.test.ts` foram reescritos sobre as classes atuais; `RpcService.test.ts` (apenas casos `skip` contra uma API estática removida) foi apagado por estar coberto por `modules/cpe/services/rpc.service.spec.ts`. `tsc --noEmit -p tsconfig.json` sai `0`.
 - CI em Node 20 vs projeto Node 24; Postgres 16 vs produção 15.
 - CI roda só `src/tests/services`, deixando specs dos módulos fora.
 
 ### 7.2 P1 — inconsistências estruturais
 
-- **Validação só cobre `body`.** `applyRoute` aceita `query`/`params`, mas nenhuma rota usa; `validate.ts` faz `Object.assign`, que não substitui `req.query` no Express 5 (precisa de `Object.defineProperty`).
+- **Validação de `query`/`params` — corrigido.** `applyRoute` aceita múltiplos `@Validate` no mesmo handler e `validate.ts` usa `Object.defineProperty` para `req.query` no Express 5.
 - **Paginação ausente em `/cpes`.** `cpe-query.service.ts` retorna a lista inteira.
 - **Dois clientes GenieACS concorrentes.** `genieacs.service.ts` (estático/legado) e `genie-nbi.adapter.ts` (DI/NBI), com retries e timeouts próprios.
 - **Auditoria por dois caminhos.** 63 `AuditLog.create` diretos em 28 arquivos contra 14 eventos; o subscriber cobre só o caminho de evento.
@@ -276,10 +270,11 @@ Em produção, sem `PG_PORT`, conecta na porta **5435** (de teste). Além disso,
 |---|---|---|
 | `audit.model.ts` | Enum aceita `"Parcial"`; `AuditStatus` exportado. | ✅ feito |
 | `audit.subscriber.ts` | `resolveDeleteStatus` puro, sem `as any`; spec cobrindo os dois ramos. | ✅ feito |
-| `infra/database/pg.ts` | Remover fallback `5435`; falhar explicitamente sem `PG_PORT` em prod. | pendente |
-| `config/env.config.ts` | Declarar `PG_PORT` (default 5432). | pendente |
-| `seed.ts` | Guarda `NODE_ENV !== "production"`, senha via env, remover usuário de teste. | pendente |
-| Testes legados + CI | Corrigir imports/tipos; Node 24, PG 15, rodar todos os specs. | pendente |
+| `infra/database/pg.ts` | Remover fallback `5435`. | feito |
+| `config/env.config.ts` | Declarar `PG_PORT` (default 5432) e `TIMESCALE_URL`. | feito |
+| `seed.ts` | Guarda de produção, senha via env, remover usuário de teste. | feito |
+| Testes legados | Corrigir imports/tipos para `tsc -p tsconfig.json` sair `0`. | feito |
+| CI | Node 24, PG 15, rodar todos os specs (hoje Node 20, `pg16`, só `src/tests/services`). | pendente |
 
 ### Fase 1 — Segurança (3–5 dias) — **concluída em grande parte**
 
@@ -356,12 +351,12 @@ Em produção, sem `PG_PORT`, conecta na porta **5435** (de teste). Além disso,
 
 ```
 Backend  npx tsc --noEmit -p tsconfig.build.json   → exit 0
-Backend  npx tsc --noEmit -p tsconfig.json         → exit 2 (4 arquivos de teste legados, pré-existente)
-Backend  npx eslint (arquivos alterados)           → 0 erros
-Backend  npm test -- --coverage=false              → 306 passed, 31 skipped, 1 failed
+Backend  pnpm exec tsc --noEmit -p tsconfig.json    → exit 0
+Backend  pnpm exec eslint . --max-warnings=0       → exit 0
+Backend  pnpm test -- --coverage=false (sem integration.test.ts) → 54 suítes / 420 testes aprovados, 10 skipped
 ```
 
-A única falha é `src/tests/integration.test.ts`, que exige GenieACS em `127.0.0.1:7557` (`ECONNREFUSED`) — ambiente indisponível, não regressão.
+Validação em 15/12/2026. `src/tests/integration.test.ts` exige GenieACS, MongoDB, Redis e TimescaleDB ativos e deve ser executado com `pnpm test:integration`.
 
 Contagens por script de leitura: 100 `applyRoute`, 83 rotas com `@RequirePermissions`, 16 rotas de auth, 1 `status` público, 7 rotas manuais, 85 decorators de permissão no total.
 

@@ -1,0 +1,1183 @@
+[
+  {
+    "method": "GET",
+    "path": "/api-docs",
+    "auth": "public",
+    "permissions": [],
+    "validation": "",
+    "module": "app",
+    "handler": "swagger-ui"
+  },
+  {
+    "method": "GET",
+    "path": "/api-docs.json",
+    "auth": "public",
+    "permissions": [],
+    "validation": "",
+    "module": "app",
+    "handler": "openapi"
+  },
+  {
+    "method": "GET",
+    "path": "/api/audit",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.AUDIT_VIEW"
+    ],
+    "validation": "",
+    "module": "audit",
+    "handler": "AuditController.getAll"
+  },
+  {
+    "method": "GET",
+    "path": "/api/audit/device/:deviceId",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.AUDIT_VIEW"
+    ],
+    "validation": "",
+    "module": "audit",
+    "handler": "AuditController.getByDevice"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/auth/account",
+    "auth": "auth",
+    "permissions": [],
+    "validation": "removeAccountSchema",
+    "module": "auth",
+    "handler": "AuthController.removeAccount"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "auth": "public",
+    "permissions": [],
+    "validation": "loginSchema",
+    "module": "auth",
+    "handler": "AuthController.login"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "auth": "auth",
+    "permissions": [],
+    "validation": "",
+    "module": "auth",
+    "handler": "AuthController.logout"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/logout/global",
+    "auth": "auth",
+    "permissions": [],
+    "validation": "",
+    "module": "auth",
+    "handler": "AuthController.globalLogout"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "auth": "auth",
+    "permissions": [],
+    "validation": "",
+    "module": "auth",
+    "handler": "AuthController.me"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/auth/mfa",
+    "auth": "auth",
+    "permissions": [],
+    "validation": "updateMfaSchema",
+    "module": "auth",
+    "handler": "AuthController.updateMfa"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/mfa/verify",
+    "auth": "public",
+    "permissions": [],
+    "validation": "loginMfaSchema",
+    "module": "auth",
+    "handler": "AuthController.loginMfa"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/password/forget",
+    "auth": "public",
+    "permissions": [],
+    "validation": "forgetPasswordSchema",
+    "module": "auth",
+    "handler": "AuthController.forgetPassword"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/password/reset",
+    "auth": "public",
+    "permissions": [],
+    "validation": "resetPasswordSchema",
+    "module": "auth",
+    "handler": "AuthController.resetPassword"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/refresh",
+    "auth": "public",
+    "permissions": [],
+    "validation": "",
+    "module": "auth",
+    "handler": "AuthController.refresh"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/register",
+    "auth": "public",
+    "permissions": [],
+    "validation": "registerSchema",
+    "module": "auth",
+    "handler": "AuthController.preRegister"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/register/confirm",
+    "auth": "public",
+    "permissions": [],
+    "validation": "confirmRegisterSchema",
+    "module": "auth",
+    "handler": "AuthController.confirmRegister"
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/register/resend",
+    "auth": "public",
+    "permissions": [],
+    "validation": "resendCodeSchema",
+    "module": "auth",
+    "handler": "AuthController.resendCode"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/sessions",
+    "auth": "auth",
+    "permissions": [],
+    "validation": "",
+    "module": "auth",
+    "handler": "AuthController.findSessions"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/auth/sessions/:id",
+    "auth": "auth",
+    "permissions": [],
+    "validation": "",
+    "module": "auth",
+    "handler": "AuthController.remoteLogoutBySessionId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/sessions/:id",
+    "auth": "auth",
+    "permissions": [],
+    "validation": "",
+    "module": "auth",
+    "handler": "AuthController.findSessionBySessionId"
+  },
+  {
+    "method": "GET",
+    "path": "/api/automations",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.PROVISIONING_VIEW"
+    ],
+    "validation": "",
+    "module": "provisioning",
+    "handler": "ProvisioningController.list"
+  },
+  {
+    "method": "POST",
+    "path": "/api/automations",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.PROVISIONING_MANAGE"
+    ],
+    "validation": "presetSchema",
+    "module": "provisioning",
+    "handler": "ProvisioningController.create"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/automations/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.PROVISIONING_MANAGE"
+    ],
+    "validation": "",
+    "module": "provisioning",
+    "handler": "ProvisioningController.delete"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/automations/:id/toggle",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.PROVISIONING_MANAGE"
+    ],
+    "validation": "",
+    "module": "provisioning",
+    "handler": "ProvisioningController.toggle"
+  },
+  {
+    "method": "POST",
+    "path": "/api/automations/hook",
+    "auth": "public+secret",
+    "permissions": [
+      "header X-WEBHOOK-SECRET"
+    ],
+    "validation": "",
+    "module": "provisioning",
+    "handler": "ProvisioningController.handleAcsHook"
+  },
+  {
+    "method": "GET",
+    "path": "/api/backups/device/:deviceId",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.BACKUP_VIEW"
+    ],
+    "validation": "",
+    "module": "backup",
+    "handler": "BackupController.list"
+  },
+  {
+    "method": "GET",
+    "path": "/api/backups/download-url/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.BACKUP_VIEW"
+    ],
+    "validation": "",
+    "module": "backup",
+    "handler": "BackupController.getDownloadUrl"
+  },
+  {
+    "method": "POST",
+    "path": "/api/backups/mass-backup",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.BACKUP_MANAGE"
+    ],
+    "validation": "massBackupSchema",
+    "module": "backup",
+    "handler": "BackupController.massBackup"
+  },
+  {
+    "method": "POST",
+    "path": "/api/backups/request",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.BACKUP_MANAGE"
+    ],
+    "validation": "requestBackupSchema",
+    "module": "backup",
+    "handler": "BackupController.request"
+  },
+  {
+    "method": "POST",
+    "path": "/api/backups/restore/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.BACKUP_MANAGE"
+    ],
+    "validation": "",
+    "module": "backup",
+    "handler": "BackupController.restore"
+  },
+  {
+    "method": "GET",
+    "path": "/api/bulk-actions",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.BULK_ACTION_VIEW"
+    ],
+    "validation": "",
+    "module": "bulk-action",
+    "handler": "BulkActionController.list"
+  },
+  {
+    "method": "POST",
+    "path": "/api/bulk-actions",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.BULK_ACTION_MANAGE"
+    ],
+    "validation": "createBulkActionSchema",
+    "module": "bulk-action",
+    "handler": "BulkActionController.create"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/bulk-actions/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.BULK_ACTION_MANAGE"
+    ],
+    "validation": "",
+    "module": "bulk-action",
+    "handler": "BulkActionController.delete"
+  },
+  {
+    "method": "GET",
+    "path": "/api/cpes",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_VIEW"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "CpeController.getAll"
+  },
+  {
+    "method": "POST",
+    "path": "/api/cpes",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_MANAGE"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "CpeController.create"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/cpes/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_MANAGE"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "CpeController.deleteCpe"
+  },
+  {
+    "method": "GET",
+    "path": "/api/cpes/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_VIEW"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "CpeController.getById"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/cpes/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_MANAGE"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "CpeController.update"
+  },
+  {
+    "method": "GET",
+    "path": "/api/cpes/:id/connected-devices",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_VIEW"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "DiscoveryService.getConnectedHosts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/cpes/:id/diagnostics/:type",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_VIEW"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "DiagnosticService.getResults"
+  },
+  {
+    "method": "POST",
+    "path": "/api/cpes/:id/diagnostics/ping",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_EXECUTE"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "DiagnosticService.runPing"
+  },
+  {
+    "method": "POST",
+    "path": "/api/cpes/:id/diagnostics/traceroute",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_EXECUTE"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "DiagnosticService.runTraceroute"
+  },
+  {
+    "method": "GET",
+    "path": "/api/cpes/:id/discovery",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_VIEW"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "DiscoveryService.getNetworkDevices"
+  },
+  {
+    "method": "GET",
+    "path": "/api/cpes/:id/health",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_VIEW"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "CpeController.getHealth"
+  },
+  {
+    "method": "GET",
+    "path": "/api/cpes/:id/location",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_VIEW"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "LocationService.getDeviceLocation"
+  },
+  {
+    "method": "GET",
+    "path": "/api/cpes/:id/logs",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_VIEW"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "CpeController.getLogs"
+  },
+  {
+    "method": "GET",
+    "path": "/api/cpes/:id/ports",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_VIEW"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "DiscoveryService.getDevicePorts"
+  },
+  {
+    "method": "POST",
+    "path": "/api/cpes/:id/reboot",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_EXECUTE"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "CpeController.reboot"
+  },
+  {
+    "method": "GET",
+    "path": "/api/cpes/:id/rpc-parameters",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_VIEW"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "RpcController.getWritableParameters"
+  },
+  {
+    "method": "POST",
+    "path": "/api/cpes/:id/sync",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_EXECUTE"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "CpeController.sync"
+  },
+  {
+    "method": "GET",
+    "path": "/api/cpes/:id/wifi",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.WIFI_VIEW"
+    ],
+    "validation": "",
+    "module": "wifi",
+    "handler": "WifiConfigService.getWifiSettings"
+  },
+  {
+    "method": "POST",
+    "path": "/api/cpes/:id/wifi/:band",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.WIFI_MANAGE"
+    ],
+    "validation": "WifiRadioSettingsSchema+WifiAccessPointSettingsSchema",
+    "module": "wifi",
+    "handler": "wifiConfigQueue.add"
+  },
+  {
+    "method": "GET",
+    "path": "/api/cpes/:id/wifi/job/:jobId",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.WIFI_VIEW"
+    ],
+    "validation": "",
+    "module": "wifi",
+    "handler": "wifiConfigQueue.getJob"
+  },
+  {
+    "method": "POST",
+    "path": "/api/cpes/custom-rpc",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_EXECUTE"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "RpcController.execute"
+  },
+  {
+    "method": "POST",
+    "path": "/api/cpes/schedule",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CPE_EXECUTE"
+    ],
+    "validation": "",
+    "module": "cpe",
+    "handler": "CpeController.scheduleTask"
+  },
+  {
+    "method": "GET",
+    "path": "/api/credentials",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CREDENTIAL_VIEW"
+    ],
+    "validation": "",
+    "module": "credential",
+    "handler": "CredentialController.list"
+  },
+  {
+    "method": "POST",
+    "path": "/api/credentials",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CREDENTIAL_MANAGE"
+    ],
+    "validation": "createCredentialSchema",
+    "module": "credential",
+    "handler": "CredentialController.create"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/credentials/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CREDENTIAL_MANAGE"
+    ],
+    "validation": "",
+    "module": "credential",
+    "handler": "CredentialController.delete"
+  },
+  {
+    "method": "GET",
+    "path": "/api/credentials/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CREDENTIAL_VIEW"
+    ],
+    "validation": "",
+    "module": "credential",
+    "handler": "CredentialController.getById"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/credentials/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CREDENTIAL_MANAGE"
+    ],
+    "validation": "updateCredentialSchema",
+    "module": "credential",
+    "handler": "CredentialController.update"
+  },
+  {
+    "method": "POST",
+    "path": "/api/csv-import/confirm",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CSV_IMPORT_MANAGE"
+    ],
+    "validation": "confirmCsvImportSchema",
+    "module": "csv-import",
+    "handler": "CsvImportController.confirm"
+  },
+  {
+    "method": "POST",
+    "path": "/api/csv-import/preview",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CSV_IMPORT_MANAGE"
+    ],
+    "validation": "multipart file",
+    "module": "csv-import",
+    "handler": "CsvImportController.preview"
+  },
+  {
+    "method": "GET",
+    "path": "/api/csv-import/status/:jobId",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.CSV_IMPORT_VIEW"
+    ],
+    "validation": "",
+    "module": "csv-import",
+    "handler": "CsvImportController.status"
+  },
+  {
+    "method": "GET",
+    "path": "/api/files",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.FILE_VIEW"
+    ],
+    "validation": "",
+    "module": "file",
+    "handler": "FileController.list"
+  },
+  {
+    "method": "POST",
+    "path": "/api/files",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.FILE_MANAGE"
+    ],
+    "validation": "createFileSchema",
+    "module": "file",
+    "handler": "FileController.create"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/files/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.FILE_MANAGE"
+    ],
+    "validation": "",
+    "module": "file",
+    "handler": "FileController.delete"
+  },
+  {
+    "method": "GET",
+    "path": "/api/firmwares",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.FIRMWARE_VIEW"
+    ],
+    "validation": "",
+    "module": "firmware",
+    "handler": "FirmwareController.list"
+  },
+  {
+    "method": "POST",
+    "path": "/api/firmwares/bulk-update",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.FIRMWARE_MANAGE"
+    ],
+    "validation": "bulkFirmwareUpdateSchema",
+    "module": "firmware",
+    "handler": "FirmwareController.bulkUpdate"
+  },
+  {
+    "method": "POST",
+    "path": "/api/firmwares/upload",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.FIRMWARE_MANAGE"
+    ],
+    "validation": "multipart file",
+    "module": "firmware",
+    "handler": "FirmwareController.uploadMetadata"
+  },
+  {
+    "method": "GET",
+    "path": "/api/map/cpes",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.MAP_VIEW"
+    ],
+    "validation": "",
+    "module": "map",
+    "handler": "MapController.getCpeLocations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/message-templates",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.MESSAGE_TEMPLATE_VIEW"
+    ],
+    "validation": "",
+    "module": "message-template",
+    "handler": "MessageTemplateController.list"
+  },
+  {
+    "method": "POST",
+    "path": "/api/message-templates",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.MESSAGE_TEMPLATE_MANAGE"
+    ],
+    "validation": "messageTemplateSchema",
+    "module": "message-template",
+    "handler": "MessageTemplateController.create"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/message-templates/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.MESSAGE_TEMPLATE_MANAGE"
+    ],
+    "validation": "",
+    "module": "message-template",
+    "handler": "MessageTemplateController.delete"
+  },
+  {
+    "method": "GET",
+    "path": "/api/message-templates/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.MESSAGE_TEMPLATE_VIEW"
+    ],
+    "validation": "",
+    "module": "message-template",
+    "handler": "MessageTemplateController.getById"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/message-templates/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.MESSAGE_TEMPLATE_MANAGE"
+    ],
+    "validation": "updateMessageTemplateSchema",
+    "module": "message-template",
+    "handler": "MessageTemplateController.update"
+  },
+  {
+    "method": "GET",
+    "path": "/api/monitoring/alerts/active",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.MONITORING_VIEW"
+    ],
+    "validation": "",
+    "module": "monitoring",
+    "handler": "MonitoringController.getActiveAlerts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/monitoring/history/:serialNumber",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.MONITORING_VIEW"
+    ],
+    "validation": "",
+    "module": "monitoring",
+    "handler": "MonitoringController.getHistory"
+  },
+  {
+    "method": "GET",
+    "path": "/api/monitoring/integrations",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.MONITORING_VIEW"
+    ],
+    "validation": "",
+    "module": "monitoring",
+    "handler": "MonitoringController.getIntegrationsHealth"
+  },
+  {
+    "method": "GET",
+    "path": "/api/monitoring/summary",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.MONITORING_VIEW"
+    ],
+    "validation": "",
+    "module": "monitoring",
+    "handler": "MonitoringController.getSummary"
+  },
+  {
+    "method": "GET",
+    "path": "/api/profiles",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.PROFILE_VIEW"
+    ],
+    "validation": "",
+    "module": "profile",
+    "handler": "ProfileController.list"
+  },
+  {
+    "method": "POST",
+    "path": "/api/profiles",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.PROFILE_MANAGE"
+    ],
+    "validation": "createProfileSchema",
+    "module": "profile",
+    "handler": "ProfileController.create"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/profiles/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.PROFILE_MANAGE"
+    ],
+    "validation": "",
+    "module": "profile",
+    "handler": "ProfileController.delete"
+  },
+  {
+    "method": "GET",
+    "path": "/api/services/definitions",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SERVICE_VIEW"
+    ],
+    "validation": "",
+    "module": "service",
+    "handler": "ServiceController.listDefinitions"
+  },
+  {
+    "method": "POST",
+    "path": "/api/services/definitions",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SERVICE_MANAGE"
+    ],
+    "validation": "createDefinitionSchema",
+    "module": "service",
+    "handler": "ServiceController.createDefinition"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/services/definitions/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SERVICE_MANAGE"
+    ],
+    "validation": "",
+    "module": "service",
+    "handler": "ServiceController.deleteDefinition"
+  },
+  {
+    "method": "GET",
+    "path": "/api/services/definitions/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SERVICE_VIEW"
+    ],
+    "validation": "",
+    "module": "service",
+    "handler": "ServiceController.getDefinition"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/services/definitions/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SERVICE_MANAGE"
+    ],
+    "validation": "updateDefinitionSchema",
+    "module": "service",
+    "handler": "ServiceController.updateDefinition"
+  },
+  {
+    "method": "GET",
+    "path": "/api/services/instances",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SERVICE_VIEW"
+    ],
+    "validation": "",
+    "module": "service",
+    "handler": "ServiceController.listInstances"
+  },
+  {
+    "method": "POST",
+    "path": "/api/services/instances",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SERVICE_MANAGE"
+    ],
+    "validation": "createInstanceSchema",
+    "module": "service",
+    "handler": "ServiceController.createInstance"
+  },
+  {
+    "method": "GET",
+    "path": "/api/services/instances/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SERVICE_VIEW"
+    ],
+    "validation": "",
+    "module": "service",
+    "handler": "ServiceController.getInstance"
+  },
+  {
+    "method": "POST",
+    "path": "/api/services/instances/:id/retry",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SERVICE_EXECUTE"
+    ],
+    "validation": "",
+    "module": "service",
+    "handler": "ServiceController.retryInstance"
+  },
+  {
+    "method": "POST",
+    "path": "/api/services/test-script",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SERVICE_EXECUTE"
+    ],
+    "validation": "",
+    "module": "service",
+    "handler": "ServiceController.testScript"
+  },
+  {
+    "method": "POST",
+    "path": "/api/services/validate-script",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SERVICE_MANAGE"
+    ],
+    "validation": "validateScriptSchema",
+    "module": "service",
+    "handler": "ServiceController.validateScript"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/settings",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SETTINGS_MANAGE"
+    ],
+    "validation": "",
+    "module": "settings",
+    "handler": "SettingsController.remove"
+  },
+  {
+    "method": "GET",
+    "path": "/api/settings",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SETTINGS_VIEW"
+    ],
+    "validation": "",
+    "module": "settings",
+    "handler": "SettingsController.get"
+  },
+  {
+    "method": "POST",
+    "path": "/api/settings",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SETTINGS_MANAGE"
+    ],
+    "validation": "",
+    "module": "settings",
+    "handler": "SettingsController.create"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/settings",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.SETTINGS_MANAGE"
+    ],
+    "validation": "updateSettingsSchema",
+    "module": "settings",
+    "handler": "SettingsController.update"
+  },
+  {
+    "method": "GET",
+    "path": "/api/status",
+    "auth": "public",
+    "permissions": [],
+    "validation": "",
+    "module": "status",
+    "handler": "StatusController.getStatus"
+  },
+  {
+    "method": "GET",
+    "path": "/api/templates",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.TEMPLATE_VIEW"
+    ],
+    "validation": "",
+    "module": "template",
+    "handler": "TemplateController.list"
+  },
+  {
+    "method": "POST",
+    "path": "/api/templates",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.TEMPLATE_MANAGE"
+    ],
+    "validation": "createTemplateSchema",
+    "module": "template",
+    "handler": "TemplateController.create"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/templates/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.TEMPLATE_MANAGE"
+    ],
+    "validation": "",
+    "module": "template",
+    "handler": "TemplateController.delete"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/templates/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.TEMPLATE_MANAGE"
+    ],
+    "validation": "updateTemplateSchema",
+    "module": "template",
+    "handler": "TemplateController.update"
+  },
+  {
+    "method": "POST",
+    "path": "/api/templates/apply",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.TEMPLATE_MANAGE"
+    ],
+    "validation": "applyTemplateSchema",
+    "module": "template",
+    "handler": "TemplateController.applyBulk"
+  },
+  {
+    "method": "GET",
+    "path": "/api/users",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.USER_VIEW"
+    ],
+    "validation": "",
+    "module": "user",
+    "handler": "UserController.list"
+  },
+  {
+    "method": "POST",
+    "path": "/api/users",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.USER_MANAGE"
+    ],
+    "validation": "createUserSchema",
+    "module": "user",
+    "handler": "UserController.create"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/users/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.USER_MANAGE"
+    ],
+    "validation": "",
+    "module": "user",
+    "handler": "UserController.remove"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/users/:id",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.USER_MANAGE"
+    ],
+    "validation": "updateUserSchema",
+    "module": "user",
+    "handler": "UserController.update"
+  },
+  {
+    "method": "GET",
+    "path": "/api/users/levels",
+    "auth": "auth",
+    "permissions": [
+      "PERMISSIONS.USER_VIEW"
+    ],
+    "validation": "",
+    "module": "user",
+    "handler": "UserController.listAccessLevels"
+  },
+  {
+    "method": "POST",
+    "path": "/api/webhooks/ixc",
+    "auth": "public+secret",
+    "permissions": [
+      "header X-IXC-WEBHOOK-SECRET"
+    ],
+    "validation": "ixcWebhookSchema",
+    "module": "webhook",
+    "handler": "WebhookController.ixcWebhook"
+  },
+  {
+    "method": "GET",
+    "path": "/health",
+    "auth": "public",
+    "permissions": [],
+    "validation": "",
+    "module": "app",
+    "handler": "inline"
+  },
+  {
+    "method": "GET",
+    "path": "/metrics",
+    "auth": "optional bearer",
+    "permissions": [
+      "METRICS_TOKEN"
+    ],
+    "validation": "",
+    "module": "app",
+    "handler": "inline"
+  }
+]
