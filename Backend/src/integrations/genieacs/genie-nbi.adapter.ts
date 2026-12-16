@@ -23,21 +23,21 @@ export interface PresetConfiguration {
 }
 
 export interface GenieTaskResult {
-  status: string;
-  detail: string;
-  data: { _id?: string } & Record<string, unknown>;
+    status: string;
+    detail: string;
+    data: { _id?: string } & Record<string, unknown>;
 }
 
 export interface RegisteredDevice {
-  _id?: string;
-  serialNumber: string;
-  modelName: string;
-  ipAddress?: string;
-  pppoeUser?: string;
-  status: string;
-  genieAcsId: string | null;
-  createdAt?: Date;
-  updatedAt?: Date;
+    _id?: string;
+    serialNumber: string;
+    modelName: string;
+    ipAddress?: string;
+    pppoeUser?: string;
+    status: string;
+    genieAcsId: string | null;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 export interface GenieFaultEntry {
@@ -47,7 +47,52 @@ export interface GenieFaultEntry {
     timestamp?: string;
 }
 
-/** Deriva o nome da operação do método + path (cardinalidade baixa). */
+function flattenGenieTree(node: unknown, prefix: string, target: Record<string, unknown>): void {
+    if (!node || typeof node !== "object" || Array.isArray(node)) return;
+    const record = node as Record<string, unknown>;
+    if (Object.prototype.hasOwnProperty.call(record, "_value")) {
+        target[prefix] = record;
+        return;
+    }
+    if (prefix && !(prefix in target)) {
+        target[prefix] = record;
+    }
+    for (const [key, child] of Object.entries(record)) {
+        if (key.startsWith("_")) continue;
+        const nextPrefix = prefix ? `${prefix}.${key}` : key;
+        flattenGenieTree(child, nextPrefix, target);
+    }
+}
+
+export function normalizeGenieAcsDevice(raw: Record<string, unknown>): GenieAcsDevice {
+    const doc: Record<string, unknown> = { ...raw };
+    const rawDeviceId = raw._deviceId;
+    if (!doc.DeviceID && rawDeviceId && typeof rawDeviceId === "object") {
+        const devId = rawDeviceId as Record<string, unknown>;
+        doc.DeviceID = {
+            SerialNumber: typeof devId._SerialNumber === "string" ? devId._SerialNumber : undefined,
+            ProductClass: typeof devId._ProductClass === "string" ? devId._ProductClass : undefined,
+            Manufacturer: typeof devId._Manufacturer === "string" ? devId._Manufacturer : undefined,
+            OUI: typeof devId._OUI === "string" ? devId._OUI : undefined,
+        };
+    }
+    if (!doc.lastInform && raw._lastInform !== undefined) {
+        doc.lastInform =
+            raw._lastInform instanceof Date
+                ? raw._lastInform.toISOString()
+                : typeof raw._lastInform === "string"
+                  ? raw._lastInform
+                  : String(raw._lastInform);
+    }
+    if (raw.InternetGatewayDevice && typeof raw.InternetGatewayDevice === "object") {
+        flattenGenieTree(raw.InternetGatewayDevice, "InternetGatewayDevice", doc);
+    }
+    if (raw.Device && typeof raw.Device === "object") {
+        flattenGenieTree(raw.Device, "Device", doc);
+    }
+    return doc as unknown as GenieAcsDevice;
+}
+
 function deriveNbiOperation(method: string, url = ""): string {
     const path = url.split("?")[0] ?? "";
     const m = method.toLowerCase();
@@ -67,15 +112,10 @@ function observeNbi(config: InternalAxiosRequestConfig | undefined, ok: boolean)
             genieacsRequestDuration.observe({ operation }, Number(process.hrtime.bigint() - start) / 1e9);
         }
     } catch {
-        // Métrica nunca pode quebrar a chamada NBI.
+        return;
     }
 }
 
-/**
- * Adapter resiliente para o NBI do GenieACS
- * Encapsula TODO axios com CircuitBreaker + Retry exponencial + jitter
- * Drop-in para GenieAcsService — mesma assinatura, com resiliência
- */
 @injectable()
 export class GenieNbiAdapter {
     private readonly nbi: AxiosInstance;
@@ -94,7 +134,6 @@ export class GenieNbiAdapter {
             halfOpenMaxCalls: 3,
         });
 
-        // Observabilidade: um interceptor cobre todos os métodos do adapter.
         this.nbi.interceptors.request.use(config => {
             (config as { __metricsStart?: bigint }).__metricsStart = process.hrtime.bigint();
             return config;
@@ -155,7 +194,6 @@ export class GenieNbiAdapter {
                 const data = await doPost(true);
                 return { status: "success", detail: "Imediato", data };
             } catch (err) {
-                // fallback só se erro retryable/timeout — mas tenta de qualquer forma agendar na fila
                 logger.warn(
                     { deviceId, taskName, err: (err as Error).message },
                     `GenieACS ${taskName} fallback para queued`,
@@ -170,7 +208,6 @@ export class GenieNbiAdapter {
             }
         }
 
-        // sem connection_request
         try {
             const data = await doPost(false);
             return { status: "success", detail: "Agendado", data };
@@ -195,7 +232,6 @@ export class GenieNbiAdapter {
         return this.breaker.getState();
     }
 
-    /** Exposto para health endpoint e testes */
     getBreaker() {
         return this.breaker;
     }
@@ -203,7 +239,12 @@ export class GenieNbiAdapter {
     async getDevices(query: Record<string, unknown> = {}, projection?: string): Promise<GenieAcsDevice[]> {
         const params: Record<string, string> = { query: JSON.stringify(query) };
         if (projection) params.projection = projection;
-        return this.withResilience(() => this.nbi.get("/devices", { params }).then(r => r.data as GenieAcsDevice[]));
+        return this.withResilience(() =>
+            this.nbi.get("/devices", { params }).then(r => {
+                if (!Array.isArray(r.data)) return [];
+                return (r.data as Record<string, unknown>[]).map(normalizeGenieAcsDevice);
+            }),
+        );
     }
 
     async getDeviceSummary(deviceId: string): Promise<GenieAcsDevice | null> {
@@ -215,10 +256,6 @@ export class GenieNbiAdapter {
         return this.postWithFallback(deviceId, task, "createTask", connectionRequest);
     }
 
-    /**
-     * postTask — assinatura exigida no enunciado
-     * com fallback automático ?connection_request → sem
-     */
     async postTask(deviceId: string, payload: unknown, withConnectionRequest: boolean) {
         return this.postWithFallback(deviceId, payload, "postTask", withConnectionRequest);
     }
@@ -285,7 +322,10 @@ export class GenieNbiAdapter {
                         ].join(","),
                     },
                 })
-                .then(r => r.data[0] || null),
+                .then(r => {
+                    const raw = r.data?.[0];
+                    return raw ? (normalizeGenieAcsDevice(raw as Record<string, unknown>) as typeof raw) : null;
+                }),
         );
     }
 
@@ -303,7 +343,10 @@ export class GenieNbiAdapter {
                         ].join(","),
                     },
                 })
-                .then(r => r.data[0] || null),
+                .then(r => {
+                    const raw = r.data?.[0];
+                    return raw ? (normalizeGenieAcsDevice(raw as Record<string, unknown>) as typeof raw) : null;
+                }),
         );
     }
 
@@ -328,7 +371,10 @@ export class GenieNbiAdapter {
                         projection: parameters.join(","),
                     },
                 })
-                .then(r => r.data[0] || null),
+                .then(r => {
+                    const raw = r.data?.[0];
+                    return raw ? (normalizeGenieAcsDevice(raw as Record<string, unknown>) as typeof raw) : null;
+                }),
         );
     }
 
@@ -360,7 +406,10 @@ export class GenieNbiAdapter {
                         projection: projection.join(","),
                     },
                 })
-                .then(r => r.data[0] || null),
+                .then(r => {
+                    const raw = r.data?.[0];
+                    return raw ? (normalizeGenieAcsDevice(raw as Record<string, unknown>) as typeof raw) : null;
+                }),
         );
     }
 
@@ -384,12 +433,16 @@ export class GenieNbiAdapter {
                         projection: parameters.join(","),
                     },
                 })
-                .then(r => r.data[0] || null),
+                .then(r => (r.data[0] ? normalizeGenieAcsDevice(r.data[0] as Record<string, unknown>) : null)),
         );
         if (!device) return null;
         const result: Record<string, unknown> = {};
+        const flatDevice = device as unknown as Record<string, unknown>;
         for (const param of parameters) {
-            const resolved = this.resolveNestedPath(device, param) as { _value?: unknown } | null | undefined;
+            const resolved = (this.resolveNestedPath(device, param) ?? flatDevice[param]) as
+                | { _value?: unknown }
+                | null
+                | undefined;
             result[param] = resolved?._value ?? resolved ?? null;
         }
         return result;
@@ -457,11 +510,11 @@ export class GenieNbiAdapter {
     }
 
     async registerDevice(data: {
-    serialNumber: string;
-    modelName: string;
-    ipAddress?: string;
-    pppoeUser?: string;
-  }): Promise<RegisteredDevice> {
+        serialNumber: string;
+        modelName: string;
+        ipAddress?: string;
+        pppoeUser?: string;
+    }): Promise<RegisteredDevice> {
         const doc = {
             serialNumber: data.serialNumber,
             modelName: data.modelName,
@@ -515,8 +568,12 @@ export class GenieNbiAdapter {
         try {
             const device = await this.getDeviceSummary(deviceId);
             if (!device) return null;
+            const flatDevice = device as unknown as Record<string, unknown>;
             for (const path of GenieNbiAdapter.OPTICAL_PATHS) {
-                const resolved = this.resolveNestedPath(device, path) as { _value?: unknown } | null | undefined;
+                const resolved = (this.resolveNestedPath(device, path) ?? flatDevice[path]) as
+                    | { _value?: unknown }
+                    | null
+                    | undefined;
                 const value = resolved?._value ?? resolved;
                 if (value != null && !isNaN(Number(value))) return Number(value);
             }
