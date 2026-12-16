@@ -1,6 +1,6 @@
 import { Worker } from "bullmq";
-import ping from "ping";
 import { env } from "../../../config/env.config";
+import { probeHostConnectivity } from "../../../infra/network/icmp-probe";
 import redisConfig from "../../../infra/redis/config";
 import { registerWorker } from "../../../infra/queues/registry";
 import logger from "../../../core/logger/logger";
@@ -44,20 +44,7 @@ const worker = new Worker(
         const { serialNumber, ipAddress, deviceId } = job.data;
 
         try {
-            const pingResults = await Promise.all(
-                Array(3)
-                    .fill(0)
-                    .map(() => ping.promise.probe(ipAddress, { timeout: 2 })),
-            );
-
-            const successfulPings = pingResults.filter(r => r.alive);
-            const alive = successfulPings.length > 0;
-            const latency = alive
-                ? Math.round(
-                      successfulPings.reduce((acc, curr) => acc + (curr.time as number), 0) / successfulPings.length,
-                  )
-                : 999;
-            const packetLoss = ((3 - successfulPings.length) / 3) * 100;
+            const { latency, packetLoss } = await probeHostConnectivity(ipAddress, 3, 2);
 
             let rxSignal: number | null = null;
             let simulated = false;

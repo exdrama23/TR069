@@ -38,7 +38,7 @@ describe('metrics', () => {
       status: '200',
     });
 
-    let finishCb: (() => void) | null = null;
+    const finishHandlers: Array<() => void> = [];
     const req = {
       path: '/api/cpes/123',
       method: 'GET',
@@ -48,13 +48,14 @@ describe('metrics', () => {
     const res = {
       statusCode: 200,
       on: (event: string, cb: () => void) => {
-        if (event === 'finish') finishCb = cb;
+        if (event === 'finish') finishHandlers.push(cb);
       },
     } as unknown as Response;
     const next = (() => undefined) as unknown as NextFunction;
 
     metricsMiddleware(req, res, next);
-    finishCb?.();
+    expect(finishHandlers).toHaveLength(1);
+    finishHandlers[0]?.();
     await nextTick();
 
     const after = await metricValue('api_requests_total', {

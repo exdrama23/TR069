@@ -57,9 +57,10 @@ class EventCorrelation {
 
                 await query(
                     `INSERT INTO alerts (serial_number, severity, type, message)
-           VALUES ($1, 'CRITICAL', 'REGIONAL_OUTAGE', $2)`,
+           VALUES ($1, 'CRITICAL', 'REGIONAL_OUTAGE', $2)
+           ON CONFLICT (serial_number, type) WHERE resolved = FALSE DO NOTHING`,
                     [
-                        "SYSTEM_CORRELATION",
+                        `SYSTEM_CORRELATION:${region}`,
                         `Detectado incidente regional em ${region}. Queda de ${count} dispositivos.`,
                     ],
                 );

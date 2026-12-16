@@ -33,7 +33,13 @@ describe("EventCorrelation", () => {
 
         expect(first).toBe(true);
         expect(second).toBe(false);
-        expect(query).toHaveBeenCalledWith(expect.stringContaining("AND region = $1"), ["Zona Sul"]);
+        expect(query).toHaveBeenCalledTimes(3);
+        expect(query).toHaveBeenNthCalledWith(1, expect.stringContaining("AND region = $1"), ["Zona Sul"]);
+        expect(query).toHaveBeenNthCalledWith(
+            2,
+            expect.stringContaining("ON CONFLICT (serial_number, type) WHERE resolved = FALSE DO NOTHING"),
+            ["SYSTEM_CORRELATION:Zona Sul", "Detectado incidente regional em Zona Sul. Queda de 4 dispositivos."],
+        );
         expect(sendRegionalAlert).toHaveBeenCalledTimes(1);
         expect(sendRegionalAlert).toHaveBeenCalledWith("Zona Sul", 4);
     });
@@ -64,6 +70,17 @@ describe("EventCorrelation", () => {
 
         expect(norte).toBe(true);
         expect(sul).toBe(true);
+        expect(query).toHaveBeenCalledTimes(4);
+        expect(query).toHaveBeenNthCalledWith(
+            2,
+            expect.stringContaining("ON CONFLICT (serial_number, type) WHERE resolved = FALSE DO NOTHING"),
+            ["SYSTEM_CORRELATION:Norte", "Detectado incidente regional em Norte. Queda de 3 dispositivos."],
+        );
+        expect(query).toHaveBeenNthCalledWith(
+            4,
+            expect.stringContaining("ON CONFLICT (serial_number, type) WHERE resolved = FALSE DO NOTHING"),
+            ["SYSTEM_CORRELATION:Sul", "Detectado incidente regional em Sul. Queda de 3 dispositivos."],
+        );
         expect(sendRegionalAlert).toHaveBeenCalledTimes(2);
     });
 

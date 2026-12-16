@@ -1,5 +1,5 @@
-import ping from "ping";
 import logger from "../../core/logger/logger";
+import { probeHostConnectivity } from "../../infra/network/icmp-probe";
 
 export interface IMonitoringMetric {
     latency: number;
@@ -19,24 +19,8 @@ class MonitoringService {
         }
 
         try {
-            const results = await Promise.all(
-                Array(5)
-                    .fill(0)
-                    .map(() => ping.promise.probe(host, { timeout: 2 })),
-            );
-
-            const successfulPings = results.filter(r => r.alive);
-            const avgLatency =
-                successfulPings.length > 0
-                    ? successfulPings.reduce((acc, curr) => acc + (curr.time as number), 0) / successfulPings.length
-                    : 999;
-
-            const packetLoss = ((5 - successfulPings.length) / 5) * 100;
-
-            return {
-                latency: Math.round(avgLatency),
-                packetLoss,
-            };
+            const { latency, packetLoss } = await probeHostConnectivity(host, 5, 2);
+            return { latency, packetLoss };
         } catch (error) {
             logger.error({ error, host }, "Ping Error");
             return { latency: 999, packetLoss: 100 };
