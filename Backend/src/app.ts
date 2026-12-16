@@ -33,9 +33,6 @@ import { errorHandler } from "./core/middleware/errorHandler";
 import { metricsMiddleware } from "./infra/metrics/metrics.middleware";
 import { metricsRegistry } from "./infra/metrics/metrics.registry";
 
-/**
- * Cria e configura a aplicação Express (sem iniciar servidor ou conectar DB).
- */
 export function createApp(): express.Express {
   const app = express();
 
