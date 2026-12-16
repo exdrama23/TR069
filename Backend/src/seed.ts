@@ -1,3 +1,4 @@
+import dns from "dns";
 import mongoose from "mongoose";
 import dotenv from "dotenv";
 import User from "./modules/user/user.model";
@@ -7,6 +8,14 @@ import { resolveSeedConfig, SeedConfigError, type SeedConfig } from "./seed.conf
 import logger from "./core/logger/logger";
 
 dotenv.config({ quiet: true });
+
+if (process.env.DNS_SERVERS) {
+    dns.setServers(
+        process.env.DNS_SERVERS.split(",")
+            .map(server => server.trim())
+            .filter(Boolean),
+    );
+}
 
 function loadConfig(): SeedConfig {
     try {
@@ -32,7 +41,6 @@ async function seed(config: SeedConfig): Promise<void> {
         });
         logger.info("Admin AccessLevel created");
     } else if (!adminLevel.permissions.includes("*")) {
-        // Bancos criados antes do RBAC têm o nível admin sem permissões.
         adminLevel.permissions.push("*");
         await adminLevel.save();
         logger.info("Admin AccessLevel permissions updated");
