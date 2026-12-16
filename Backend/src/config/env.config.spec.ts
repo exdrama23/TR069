@@ -67,11 +67,16 @@ describe("env.config e TimescaleDB", () => {
         expect(invalid.success).toBe(false);
     });
 
-    it("configura Redis no docker-compose de teste com maxmemory-policy noeviction", () => {
-        const composePath = path.resolve(process.cwd(), "..", "tests", "docker-compose.test.yml");
-        const content = fs.readFileSync(composePath, "utf8");
+    it("configura Redis nos docker-compose de teste e produção com maxmemory-policy noeviction", () => {
+        const testComposePath = path.resolve(process.cwd(), "..", "tests", "docker-compose.test.yml");
+        const prodComposePath = path.resolve(process.cwd(), "..", "docker-compose.prod.yml");
 
-        expect(content).toContain("--maxmemory-policy");
-        expect(content).toContain("noeviction");
+        const testContent = fs.readFileSync(testComposePath, "utf8");
+        const prodContent = fs.readFileSync(prodComposePath, "utf8");
+
+        expect(testContent).toContain("--maxmemory-policy");
+        expect(testContent).toContain("noeviction");
+        expect(prodContent).toContain("--maxmemory-policy");
+        expect(prodContent).toContain("noeviction");
     });
 });
