@@ -2,6 +2,7 @@ import axios, { AxiosError } from "axios";
 import { injectable } from "tsyringe";
 import { env } from "../../../config/env.config";
 import logger from "../../../core/logger/logger";
+import { normalizeGenieAcsDevice } from "../../../integrations/genieacs/genie-nbi.adapter";
 
 export interface ParameterValue {
     name: string;
@@ -68,10 +69,6 @@ export class WifiGenieAdapter {
         }
     }
 
-    /**
-     * Busca device cru no GenieACS NBI.
-     * Extrai lógica de fetch de getWifiSettings (wifi.service.ts:294-310).
-     */
     async fetchRawDevice(deviceId: string): Promise<Record<string, unknown>> {
         try {
             const response = await axios.get(`${this.nbiUrl}/devices`, {
@@ -95,7 +92,7 @@ export class WifiGenieAdapter {
             const device = response?.data?.[0];
             if (!device) throw new Error("Device not found");
 
-            return device as Record<string, unknown>;
+            return normalizeGenieAcsDevice(device as Record<string, unknown>) as unknown as Record<string, unknown>;
         } catch (error) {
             logger.error({ error, deviceId }, "WifiGenieAdapter.fetchRawDevice failed");
             throw error;
