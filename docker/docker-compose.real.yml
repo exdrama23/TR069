@@ -1,0 +1,194 @@
+name: tr069_real_env
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: tr069_real_mongo
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: tr069_acs_test
+    volumes:
+      - ../tests/test-data/mongo-init.js:/docker-entrypoint-initdb.d/init.js:ro
+      - real_mongo_data:/data/db
+    networks:
+      tr069_real_network:
+        ipv4_address: 172.28.10.2
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/tr069_acs_test --quiet
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: tr069_real_redis
+    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "6379:6379"
+    networks:
+      tr069_real_network:
+        ipv4_address: 172.28.10.3
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg15
+    container_name: tr069_real_timescale
+    ports:
+      - "5435:5432"
+    environment:
+      - POSTGRES_DB=tr069_metrics
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - ../tests/test-data/timescale-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - real_timescale_data:/var/lib/postgresql/data
+    networks:
+      tr069_real_network:
+        ipv4_address: 172.28.10.4
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tr069_metrics"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ixc-stub:
+    image: node:20-alpine
+    container_name: tr069_real_ixc_stub
+    working_dir: /app
+    ports:
+      - "3002:3002"
+    volumes:
+      - ../tests/test-stubs:/app
+    command: sh -c "npm install express tsx && npx tsx ixc-stub.ts"
+    networks:
+      tr069_real_network:
+        ipv4_address: 172.28.10.5
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3002/health"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  genieacs:
+    build:
+      context: ./real-network/genieacs
+      dockerfile: Dockerfile
+    container_name: tr069_real_genieacs
+    environment:
+      - GENIEACS_MONGODB_CONNECTION_URL=mongodb://172.28.10.2:27017/genieacs
+    ports:
+      - "7547:7547"
+      - "7557:7557"
+      - "7567:7567"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    cap_add:
+      - NET_RAW
+    networks:
+      tr069_real_network:
+        ipv4_address: 172.28.10.10
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:7557/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  cpe-sim-zte:
+    build:
+      context: ./real-network/cwmp-sim
+      dockerfile: Dockerfile
+    container_name: tr069_real_cpe_zte
+    environment:
+      - CPE_PROFILE=zte-tr098
+      - CPE_SERIAL=ZTEGC1234567
+      - CPE_PRODUCT_CLASS=F670L
+      - CPE_MANUFACTURER=ZTE
+      - CPE_OUI=001E73
+      - ACS_URL=http://172.28.10.10:7547/
+      - CR_PORT=7547
+      - PERIODIC_INTERVAL_SEC=30
+    depends_on:
+      genieacs:
+        condition: service_healthy
+    cap_add:
+      - NET_RAW
+    networks:
+      tr069_real_network:
+        ipv4_address: 172.28.10.11
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:7547/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  cpe-sim-huawei:
+    build:
+      context: ./real-network/cwmp-sim
+      dockerfile: Dockerfile
+    container_name: tr069_real_cpe_huawei
+    environment:
+      - CPE_PROFILE=huawei-tr181
+      - CPE_SERIAL=HWTC98765432
+      - CPE_PRODUCT_CLASS=HG8245H
+      - CPE_MANUFACTURER=Huawei
+      - CPE_OUI=00259E
+      - ACS_URL=http://172.28.10.10:7547/
+      - CR_PORT=7547
+      - PERIODIC_INTERVAL_SEC=30
+    depends_on:
+      genieacs:
+        condition: service_healthy
+    cap_add:
+      - NET_RAW
+    networks:
+      tr069_real_network:
+        ipv4_address: 172.28.10.12
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:7547/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  openwrt-cpe:
+    build:
+      context: ./real-network/openwrt-cpe
+      dockerfile: Dockerfile
+    container_name: tr069_real_openwrt_cpe
+    environment:
+      - ACS_URL=http://172.28.10.10:7547/
+      - CR_PORT=7547
+      - PERIODIC_INTERVAL_SEC=30
+      - CPE_LAN_IP=${REAL_LAN_CPE_IP:-}
+      - CPE_CR_URL=${CPE_CR_URL:-}
+      - LAN_GATEWAY=${REAL_LAN_GATEWAY:-}
+    depends_on:
+      genieacs:
+        condition: service_healthy
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    networks:
+      tr069_real_network:
+        ipv4_address: 172.28.10.20
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:7547/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  real_mongo_data:
+  real_timescale_data:
+
+networks:
+  tr069_real_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.10.0/24
+          gateway: 172.28.10.1

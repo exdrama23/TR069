@@ -1,0 +1,9 @@
+config interface 'lan'
+	option proto 'static'
+	option ipaddr '192.168.88.1'
+	option netmask '255.255.255.0'
+	list dns '192.168.88.1'
+	list dns '1.1.1.1'
+
+config interface 'wan'
+	option proto 'dhcp'

@@ -1,0 +1,8 @@
+config acs 'acs'
+	option url 'http://172.28.10.10:7547/'
+	option periodic_inform_enable '1'
+	option periodic_inform_interval '30'
+	option serial_number 'OPENWRT00001'
+	option product_class 'OpenWrt-x86-64'
+	option manufacturer 'OpenWrt'
+	option oui '020000'
